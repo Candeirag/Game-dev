@@ -716,7 +716,7 @@ O simulador passou a jogar duas gerações por padrão (`--generations 1` volta 
 
 | Robô                  | Degrau mais alto (1ª → 2ª) | Chegam ao topo (1ª → 2ª) | Títulos por carreira (1ª → 2ª) | 2ª geração foi mais longe / igual / menos | Temporadas da 2ª com título | Máximo de títulos (2ª) |
 | --------------------- | -------------------------- | ------------------------ | ------------------------------ | ----------------------------------------- | --------------------------- | ---------------------- |
-| Mediano (talento 0)   | 6,06 → 6,26                | 38% → 60%                | 0,36 → 0,70                    | 22 / 16 / 12                              | 4%                          | 5                      |
+| Mediano (talento 0)   | 6,06 → 6,26                | 38% → 60%                | 0,36 → 0,72                    | 22 / 16 / 12                              | 4%                          | 5                      |
 | Bom (talento 4)       | 6,62 → 6,82                | 74% → 88%                | 0,90 → 2,16                    | 11 / 33 / 6                               | 11%                         | 13                     |
 | Excelente (talento 8) | 6,90 → 6,94                | 90% → 96%                | 1,70 → 5,22                    | 4 / 44 / 2                                | 28%                         | 16                     |
 

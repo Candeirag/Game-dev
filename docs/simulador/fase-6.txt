@@ -288,8 +288,8 @@ Como a 1ª geração passou a família adiante: em vida, 49 · por morte, 1 · p
 Geração             Carreiras  Temporadas  Idade de estreia  Degrau de estreia  Degrau mais alto  Monopostos  Topo  Títulos  Vitórias  Máximo de títulos  Temporadas com título
 ------------------  ---------  ----------  ----------------  -----------------  ----------------  ----------  ----  -------  --------  -----------------  ---------------------
 1ª geração                 50        21,5              15,5                1,0              6,06        100%   38%     0,36      11,0                  4                     2%
-2ª geração                 50        18,7              18,3                2,5              6,26         96%   60%     0,70      16,1                  5                     4%
-2ª: filho herdeiro         49        18,7              18,3                2,5              6,33         98%   61%     0,71      16,4                  5                     4%
+2ª geração                 50        18,7              18,3                2,5              6,26         96%   60%     0,72      15,6                  5                     4%
+2ª: filho herdeiro         49        18,7              18,3                2,5              6,33         98%   61%     0,73      15,9                  5                     4%
 2ª: parente jovem           1        21,0              16,0                1,0              3,00          0%    0%     0,00       1,0                  0                     0%
 
 Degrau mais alto, 1ª geração: 1º 0 · 2º 0 · 3º 0 · 4º 4 · 5º 8 · 6º 19 · 7º 19.
@@ -298,8 +298,8 @@ Degrau mais alto, 2ª geração: 1º 0 · 2º 0 · 3º 2 · 4º 4 · 5º 3 · 6�
 Pela semente (2ª contra a 1ª)  Mais  Igual  Menos  Filho herdeiro: mais  Igual  Menos
 -----------------------------  ----  -----  -----  --------------------  -----  -----
 Degrau mais alto                 22     16     12                    22     16     11
-Títulos                          18     25      7                    18     24      7
-Vitórias                         29      3     18                    29      3     17
+Títulos                          18     26      6                    18     25      6
+Vitórias                         28      3     19                    28      3     18
 Temporadas no topo               29     14      7                    29     14      6
 
 Não ganha tudo: a 2ª geração foi campeã em 4% das temporadas; o máximo numa carreira foi 5 títulos.
