@@ -493,7 +493,23 @@ Medido (2.000 filhos por caso, parceiro de aptidão 68): com um pai de teto 96, 
 
 ## Aposentadoria e vida de dirigente
 
-"Pendurar o capacete" (tela Carreira) encerra a vida de piloto do personagem, mas não a carreira. No fechamento da temporada, aparecem:
+"Pendurar o capacete" (tela Carreira) encerra a vida de piloto do personagem, mas não a carreira.
+
+### Ano de transição (Fase 6)
+
+O primeiro ano fora do carro não é mais um ano vazio assistindo: o personagem escolhe um papel, que vale pela temporada seguinte (quem para no fechamento) ou pelo resto da temporada (quem para no meio do ano, com pelo menos metade do calendário pela frente; depois disso, o papel fica para o fechamento). Vale uma vez por personagem. Cada papel paga um cachê por etapa, em custos de vida anuais de referência (os do prestígio do personagem), tem cinco eventos próprios (45% de chance depois de cada etapa, cada um uma vez) e deixa um legado:
+
+| Papel                       | Cachê por etapa                                  | Reputação mínima | No fechamento                                                                                                | Legado                                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mentoria de um jovem piloto | 4% do custo de vida                              | nenhuma          | +2 de reputação se o pupilo terminar entre os 5 primeiros; relação com o parceiro e vínculo com os filhos +2 | O pupilo (um filho que corre ou um jovem titular do grid, até 21 anos) treina meio ciclo a mais por etapa (o filho, 12% mais no ano) e aceita a equipe do ex-mentor com 15 pontos a mais de atração |
+| Comentários na TV           | 6%, mais 0,1% por ponto de reputação acima de 30 | 15               | +2 de reputação; relação e vínculo −2                                                                        | +6 de prestígio nas propostas de cargo do fechamento desse ano                                                                                                                                      |
+| Imagem de uma marca         | 8%, mais 0,2% por ponto de reputação acima de 30 | 30               | +1 de reputação; relação e vínculo −4                                                                        | A marca patrocina quem da família herdar a carreira nas pistas: 15% do custo da vaga por temporada, durante três temporadas                                                                         |
+
+No ano de transição, a reputação não cai o ponto do ano sem cargo. No fechamento desse ano, o jogador escolhe virar dirigente como antes. "Seguir sem equipe" continua existindo, e nos anos seguintes é o ano sem cargo de sempre.
+
+### Fechamento como dirigente
+
+No fechamento da temporada, aparecem:
 
 - **Propostas para chefiar uma equipe.** Cada equipe exige um prestígio mínimo (reputação mais o retrospecto das três últimas temporadas no comando: +4 por meta cumprida, −3 por meta perdida): base da categoria + 1,5 por posição na ordem de forças − 8. Um campeão do Grand Prix Mundial recebe propostas do Grand Prix Mundial; um piloto desconhecido, só do kart. Salário de € 8 mil (pior equipe do kart regional) a € 4 milhões (melhor do Grand Prix Mundial).
 - **Equipes à venda.** Em cada categoria, as duas mais fracas e uma do meio do grid: de cerca de € 60 mil (a pior do kart regional) a cerca de € 140 milhões (meio do grid do Grand Prix Mundial). O preço inclui o caixa com que a equipe é entregue. As equipes de ponta não ficam à venda. Quem já é sócio paga só a parte que falta.
@@ -694,6 +710,23 @@ O robô escolhe sempre a primeira opção de cada cartão, a "natural": segue a 
 
 Diminuir o tamanho dos efeitos de dinheiro dos cartões quase não muda isso. O aperto vem da troca do catálogo, com menos propostas de patrocínio do que antes e patrocinadores de personalidade exigente ou impulsiva. É um ponto para a calibragem da Fase 8 (ver a pendência do investidor).
 
+### Fase 6: dinastia
+
+O simulador passou a jogar duas gerações por padrão (`--generations 1` volta ao formato antigo). As seções 1 a 10 continuam medindo as 15 temporadas da 1ª geração; a seção 11 continua cada carreira: a 1ª geração corre até os 36 anos, faz o ano de transição, vira dirigente e passa o comando em vida quando um filho com carreira de piloto chega aos 18 anos (esperando enquanto um irmão mais novo que quer correr parecer mais promissor; sem filho piloto, aos 60 anos, para o parente jovem). O robô escolhe o herdeiro pelo que a tela mostra (avaliação dos treinadores, teste no kart, talentos e defeitos revelados, degrau) e a vaga pela ordem equipe da frente, da família, atual. A 2ª geração corre até os 36 anos ou 22 temporadas. Os relatórios completos estão em `docs/simulador/fase-6*.txt`.
+
+| Robô                  | Degrau mais alto (1ª → 2ª) | Chegam ao topo (1ª → 2ª) | Títulos por carreira (1ª → 2ª) | 2ª geração foi mais longe / igual / menos | Temporadas da 2ª com título | Máximo de títulos (2ª) |
+| --------------------- | -------------------------- | ------------------------ | ------------------------------ | ----------------------------------------- | --------------------------- | ---------------------- |
+| Mediano (talento 0)   | 6,06 → 6,26                | 38% → 60%                | 0,36 → 0,70                    | 22 / 16 / 12                              | 4%                          | 5                      |
+| Bom (talento 4)       | 6,62 → 6,82                | 74% → 88%                | 0,90 → 2,16                    | 11 / 33 / 6                               | 11%                         | 13                     |
+| Excelente (talento 8) | 6,90 → 6,94                | 90% → 96%                | 1,70 → 5,22                    | 4 / 44 / 2                                | 28%                         | 16                     |
+
+Aqui a 1ª geração conta a vida de piloto inteira (até os 36 anos), não só as 15 temporadas das seções 1 a 10.
+
+- **A 2ª geração vai mais longe, sem ganhar tudo.** Com o robô mediano (o comando padrão), ela chega mais alto em média, chega mais vezes ao topo e ganha o dobro de títulos, mas foi campeã em 4% das temporadas, e quase uma em cada cinco carreiras (9 de 50) para antes da Fórmula Elite.
+- **O que fez a diferença foi escolher bem o herdeiro.** Na primeira medição, com a passagem de comando ao primeiro filho piloto de 16 anos, a 2ª geração ia menos longe que a 1ª (degrau 4,66 contra 6,04): o herdeiro assumia no kart regional e o teto dos filhos voltava para a média. Pesaram, em ordem: esperar o filho mais promissor (pela avaliação dos treinadores e pelo teste no kart), a partilha sobre o dinheiro líquido (antes, um herdeiro dono de equipe começava com dívida de milhões ou sem dinheiro nem para a vaga no kart) e a herança de talento mais forte (55/20/25, média 78). O sobrenome sozinho (contatos e reputação) quase não mexe no degrau.
+- **Com o robô excelente, a 2ª geração domina.** Ela chega ao topo aos 22 anos, em média, e fica lá umas 14 temporadas (a 1ª, umas 9), com teto e equipe à altura: 28% das temporadas com título e até 16 títulos numa carreira. Os freios do pedido (imposto, maus investimentos, imprensa) pesam no dinheiro e na reputação, não no topo. É um ponto para o dono decidir na calibragem da Fase 8.
+- **A 1ª geração mudou pouco** (seções 1 a 10, contra a Fase 5): os filhos que nascem por cartões de vida pessoal custam dinheiro (formação no kart) e mudam os sorteios dos cartões: títulos de 11 para 8, sem vaga de 25 para 23 temporadas, a chegada ao topo igual (16%). Com talento 4, 54% chegam ao topo (Fase 5: 46%); com talento 8, 74% (72%).
+
 ## Limitações conhecidas e próximos passos
 
 - Só uma categoria é simulada por vez: a do jogador ou a da equipe que ele dirige. As outras existem como equipes, propostas e participações.
@@ -712,5 +745,6 @@ Diminuir o tamanho dos efeitos de dinheiro dos cartões quase não muda isso. O 
 - Não há mudanças no meio da temporada (troca de equipe, demissão imediata, contratação de pilotos).
 - Corridas sprint, pontuação pela metade e retardatários não são simulados.
 - Áudio, retratos, garagens, paddock e conquistas ficam para uma fase futura.
-- Só a origem humilde está aberta; as origens da versão premium têm só os textos (vantagens e custos) e o cadeado. Herdeiros não têm nascimento sorteado.
+- Só a origem humilde está aberta; as origens da versão premium têm só os textos (vantagens e custos) e o cadeado. Herdeiros não sorteiam nascimento: o filho e o parente jovem que herdam ganham um nascimento próprio, com os traços que herdaram (Fase 6).
+- Dinastia (Fase 6): o parceiro, os filhos e os parentes não morrem (só o personagem e quem passou o comando em vida); a morte de quem passou o comando não guarda o ano, então a árvore não diz quando foi; quando o parceiro ou um parente herda, os filhos de quem saiu aparecem na geração atual da árvore; os nomes dos traços de personalidade dos filhos ("Determinado", "Frio") estão no masculino; o placar conta a carreira de piloto de cada geração a partir de quando ela assumiu a família (a carreira própria do herdeiro antes disso aparece na linha dele na Família); a equipe fundada pela família só aparece num grid gerado da mesma categoria do campeonato acompanhado; o legado dos comentários na TV vale só nas propostas do fechamento do ano de transição; pai e filho não correm um contra o outro com os dois controlados pelo jogador; os traços de nascença de um filho que corre na equipe do pai dirigente agem na evolução, mas não na corrida (passam a agir quando ele herda a carreira).
 - O plano de escala (centenas de pilotos, várias categorias simuladas ao mesmo tempo, saves em partes) está em `docs/PLANO_ARQUITETURA_FASE3.md` e não foi executado.
