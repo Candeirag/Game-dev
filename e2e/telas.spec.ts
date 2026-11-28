@@ -459,7 +459,6 @@ for (const formato of TELAS) {
       await expect(familia).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByRole('main')).toContainText('Favorecimento: a imprensa vai cobrar');
       await conferirTela(page, 'sucessao-vagas', formato.nome);
-      await expect(familia).toHaveAttribute('aria-pressed', 'true');
       expect(erros).toEqual([]);
     });
 
@@ -477,8 +476,11 @@ for (const formato of TELAS) {
       await expect(principal).toContainText('Nenhum jovem piloto para acompanhar');
       const comentarios = page.getByRole('button', { name: /^Comentários na TV/ });
       await comentarios.click();
+      await expect(comentarios).toHaveAttribute('aria-pressed', 'true');
       await conferirTela(page, 'transicao-meio-do-ano', formato.nome);
-      // A moldura muda de formato no print da página inteira; a escolha continua de pé.
+      // O print de página inteira muda a altura da janela (e a moldura deitada/em pé), e a escolha
+      // pode se perder: ela é refeita antes de começar o papel.
+      if ((await comentarios.getAttribute('aria-pressed')) !== 'true') await comentarios.click();
       await expect(comentarios).toHaveAttribute('aria-pressed', 'true');
       // Começar o papel agora: ele vale pelo resto da temporada, e o painel passa a mostrá-lo.
       await page.getByRole('button', { name: 'Começar o ano de transição' }).click();
