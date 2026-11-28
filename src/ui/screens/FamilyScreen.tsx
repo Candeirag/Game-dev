@@ -22,6 +22,7 @@ import {
   childSummary,
   familyAnnualCost,
   fullName,
+  handoverBlockedReason,
   heritageTraitsFor,
   kartTestVerdict,
   mortalityRisk,
@@ -333,7 +334,8 @@ export function FamilyScreen() {
   const { partner, children, divorces } = career.family;
   const morale = partnerMoraleEffect(career.family);
   const cost = familyAnnualCost(career);
-  const canHandOver = career.mode === 'executive' && career.executiveOffseason !== null;
+  const handoverBlocked = handoverBlockedReason(career);
+  const canHandOver = handoverBlocked === null;
   const ownTraits = activeBirth(career) !== null;
 
   return (
@@ -418,7 +420,7 @@ export function FamilyScreen() {
               <span className="min-w-40 flex-1 text-xs leading-snug text-ink-400">
                 {canHandOver
                   ? `Imposto de ${percent(ASSET_RULES.HANDOVER_TAX)} sobre o patrimônio acima de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)} (o de herança é ${percent(ASSET_RULES.INHERITANCE_TAX)}).`
-                  : 'Disponível no fechamento de uma temporada, depois de se aposentar das pistas.'}
+                  : handoverBlocked}
               </span>
             </div>
           </Card>

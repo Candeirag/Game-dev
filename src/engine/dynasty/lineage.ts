@@ -19,16 +19,21 @@ import { managedTeam } from '../management/team';
 import { heritageTraitsFor } from './heritage';
 import { familyYear, relativeAge } from './relatives';
 
-/** Títulos e vitórias de um personagem como piloto, a partir das temporadas arquivadas. */
+/**
+ * Títulos e vitórias de um personagem como piloto, a partir das temporadas arquivadas. A temporada em
+ * que ele parou de correr no meio do ano fica arquivada como de dirigente: as vitórias das etapas que
+ * correu contam, o título não (ela não terminou ao volante).
+ */
 export function drivingRecord(seasons: readonly SeasonSummary[], driverId: string): { titles: number; wins: number } {
   let titles = 0;
   let wins = 0;
   for (const s of seasons) {
-    if (s.mode !== 'driver') continue;
+    const partial = s.mode === 'executive' && lastRaceTeam(s.rounds, driverId) !== null;
+    if (s.mode !== 'driver' && !partial) continue;
     const row = s.driverStandings.find((d) => d.driverId === driverId);
     if (!row) continue;
     wins += row.wins;
-    if (row.position === 1) titles += 1;
+    if (row.position === 1 && !partial) titles += 1;
   }
   return { titles, wins };
 }
@@ -51,6 +56,8 @@ interface SeasonView {
   standings: readonly { driverId: string; position: number; wins: number }[];
   rounds: readonly RoundRecord[];
   closed: boolean;
+  /** Temporada de piloto que não terminou ao volante (parou no meio do ano ou saiu num acidente): sem título. */
+  partial?: boolean;
 }
 
 function viewOf(summary: SeasonSummary): SeasonView {
@@ -89,7 +96,7 @@ function seasonViews(career: CareerState): SeasonView[] {
 function asDriverSeason(career: CareerState, view: SeasonView, driverId: string): SeasonView {
   const teamId = lastRaceTeam(view.rounds, driverId);
   const teams = view.season === career.season ? career.teams : initialTeams(view.categoryId);
-  return { ...view, mode: 'driver', teamName: teams.find((t) => t.id === teamId)?.name ?? null };
+  return { ...view, mode: 'driver', teamName: teams.find((t) => t.id === teamId)?.name ?? null, partial: true };
 }
 
 const unique = (names: readonly (string | null)[]) => names.filter((n, i, all): n is string => n !== null && all.indexOf(n) === i);
@@ -147,9 +154,13 @@ export function generationRecords(career: CareerState): GenerationRecord[] {
     const to = entry.toSeason ?? career.season;
     const next = lineage[index + 1];
     const shared = next && entry.toSeason !== null && next.fromSeason === entry.toSeason ? entry.toSeason : null;
+    // A temporada interrompida (acidente, com quem assumiu nos negócios) e a da aposentadoria no meio
+    // do ano contam como de piloto para quem correu as etapas dela, sem o título.
     const mine = views
       .filter((v) => v.season >= entry.fromSeason && v.season <= to)
-      .map((v) => (v.season === shared ? asDriverSeason(career, v, entry.driverId) : v));
+      .map((v) =>
+        v.season === shared || (v.mode === 'executive' && lastRaceTeam(v.rounds, entry.driverId) !== null) ? asDriverSeason(career, v, entry.driverId) : v,
+      );
     const driving = mine.filter((v) => v.mode === 'driver');
     const managing = mine.filter((v) => v.mode === 'executive');
     const row = (v: SeasonView) => v.standings.find((s) => s.driverId === entry.driverId);
@@ -169,7 +180,7 @@ export function generationRecords(career: CareerState): GenerationRecord[] {
       path: entry.path,
       endReason: entry.endReason,
       bestCategoryId: best,
-      titles: current ? driving.filter((v) => v.closed && row(v)?.position === 1).length : entry.titles,
+      titles: current ? driving.filter((v) => v.closed && !v.partial && row(v)?.position === 1).length : entry.titles,
       wins: current ? driving.reduce((sum, v) => sum + (row(v)?.wins ?? 0), 0) : entry.wins,
       podiums: driving.reduce((sum, v) => sum + podiumsIn(v.rounds, entry.driverId), 0),
       drivenTeams: unique(driving.map((v) => v.teamName)),

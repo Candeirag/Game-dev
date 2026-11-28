@@ -75,7 +75,7 @@ import { childSummary, closeFamilyYear, emptyFamily } from './family';
 import { beginSeasonFamily } from './familyEvents';
 import { ensureHeritage, heirBirth } from './heritage';
 import { drivingRecord, lastRaceTeam } from './lineage';
-import { businessSponsor, elderAfterHandover, refreshElders, relativeFromChild } from './relatives';
+import { businessSponsor, elderAfterHandover, refreshElders, relativeFromChild, stillRacing } from './relatives';
 import { ambassadorSponsor } from './transition';
 import { categoryRef } from '@/domain/categoryNames';
 import { joinList } from '@/domain/text';
@@ -317,9 +317,23 @@ export function checkFatalAccident(career: CareerState, season: number, round: n
 }
 
 /** Passagem de comando em vida: só no fechamento de uma temporada como dirigente. */
-export function beginHandover(career: CareerState): CareerState {
+/**
+ * Por que a passagem de comando em vida não está disponível agora (null: está). Só no fechamento de
+ * uma temporada como dirigente; e quem acabou de assumir a família nesse mesmo fechamento ainda não
+ * comandou nenhuma temporada, então não passa o comando de novo antes da próxima (Fase 6).
+ */
+export function handoverBlockedReason(career: CareerState): string | null {
   if (career.mode !== 'executive' || !career.executiveOffseason)
-    throw new Error('A passagem de comando é feita no fechamento de uma temporada, depois da aposentadoria das pistas.');
+    return 'A passagem de comando é feita no fechamento de uma temporada, depois da aposentadoria das pistas.';
+  const current = career.dynasty.lineage[career.dynasty.lineage.length - 1];
+  if (current && current.fromSeason > career.season)
+    return 'Quem acabou de assumir a família ainda não comandou nenhuma temporada: a passagem de comando fica para o próximo fechamento.';
+  return null;
+}
+
+export function beginHandover(career: CareerState): CareerState {
+  const blocked = handoverBlockedReason(career);
+  if (blocked) throw new Error(blocked);
   return beginSuccession(career, 'handover');
 }
 
@@ -535,6 +549,14 @@ function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacin
         : ranked.findIndex((t) => t.id === familyId);
   const team = ranked[rank];
   if (!team) throw new Error('Categoria sem equipes.');
+  // A força da vaga atual ou da equipe da frente pode ser a da própria equipe da família: aí vale a
+  // vaga da família (o carro dela e o preço dela), nunca a tabela cheia nem o ágio pagos à família.
+  const family = seat === 'family' ? null : familyTeam(state, category.id, field.teams);
+  if (family && family.categoryId === category.id && family.team?.id === team.id) {
+    if (seat === 'top') return unavailable(`A equipe da frente é a da família (${team.name}): escolha a vaga da família.`, team.name, rank);
+    const own = seatPlan(state, heirDriver, heirRacing, 'family', cash);
+    return { ...own, option: { ...own.option, id: seat } };
+  }
   const table = lerp(category.economy.seatCost, rank / 9);
   const plan = (seatCost: number, upfront: number): SeatPlan => ({
     option: { id: seat, teamName: team.name, rank, seatCost, available: true, reason: null },
@@ -681,7 +703,13 @@ export function resolveSuccession(career: CareerState, heirId: string, path: 'dr
   const notes: string[] = [];
   if (newRelatives.length > 0)
     notes.push(
-      `Quem não herdou a carreira segue caminho próprio: ${joinList(newRelatives.map((r) => `${r.firstName} (${RELATIVE_PATH_INFO[r.path].label.toLowerCase()})`))}.`,
+      `Quem não herdou a carreira segue caminho próprio: ${joinList(
+        newRelatives.map(
+          (r) =>
+            // Quem ainda tem vaga no grid (corria pela equipe que a família mantém) termina a temporada no carro.
+            `${r.firstName} (${RELATIVE_PATH_INFO[r.path].label.toLowerCase()}${stillRacing(state, r) ? ', depois de deixar o carro' : ''})`,
+        ),
+      )}.`,
     );
 
   // Quem passa o comando em vida segue vivo e entra na lista dos que passaram o comando: no controle

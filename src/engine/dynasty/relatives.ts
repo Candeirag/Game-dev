@@ -111,6 +111,20 @@ export function isWorkingAge(relative: Pick<Relative, 'bornYear'>, year: number)
 }
 
 /**
+ * O parente ainda tem vaga no grid do campeonato acompanhado: o irmão que corria pela equipe que a
+ * família mantém, quando o herdeiro assumiu os negócios. Até ele deixar o carro, não trabalha no
+ * caminho novo (não é contratável nem conta como contato).
+ */
+export function stillRacing(career: Pick<CareerState, 'drivers'>, relative: Pick<Relative, 'id'>): boolean {
+  return career.drivers.some((d) => d.id === `dyn-${relative.id}` && d.teamId !== null);
+}
+
+/** Em idade de trabalho e fora das pistas: o parente que já trabalha no caminho próprio. */
+export function worksInOwnPath(career: Pick<CareerState, 'drivers'>, relative: Pick<Relative, 'id' | 'bornYear'>, year: number): boolean {
+  return isWorkingAge(relative, year) && !stillRacing(career, relative);
+}
+
+/**
  * O patrocínio de um parente nos negócios ao herdeiro que corre: a empresa do parente de maior
  * vínculo (pelo menos RELATIVES.BUSINESS_SPONSOR_MIN_BOND), em idade de trabalho, paga
  * RELATIVES.BUSINESS_SPONSOR_SHARE da vaga média da categoria por temporada, durante
@@ -119,7 +133,7 @@ export function isWorkingAge(relative: Pick<Relative, 'bornYear'>, year: number)
  */
 export function businessSponsor(career: CareerState, categoryId: CategoryDefinition['id'], season: number, year: number): Sponsor | null {
   const backer = career.dynasty.relatives
-    .filter((r) => r.path === 'business' && r.bond >= RELATIVES.BUSINESS_SPONSOR_MIN_BOND && isWorkingAge(r, year))
+    .filter((r) => r.path === 'business' && r.bond >= RELATIVES.BUSINESS_SPONSOR_MIN_BOND && worksInOwnPath(career, r, year))
     .sort((a, b) => b.bond - a.bond || compareText(a.id, b.id))[0];
   if (!backer) return null;
   const seat = getCategory(categoryId).economy.seatCost;

@@ -58,7 +58,7 @@ import { closeFamilyYear, planChildSeason } from '../dynasty/family';
 import { familyTrainingFactors } from '../dynasty/heritage';
 import { beginSeasonFamily } from '../dynasty/familyEvents';
 import { isWorkingAge, refreshElders } from '../dynasty/relatives';
-import { checkMortality } from '../dynasty/succession';
+import { checkMortality, touchLineage } from '../dynasty/succession';
 import { favoritismExecutiveRound, favoritismExecutiveSeason } from '../dynasty/surname';
 import {
   activeTransition,
@@ -166,8 +166,9 @@ export function retireFromDriving(career: CareerState): CareerState {
     title: 'Aposentadoria das pistas',
     body: `${fullName(player)} pendurou o capacete aos ${player.age} anos. A carreira continua fora do carro: você pode investir, aceitar o comando de uma equipe, comprar ou fundar a sua e acompanhar a carreira dos filhos. O primeiro ano fora do carro pode ser de transição: mentoria de um jovem piloto, comentários na TV ou a imagem de uma marca.`,
   };
-  // A temporada da aposentadoria abre a janela do ano de transição (Fase 6).
-  const state = { ...convertToExecutive(career), retiredSeason: career.season };
+  // A temporada da aposentadoria abre a janela do ano de transição (Fase 6). No meio do ano, a linhagem
+  // registra antes o degrau em que o personagem corria (no fechamento, closeSeason já registrou).
+  const state = { ...convertToExecutive(touchLineage(career)), retiredSeason: career.season };
   return { ...state, inbox: pushMessages(state.inbox, [message]) };
 }
 

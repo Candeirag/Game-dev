@@ -23,7 +23,7 @@ import { FAVORITISM_PRESS_TEXTS, SURNAME_PRESS_TEXTS } from '@/data/dynasty';
 import type { DriverStanding } from '../championship/standings';
 import { fullName, getPlayer } from '../career/selectors';
 import { createRng, hashSeed } from '../rng';
-import { familyYear, isWorkingAge } from './relatives';
+import { familyYear, worksInOwnPath } from './relatives';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -67,7 +67,7 @@ export function famousPredecessor(career: Pick<CareerState, 'dynasty'>): Lineage
 export function familyContactsInterest(career: CareerState): number {
   const surname = surnameWeight(career) * SURNAME.CONTACTS_INTEREST;
   const year = familyYear(career);
-  const insiders = career.dynasty.relatives.filter((r) => (r.path === 'engineer' || r.path === 'sportingDirector') && isWorkingAge(r, year)).length;
+  const insiders = career.dynasty.relatives.filter((r) => (r.path === 'engineer' || r.path === 'sportingDirector') && worksInOwnPath(career, r, year)).length;
   return surname + Math.min(RELATIVES.CONTACT_INTEREST_MAX, insiders * RELATIVES.CONTACT_INTEREST);
 }
 

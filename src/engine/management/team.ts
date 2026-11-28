@@ -35,7 +35,7 @@ import { rankTeams } from '../world/generation';
 import { money } from '../career/selectors';
 import { counted } from '@/domain/text';
 import { RELATIVES } from '@/config/balance';
-import { familyYear, isWorkingAge } from '../dynasty/relatives';
+import { familyYear, worksInOwnPath } from '../dynasty/relatives';
 
 const clamp = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, v));
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;
@@ -213,7 +213,7 @@ export function familyStaff(
   const taken = new Set(hired.map(familyStaffRelativeId));
   const out: StaffMember[] = [];
   for (const relative of career.dynasty.relatives) {
-    if (taken.has(relative.id) || !isWorkingAge(relative, year)) continue;
+    if (taken.has(relative.id) || !worksInOwnPath(career, relative, year)) continue;
     for (const role of familyStaffRoles[relative.path]) {
       out.push({
         id: `${familyStaffPrefix}${relative.id}-${role}`,

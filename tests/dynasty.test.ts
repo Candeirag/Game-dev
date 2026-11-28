@@ -593,7 +593,9 @@ describe('quem passa o comando em vida', () => {
     const big = stakeIn(c, 0, 120_000);
     const small = stakeIn(c, 1, 50_000);
     const first = engine.resolveSuccession(engine.beginHandover({ ...c, finance: { ...c.finance, stakes: [big, small] } }), 'partner', 'executive');
-    const second = engine.resolveSuccession(engine.beginHandover(first), 'relative-adult', 'executive');
+    // Quem acabou de assumir comanda uma temporada antes de passar o comando de novo.
+    const played = playExecutiveSeason(engine.startExecutiveSeason(resolvePending(first), { kind: 'spectate' }));
+    const second = engine.resolveSuccession(engine.beginHandover(resolvePending(played)), 'relative-adult', 'executive');
     return { big, small, first, second };
   }
 
@@ -1134,5 +1136,93 @@ describe('integridade da dinastia', () => {
       dynasty(c, { lineage: c.dynasty.lineage.map((l, i) => (i === 0 ? { ...l, traits } : l)) });
     expect(problems(withTraits([trait('rainMaster'), trait('rainMaster')]))).toContain('Traço de nascença repetido na linhagem (player).');
     expect(problems(withTraits([trait('rainMaster'), trait('rainFear')]))).toContain('Traços de nascença opostos na linhagem (player).');
+  });
+});
+
+describe('correções da revisão final', () => {
+  it('parar no meio do ano não apaga do placar nem da linhagem as etapas já corridas (sem o título)', () => {
+    const before = midSeason(83);
+    const record = engine.generationRecords(before)[0]!;
+    expect(record.wins).toBeGreaterThanOrEqual(1);
+    const retiredMid = engine.retireFromDriving(before);
+    const after = engine.generationRecords(retiredMid)[0]!;
+    expect(after.wins).toBe(record.wins);
+    expect(after.podiums).toBe(record.podiums);
+    expect(after.driverSeasons).toBe(record.driverSeasons);
+    expect(after.drivenTeams).toEqual(record.drivenTeams);
+    expect(after.titles).toBe(0);
+    // A melhor categoria da linhagem é gravada na hora da aposentadoria.
+    expect(retiredMid.dynasty.lineage.at(-1)!.bestCategoryId).toBe(before.categoryId);
+    // No fechamento, a temporada parcial vai para o arquivo como de dirigente, e as vitórias continuam lá.
+    let c = retiredMid;
+    while (c.nextRoundIndex < c.calendar.length) c = playExecutiveRound(c);
+    expect(c.executiveOffseason?.summary.mode).toBe('executive');
+    expect(engine.generationRecords(c)[0]!.wins).toBe(record.wins);
+    expect(engine.drivingRecord([c.executiveOffseason!.summary], before.playerDriverId)).toEqual({ titles: 0, wins: record.wins });
+  });
+
+  it('quem acabou de assumir no fechamento não passa o comando de novo no mesmo fechamento', () => {
+    const c = retired(91);
+    expect(engine.handoverBlockedReason(c)).toBeNull();
+    const opened = engine.beginHandover(c);
+    const adult = opened.succession!.heirs.find((h) => h.id === 'relative-adult')!;
+    const heir = engine.resolveSuccession(opened, adult.id, 'executive');
+    expect(heir.executiveOffseason).not.toBeNull();
+    expect(engine.handoverBlockedReason(heir)).toMatch(/ainda não comandou nenhuma temporada/);
+    expect(() => engine.beginHandover(heir)).toThrow(/ainda não comandou nenhuma temporada/);
+    // Fora do fechamento, o motivo é o de sempre.
+    expect(engine.handoverBlockedReason(founder())).toMatch(/fechamento de uma temporada/);
+  });
+
+  it('o irmão que segue correndo pela equipe da família não é oferecido como profissional nem conta como contato', () => {
+    const owner = ownerAtSeasonEnd('kart-regional');
+    const c = withChildren(owner, [
+      { id: 'kid-heir', age: 25, stage: 'other', traits: ['calm'] },
+      { id: 'kid-racer', age: 24, kartYears: 6, talent: 80, interest: 90, traits: ['calm'] },
+    ]);
+    const racing = engine.startChildCareer(c, 'kid-racer', 'full');
+    const child = racing.family.children.find((k) => k.id === 'kid-racer')!;
+    const team = racing.management!.teamId;
+    // O irmão corre pela equipe que a família mantém.
+    const withSeat: CareerState = {
+      ...racing,
+      drivers: [...racing.drivers, { ...child.driver!, teamId: team, role: 'reserve' as const, contractEnd: racing.season + 1 }],
+    };
+    const opened = engine.beginHandover(withSeat);
+    const heir = engine.resolveSuccession(opened, 'kid-heir', 'executive');
+    const relative = heir.dynasty.relatives.find((r) => r.id === 'kid-racer')!;
+    expect(relative).toBeDefined();
+    expect(engine.stillRacing(heir, relative)).toBe(true);
+    const offered = engine.familyStaff(heir, heir.management!.categoryId, [], heir.season + 1);
+    expect(offered.filter((m) => engine.familyStaffRelativeId(m) === 'kid-racer')).toEqual([]);
+    // Fora do carro, volta a ser contratável (uma função por caminho que tem lugar na equipe).
+    const off: CareerState = { ...heir, drivers: heir.drivers.map((d) => (d.id === 'dyn-kid-racer' ? { ...d, teamId: null, role: null } : d)) };
+    expect(engine.stillRacing(off, relative)).toBe(false);
+    const roles = engine.familyStaff(off, off.management!.categoryId, [], off.season + 1).filter((m) => engine.familyStaffRelativeId(m) === 'kid-racer');
+    expect(roles.length).toBe({ business: 0, engineer: 2, sportingDirector: 1 }[relative.path]);
+  });
+
+  it('a vaga atual que cai na própria equipe da família usa os termos da família, e a equipe da frente nunca cobra ágio da família', () => {
+    // Dono de uma equipe do kart regional, com o filho correndo por ela na mesma força.
+    const owner = ownerAtSeasonEnd('kart-regional');
+    const listing = owner.management!;
+    const ranked = engine.rankTeams(engine.buildCategoryField('kart-regional', owner.seed, owner.season + 1, new Set()).teams);
+    const rank = ranked.findIndex((t) => t.id === listing.teamId);
+    expect(rank).toBeGreaterThanOrEqual(0);
+    const c = racingIn(withChildren(owner, [{ id: 'kid-heir', age: 16, kartYears: 6, talent: 86, interest: 90 }]), 'kid-heir', 'kart-regional', rank);
+    const opened = engine.beginHandover(c);
+    const options = engine.heirSeatOptions(opened, 'kid-heir');
+    const current = options.find((o) => o.id === 'current')!;
+    const family = options.find((o) => o.id === 'family')!;
+    expect(family.available).toBe(true);
+    expect(current).toMatchObject({ available: true, teamName: family.teamName, rank: family.rank, seatCost: family.seatCost });
+    const viaCurrent = engine.resolveSuccession(opened, 'kid-heir', 'driver', 'current');
+    const viaFamily = engine.resolveSuccession(opened, 'kid-heir', 'driver', 'family');
+    expect(viaCurrent.contract.seatCost).toBe(viaFamily.contract.seatCost);
+    expect(viaCurrent.teams.find((t) => t.id === listing.teamId)?.car).toEqual(viaFamily.teams.find((t) => t.id === listing.teamId)?.car);
+    // A equipe da frente: se for a da família, fica indisponível com o motivo.
+    const top = options.find((o) => o.id === 'top')!;
+    if (top.teamName === family.teamName) expect(top).toMatchObject({ available: false, reason: expect.stringMatching(/é a da família/) });
+    else expect(top.teamName).not.toBe(family.teamName);
   });
 });
