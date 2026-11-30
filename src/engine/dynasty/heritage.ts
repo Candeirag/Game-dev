@@ -29,7 +29,7 @@ import {
 import { BIRTH_TRAITS, HOMETOWNS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
-import { KART_TEST_VERDICT_INFO, type KartTestVerdict } from '@/data/heritage';
+import { KART_TEST_VERDICT_INFO, type KartTestVerdict, type ScoutBand } from '@/data/heritage';
 import { joinList } from '@/domain/text';
 import { activeBirth, traitEffect } from '../birth/effects';
 import { fillTraits, type TraitComposition } from '../birth/draw';
@@ -213,18 +213,18 @@ export function revealSeasonTrait(child: Child, career: CareerState): { child: C
 /* ------------------------------------------------------------------ */
 
 /**
- * Avaliação dos treinadores sobre o teto de um filho. Só existe depois de
- * pelo menos um ano de kart (com investimento) ou com a carreira em andamento:
- * antes disso, ninguém viu a criança pilotar.
+ * Avaliação dos treinadores sobre o teto de um filho (o rótulo está em SCOUT_BAND_LABELS). Só existe
+ * depois de pelo menos um ano de kart (com investimento) ou com a carreira em andamento: antes disso,
+ * ninguém viu a criança pilotar.
  */
-export function childScoutReport(child: Child): string | null {
+export function childScoutReport(child: Child): ScoutBand | null {
   if (child.stage !== 'racing' && child.kartYears < HERITAGE.SCOUT_MIN_KART_YEARS) return null;
   const bands = HERITAGE.SCOUT_BANDS;
-  if (child.talent >= bands.outstanding) return 'Fora de série';
-  if (child.talent >= bands.veryPromising) return 'Muito promissor';
-  if (child.talent >= bands.promising) return 'Promissor';
-  if (child.talent >= bands.average) return 'Mediano';
-  return 'Limitado';
+  if (child.talent >= bands.outstanding) return 'outstanding';
+  if (child.talent >= bands.veryPromising) return 'veryPromising';
+  if (child.talent >= bands.promising) return 'promising';
+  if (child.talent >= bands.average) return 'average';
+  return 'limited';
 }
 
 /** Os traços de um parente jovem que herda a carreira sem ser filho: todos sorteados, sem herança. */
@@ -243,7 +243,7 @@ export interface HeirOutlook {
   /** O teste no kart, se o herdeiro fez. */
   kartTest: { depth: KartTestDepth; gap: number; verdict: KartTestVerdict } | null;
   /** Avaliação dos treinadores (null: ninguém viu pilotar). */
-  scout: string | null;
+  scout: ScoutBand | null;
   /** Categoria (e o degrau dela) e equipe em que corre agora (null: não corre). */
   categoryId: CategoryId | null;
   tier: number | null;

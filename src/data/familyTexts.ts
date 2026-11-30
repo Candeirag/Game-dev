@@ -102,6 +102,7 @@ export interface KartText {
 export interface CareerParams {
   child: string;
   age: number;
+  /** As qualidades da personalidade, como substantivos ("determinação e carisma"): valem para filhos e filhas. */
   traits: string;
   /** "3,0 anos". */
   base: string;
@@ -355,7 +356,7 @@ export const FAMILY_EVENT_TEXTS: {
   child: [
     (p) => ({
       title: 'Aumentar a família?',
-      body: `Você e ${p.first} conversam sobre ter ${p.firstChild ? 'o primeiro filho' : 'mais um filho'}. Um filho herda parte do seu talento e pode continuar a história da família nas pistas, mas a criação e, mais tarde, a carreira dele custam caro.`,
+      body: `Você e ${p.first} conversam sobre ter ${p.firstChild ? 'o primeiro filho' : 'mais um filho'}. Um filho herda parte do seu talento e pode continuar a história da família nas pistas, mas criar uma criança e, mais tarde, bancar uma carreira custa caro.`,
       yes: { label: 'Ter um filho', description: 'A família cresce.', text: `Nasceu ${p.baby}.` },
       no: { label: 'Ainda não', description: `${p.first} queria; a relação sente.`, text: 'Vocês decidiram esperar.' },
     }),
@@ -483,10 +484,10 @@ export const FAMILY_EVENT_TEXTS: {
   career: [
     (p) => ({
       title: `${p.child} quer ser piloto`,
-      body: `${p.child} tem ${p.age} anos, é ${p.traits} e quer disputar o kart regional. A formação no kart rendeu ${p.base} de base. Uma vaga custa de ${p.seatLow} a ${p.seatHigh} por temporada, e o custo sobe muito nos degraus seguintes. O apoio da família define em que equipe ele começa e se consegue pagar as promoções.`,
+      body: `${p.child} tem ${p.age} anos, mostra ${p.traits} e quer disputar o kart regional. A formação no kart rendeu ${p.base} de base. Uma vaga custa de ${p.seatLow} a ${p.seatHigh} por temporada, e o custo sobe muito nos degraus seguintes. O apoio da família define a equipe da estreia e se vai dar para pagar as promoções.`,
       full: {
         label: 'Bancar a carreira',
-        description: 'A família paga o que os patrocinadores dele não cobrirem.',
+        description: 'A família paga o que os patrocinadores não cobrirem.',
         text: `${p.child} estreia no kart regional com apoio total.`,
       },
       basic: { label: 'Ajudar com metade', description: 'A família paga até metade da vaga.', text: `${p.child} estreia no kart regional com ajuda parcial.` },

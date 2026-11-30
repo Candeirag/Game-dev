@@ -585,7 +585,7 @@ export const RACE_MOMENTS = {
     ATTACK_VS_DEFENCE: 0.4,
     PACE_VS_CONSISTENCY: 0.3,
     CONFIDENCE: 0.2,
-    // Esquentado (toque ×1,4) soma 16; piloto limpo (×0,7) tira 12.
+    // Pavio curto (toque ×1,4) soma 16; pilotagem limpa (×0,7) tira 12.
     COLLISION: 40,
     // O ritmo escolhido pelo jogador também vale: agressivo soma, conservador tira.
     MODE: 12,
@@ -781,8 +781,8 @@ export const HERITAGE = {
   // Fase 6 mexeu nessa conta (aprender rápido ou devagar) e os trouxe para cá, sem mudar os valores.
   SUPPORT_DEVELOPMENT: { full: 1, basic: 0.92, none: 0.85 },
   // Avaliação dos treinadores sobre o teto de um filho (`childScoutReport`, que a tela da sucessão e o
-  // robô leem): o teto mínimo de cada faixa, da melhor para a pior ("Fora de série", "Muito
-  // promissor", "Promissor", "Mediano"); abaixo da última, "Limitado". Só existe com a carreira em
+  // robô leem): o teto mínimo de cada faixa, da melhor para a pior (os rótulos estão em
+  // SCOUT_BAND_LABELS, `src/data/heritage.ts`); abaixo da última, `limited`. Só existe com a carreira em
   // andamento ou depois deste tanto de anos de kart: antes, ninguém viu a criança pilotar. Valores de
   // antes da Fase 6, trazidos para cá sem mudança.
   SCOUT_BANDS: { outstanding: 90, veryPromising: 86, promising: 82, average: 76 },

@@ -253,7 +253,7 @@ function StoryDemo() {
       body="Depois da quebra no treino, Marta chama você no caminhão: ou a família ajuda a pagar as peças novas, ou o kart corre com o motor velho até o fim do ano."
       choices={[
         { id: 'pagar', label: 'Pagar as peças' },
-        { id: 'brigar', label: 'Cobrar a equipe pela quebra', unlock: { kind: 'trait', name: 'Esquentado' }, uncertain: true },
+        { id: 'brigar', label: 'Cobrar a equipe pela quebra', unlock: { kind: 'trait', name: 'Pavio curto' }, uncertain: true },
         { id: 'charme', label: 'Convencer um patrocinador a pagar', unlock: { kind: 'aptitude', name: 'Carisma' } },
         { id: 'antigo', label: 'Correr com o motor velho', description: 'Sem gastar agora; o kart perde rendimento.', uncertain: true },
       ]}
@@ -560,13 +560,13 @@ export default function CatalogScreen() {
               hidden={false}
               kind="talent"
               title="Gênio na chuva"
-              description="Mais rápido e mais seguro com a pista molhada."
+              description="Ganha tempo e erra menos com a pista molhada."
               meta="Temporada 1, etapa 4"
             />
             <SecretCard
               hidden={false}
               kind="defect"
-              title="Esquentado"
+              title="Pavio curto"
               description="Ataca com vontade demais: mais toques nas disputas."
               meta="Temporada 2, etapa 1"
             />

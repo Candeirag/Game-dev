@@ -938,7 +938,7 @@ describe('estilo do piloto: quem decide quando o jogador não responde', () => {
     expect(drivingStyleScore(withSkills({ pace: 99, consistency: 60 }), neutral, 'balanced')).toBeGreaterThan(base);
     expect(drivingStyleScore(withConfidence(90), neutral, 'balanced')).toBeGreaterThan(base);
     expect(drivingStyleScore(withConfidence(10), neutral, 'balanced')).toBeLessThan(base);
-    // Esquentado soma; piloto limpo tira.
+    // Pavio curto soma; pilotagem limpa tira.
     expect(drivingStyleScore(driver, traitProfile('hothead'), 'balanced')).toBeGreaterThan(base + 10);
     expect(drivingStyleScore(driver, traitProfile('cleanRacer'), 'balanced')).toBeLessThan(base - 8);
     // O ritmo escolhido para a corrida também conta.

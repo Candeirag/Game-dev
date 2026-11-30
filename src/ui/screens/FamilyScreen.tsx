@@ -8,13 +8,13 @@ import { useSearchParams } from 'react-router-dom';
 import { Timer } from 'lucide-react';
 import { type BirthTrait, type Child, SUPPORT_LEVELS, type SupportLevel } from '@/domain/schemas';
 import { CHILD_STAGE_LABELS, SUPPORT_LABELS } from '@/domain/labels';
-import { counted } from '@/domain/text';
+import { capitalize, counted } from '@/domain/text';
 import { HERITAGE } from '@/config/balance';
 import { ASSET_RULES } from '@/data/assets';
 import { BIRTH_TRAITS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
 import { FAMILY, PARTNER_BACKGROUND_INFO, getTrait } from '@/data/family';
-import { KART_TEST_VERDICT_INFO, type KartTestVerdict } from '@/data/heritage';
+import { KART_TEST_VERDICT_INFO, type KartTestVerdict, SCOUT_BAND_LABELS } from '@/data/heritage';
 import {
   activeBirth,
   canTakeKartTest,
@@ -168,6 +168,7 @@ function ChildCard({ child }: { child: Child }) {
   const setChildSupport = useGameStore((s) => s.setChildSupport);
   const racing = child.stage === 'racing' ? child.racing : null;
   const canKart = (child.stage === 'child' || child.stage === 'karting') && child.age >= FAMILY.KART_START_AGE && child.age < FAMILY.CAREER_START_AGE;
+  const scout = childScoutReport(child);
   return (
     <Card title={fullName(child)} action={stagePill(child.stage)} bodyClassName="space-y-4">
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -177,7 +178,7 @@ function ChildCard({ child }: { child: Child }) {
           </div>
           {child.stage !== 'other' && (
             <div className="text-sm text-ink-300">
-              Avaliação dos treinadores: <b className="text-ink-100">{childScoutReport(child) ?? 'ainda não avaliado'}</b>
+              Avaliação dos treinadores: <b className="text-ink-100">{scout ? SCOUT_BAND_LABELS[scout] : 'ainda sem avaliação'}</b>
             </div>
           )}
           <div>
@@ -185,7 +186,7 @@ function ChildCard({ child }: { child: Child }) {
             <ul className="space-y-1 text-xs leading-snug text-ink-400">
               {child.traits.map((t) => (
                 <li key={t}>
-                  <b className="text-ink-200">{getTrait(t).name}</b>: {getTrait(t).description}
+                  <b className="text-ink-200">{capitalize(getTrait(t).quality)}</b>: {getTrait(t).description}
                 </li>
               ))}
             </ul>

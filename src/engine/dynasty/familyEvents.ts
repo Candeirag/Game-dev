@@ -20,7 +20,7 @@ import { livingCostBase } from '../management/executive';
 import { netWorth } from '../career/economy';
 import { generateChild, generatePartner, roomForChild } from './family';
 import { money } from '../career/selectors';
-import { counted } from '@/domain/text';
+import { counted, joinList } from '@/domain/text';
 import { FAMILY_EVENT_TEXTS } from '@/data/familyTexts';
 import { markSeen, storyOf } from '../story/memory';
 import { BAD_INVESTMENT, HERITAGE } from '@/config/balance';
@@ -248,7 +248,7 @@ export function familySeasonEvents(career: CareerState): PendingEvent[] {
       const t = careerText({
         child: child.firstName,
         age: child.age,
-        traits: child.traits.map((x) => getTrait(x).name.toLowerCase()).join(' e '),
+        traits: joinList(child.traits.map((x) => getTrait(x).quality)),
         base: counted(child.kartYears.toFixed(1).replace('.', ','), 'ano', 'anos'),
         seatLow: money(career, seat[1]),
         seatHigh: money(career, seat[0]),

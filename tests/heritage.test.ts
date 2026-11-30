@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { BIRTH, HERITAGE, TRAIT_EFFECTS } from '@/config/balance';
 import { APTITUDE_KEYS, BirthSchema, CareerStateSchema, type BirthTrait, type CareerState, type Child, type HeirOption, type TraitId } from '@/domain/schemas';
 import { BIRTH_TRAITS, HOMETOWNS } from '@/data/birth';
-import { FAMILY } from '@/data/family';
+import { FAMILY, TRAITS } from '@/data/family';
 import { FAMILY_EVENT_TEXTS } from '@/data/familyTexts';
-import { KART_TEST_VERDICT_INFO } from '@/data/heritage';
+import { KART_TEST_VERDICT_INFO, SCOUT_BAND_LABELS } from '@/data/heritage';
 import { applyEffects } from '@/engine/events/effects';
 import { describeEffects } from '@/engine/story/outcome';
 import { markSeen } from '@/engine/story/memory';
@@ -243,9 +243,23 @@ describe('teste no kart', () => {
     expect(texts.filter((t) => others.has(t))).toEqual([]);
   });
 
+  it('o que a família mostra de um filho não tem gênero: avaliação, veredito, talentos e defeitos, personalidade', () => {
+    // O jogo não sabe se é filho ou filha: nada de "promissor", "limitado", "esquentado", "nervoso"...
+    const gendered =
+      /\b(promissor[ae]?s?|mediano|limitado|nervoso|esquentado|largador|poupador|gastador|inteiro|limpo|rei|avaliado|determinado|talentoso|agressivo|carismático|estudioso|intuitivo|rápido e mais seguro)\b/i;
+    const texts = [
+      ...Object.values(SCOUT_BAND_LABELS),
+      ...Object.values(KART_TEST_VERDICT_INFO).flatMap((v) => [v.label, v.comment]),
+      ...Object.values(BIRTH_TRAITS).flatMap((t) => [t.name, t.description]),
+      ...TRAITS.map((t) => t.quality),
+    ];
+    for (const text of texts) expect(text).not.toMatch(gendered);
+    expect(new Set(Object.values(SCOUT_BAND_LABELS)).size).toBe(5);
+  });
+
   it('o veredito do teste não usa as palavras da avaliação dos treinadores', () => {
     const { child } = withChild(careerWithPartner(), { stage: 'racing' });
-    const scout = new Set(Array.from({ length: 61 }, (_, i) => engine.childScoutReport({ ...child, talent: 40 + i })));
+    const scout = new Set(Array.from({ length: 61 }, (_, i) => engine.childScoutReport({ ...child, talent: 40 + i })).map((band) => (band ? SCOUT_BAND_LABELS[band] : null)));
     expect(scout.size).toBe(5);
     for (const verdict of Object.values(KART_TEST_VERDICT_INFO)) expect(scout.has(verdict.label)).toBe(false);
     expect(new Set(Object.values(KART_TEST_VERDICT_INFO).map((v) => v.label)).size).toBe(4);
@@ -362,14 +376,14 @@ describe('temporadas de carreira própria', () => {
     const bands = HERITAGE.SCOUT_BANDS;
     const report = (talent: number) => engine.childScoutReport({ ...child, talent });
     expect(engine.childScoutReport({ ...child, kartYears: HERITAGE.SCOUT_MIN_KART_YEARS - 0.01 })).toBeNull();
-    expect(report(bands.outstanding)).toBe('Fora de série');
-    expect(report(bands.outstanding - 1)).toBe('Muito promissor');
-    expect(report(bands.veryPromising)).toBe('Muito promissor');
-    expect(report(bands.veryPromising - 1)).toBe('Promissor');
-    expect(report(bands.promising)).toBe('Promissor');
-    expect(report(bands.promising - 1)).toBe('Mediano');
-    expect(report(bands.average)).toBe('Mediano');
-    expect(report(bands.average - 1)).toBe('Limitado');
+    expect(report(bands.outstanding)).toBe('outstanding');
+    expect(report(bands.outstanding - 1)).toBe('veryPromising');
+    expect(report(bands.veryPromising)).toBe('veryPromising');
+    expect(report(bands.veryPromising - 1)).toBe('promising');
+    expect(report(bands.promising)).toBe('promising');
+    expect(report(bands.promising - 1)).toBe('average');
+    expect(report(bands.average)).toBe('average');
+    expect(report(bands.average - 1)).toBe('limited');
   });
 });
 

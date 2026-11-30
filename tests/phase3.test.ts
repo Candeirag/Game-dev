@@ -1201,8 +1201,8 @@ describe('auditoria: dívida, insolvência e brechas fechadas', () => {
     const c = careerWithPartner(119);
     const kid = childOf(c, 3, { talent: 91 });
     expect(engine.childScoutReport(kid)).toBeNull();
-    expect(engine.childScoutReport({ ...kid, stage: 'karting', kartYears: 1 })).toBe('Fora de série');
-    expect(engine.childScoutReport({ ...kid, stage: 'karting', kartYears: 1, talent: 70 })).toBe('Limitado');
+    expect(engine.childScoutReport({ ...kid, stage: 'karting', kartYears: 1 })).toBe('outstanding');
+    expect(engine.childScoutReport({ ...kid, stage: 'karting', kartYears: 1, talent: 70 })).toBe('limited');
     expect(engine.tutorialActive(newCareer(119))).toBe(true);
     expect(engine.tutorialActive(engine.retireFromDriving(resolvePending(playSeason(newCareer(119)))))).toBe(false);
   });

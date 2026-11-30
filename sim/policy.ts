@@ -12,6 +12,7 @@ import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingAppro
 import { BIRTH_TRAITS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
+import type { ScoutBand } from '@/data/heritage';
 import * as engine from '@/engine';
 
 export interface Choices {
@@ -286,8 +287,8 @@ export const BOT_HEIR_SCORE = {
   TIER: 4,
   /** Pelo veredito do teste no kart (sem teste, nada). */
   KART_TEST: { outstanding: 6, promising: 3, average: 0, limited: -4 },
-  /** Pela avaliação dos treinadores, pelo rótulo que ela mostra (sem avaliação, nada). */
-  SCOUT: { 'Fora de série': 12, 'Muito promissor': 8, Promissor: 4, Mediano: 0, Limitado: -6 } as Readonly<Record<string, number>>,
+  /** Pela avaliação dos treinadores, a mesma que a tela mostra (sem avaliação, nada). */
+  SCOUT: { outstanding: 12, veryPromising: 8, promising: 4, average: 0, limited: -6 } satisfies Readonly<Record<ScoutBand, number>>,
   /** Por talento revelado; cada defeito revelado tira o mesmo. */
   TRAIT: 3,
   /** Por ano de idade acima de YOUTH_AGE: quem é mais velho tem menos temporadas pela frente. */
@@ -306,7 +307,7 @@ export function botHeirScore(outlook: engine.HeirOutlook): number {
   return (
     (outlook.tier ?? 0) * score.TIER +
     (outlook.kartTest ? score.KART_TEST[outlook.kartTest.verdict] : 0) +
-    (outlook.scout ? (score.SCOUT[outlook.scout] ?? 0) : 0) +
+    (outlook.scout ? score.SCOUT[outlook.scout] : 0) +
     (talents - defects) * score.TRAIT -
     Math.max(0, outlook.age - score.YOUTH_AGE) * score.AGE
   );
@@ -343,7 +344,7 @@ export function botChildProspect(child: Child): number {
   const verdict = child.kartTest ? engine.kartTestVerdict(child.kartTest.gap) : null;
   const revealed = child.birthTraits.filter((t) => t.revealedSeason !== null);
   const talents = revealed.filter((t) => BIRTH_TRAITS[t.id].kind === 'talent').length;
-  return (scout ? (score.SCOUT[scout] ?? 0) : 0) + (verdict ? score.KART_TEST[verdict] : 0) + (talents - (revealed.length - talents)) * score.TRAIT;
+  return (scout ? score.SCOUT[scout] : 0) + (verdict ? score.KART_TEST[verdict] : 0) + (talents - (revealed.length - talents)) * score.TRAIT;
 }
 
 /**

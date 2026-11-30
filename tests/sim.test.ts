@@ -1468,7 +1468,7 @@ describe('o robô na sucessão (Fase 6)', () => {
     expect(botHeirScore(outlook({ categoryId: 'kart-national', tier: 2 }))).toBe(2 * BOT_HEIR_SCORE.TIER);
     expect(botHeirScore(outlook({ kartTest: { depth: 'full', gap: 0.1, verdict: 'outstanding' } }))).toBe(BOT_HEIR_SCORE.KART_TEST.outstanding);
     expect(botHeirScore(outlook({ kartTest: { depth: 'quick', gap: 1.2, verdict: 'limited' } }))).toBeLessThan(0);
-    expect(botHeirScore(outlook({ scout: 'Muito promissor' }))).toBe(BOT_HEIR_SCORE.SCOUT['Muito promissor']);
+    expect(botHeirScore(outlook({ scout: 'veryPromising' }))).toBe(BOT_HEIR_SCORE.SCOUT.veryPromising);
     const traits = outlook({
       revealed: [
         { id: 'rainMaster', kind: 'talent' },
@@ -1507,7 +1507,7 @@ describe('o robô na sucessão (Fase 6)', () => {
       kartTest: null,
       ...patch,
     });
-    // O mais velho (teto 76, "Mediano") corre e tem 18 anos; o mais novo (teto 92, "Fora de série") faz kart.
+    // O mais velho (teto 76, "Sem destaque") corre e tem 18 anos; o mais novo (teto 92, "Fora de série") faz kart.
     let c: CareerState = {
       ...exec,
       family: {
@@ -1517,8 +1517,8 @@ describe('o robô na sucessão (Fase 6)', () => {
     };
     c = startChildCareer(c, 'velho', 'full');
     const [velho, novo] = c.family.children;
-    expect(childScoutReport(velho!)).toBe('Mediano');
-    expect(childScoutReport(novo!)).toBe('Fora de série');
+    expect(childScoutReport(velho!)).toBe('average');
+    expect(childScoutReport(novo!)).toBe('outstanding');
     expect(botChildProspect(novo!)).toBeGreaterThan(botChildProspect(velho!));
     const policy = { handoverHeirAge: 18, handoverAge: 60 };
     // Pelo primeiro filho pronto, passa já; pelo que se vê, espera o mais novo.

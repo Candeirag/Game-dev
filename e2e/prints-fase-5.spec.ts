@@ -79,7 +79,7 @@ for (const formato of [
         page,
         async (c) =>
           (await c.getByText(/Liberada pel/).count()) > 0 ||
-          (await c.locator('text=/Esquentado|Carisma|Piloto limpo|Corpo de ferro|Frieza|Inteligência|Gênio na chuva/').count()) > 0,
+          (await c.locator('text=/Pavio curto|Carisma|Pilotagem limpa|Corpo de ferro|Frieza|Inteligência|Gênio na chuva/').count()) > 0,
       );
       await noAlto(card);
       await fotografar(page, `${formato.prefixo}01-cartao-com-escolha-de-traco`);
