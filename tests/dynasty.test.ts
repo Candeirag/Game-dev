@@ -1153,7 +1153,10 @@ describe('correções das revisões de saves', () => {
       ['relative-adult', 'executive'],
     ] as const) {
       const heir = engine.resolveSuccession(old, heirId, path);
-      expect(heir.family.children.map((c) => c.birthTraits.map((t) => t.id)), heirId).toEqual(expected);
+      expect(
+        heir.family.children.map((c) => c.birthTraits.map((t) => t.id)),
+        heirId,
+      ).toEqual(expected);
       expectValid(heir);
     }
   });

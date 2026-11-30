@@ -464,7 +464,9 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
     const age = driver.age + (inWorld ? 1 : 0);
     // Quem o personagem acompanhou na mentoria do ano de transição aceita a equipe dele mais facilmente (Fase 6).
     const loyalty = mentorLoyalty(career, driver.id);
-    const willing = !tooOld(age) && (family || origin === 'rookie' || attractiveness + MANAGEMENT.CANDIDATE_ATTRACTION[origin === 'current' ? 'current' : 'other'] + loyalty >= t.ambition);
+    const willing =
+      !tooOld(age) &&
+      (family || origin === 'rookie' || attractiveness + MANAGEMENT.CANDIDATE_ATTRACTION[origin === 'current' ? 'current' : 'other'] + loyalty >= t.ambition);
     return {
       driverId: driver.id,
       name: fullName(driver),

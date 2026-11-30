@@ -259,7 +259,9 @@ describe('teste no kart', () => {
 
   it('o veredito do teste não usa as palavras da avaliação dos treinadores', () => {
     const { child } = withChild(careerWithPartner(), { stage: 'racing' });
-    const scout = new Set(Array.from({ length: 61 }, (_, i) => engine.childScoutReport({ ...child, talent: 40 + i })).map((band) => (band ? SCOUT_BAND_LABELS[band] : null)));
+    const scout = new Set(
+      Array.from({ length: 61 }, (_, i) => engine.childScoutReport({ ...child, talent: 40 + i })).map((band) => (band ? SCOUT_BAND_LABELS[band] : null)),
+    );
     expect(scout.size).toBe(5);
     for (const verdict of Object.values(KART_TEST_VERDICT_INFO)) expect(scout.has(verdict.label)).toBe(false);
     expect(new Set(Object.values(KART_TEST_VERDICT_INFO).map((v) => v.label)).size).toBe(4);

@@ -22,16 +22,7 @@ import { getCategory } from '@/data/categories';
 import { RELATIVE_PATH_INFO } from '@/data/dynasty';
 import { FAMILY, getTrait } from '@/data/family';
 import { KART_TEST_VERDICT_INFO, SCOUT_BAND_LABELS } from '@/data/heritage';
-import {
-  childSummary,
-  heirOutlook,
-  heirSeatOptions,
-  heirStartCategory,
-  overallRating,
-  siblingsShareOf,
-  type HeirSeat,
-  type HeirSeatOption,
-} from '@/engine';
+import { childSummary, heirOutlook, heirSeatOptions, heirStartCategory, overallRating, siblingsShareOf, type HeirSeat, type HeirSeatOption } from '@/engine';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, Chip, ChoiceCard, cx, PageHeader, Stat } from '@/ui/kit';
 import { TraitChip } from '../components/BirthSheet';
@@ -211,7 +202,9 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
           </OutlookRow>
         )}
         {(outlook.scout || child) && (
-          <OutlookRow label="Treinadores">{outlook.scout ? SCOUT_BAND_LABELS[outlook.scout] : <span className="text-ink-300">Ninguém viu pilotar ainda</span>}</OutlookRow>
+          <OutlookRow label="Treinadores">
+            {outlook.scout ? SCOUT_BAND_LABELS[outlook.scout] : <span className="text-ink-300">Ninguém viu pilotar ainda</span>}
+          </OutlookRow>
         )}
         {(outlook.categoryId || child) && (
           <OutlookRow label="Nesta temporada">
@@ -321,7 +314,8 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
  */
 function SiblingsShare({ career, heir }: { career: CareerState; heir: HeirOption | null }) {
   const rule = `${percent(ASSET_RULES.SIBLING_SHARE)} cada do dinheiro líquido depois do imposto (caixa e aplicações), até ${counted(ASSET_RULES.SIBLING_SHARE_MAX, 'irmão', 'irmãos')}; a equipe e os bens ficam com quem herda`;
-  if (heir?.kind !== 'child') return <Stat label="Parte dos irmãos" value={`${percent(ASSET_RULES.SIBLING_SHARE)} cada`} hint={`Quando quem assume é um dos filhos: ${rule}`} />;
+  if (heir?.kind !== 'child')
+    return <Stat label="Parte dos irmãos" value={`${percent(ASSET_RULES.SIBLING_SHARE)} cada`} hint={`Quando quem assume é um dos filhos: ${rule}`} />;
   return <Stat label="Parte dos irmãos" value={formatMoney(siblingsShareOf(career, heir.id))} hint={capitalize(rule)} />;
 }
 
