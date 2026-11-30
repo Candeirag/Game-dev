@@ -153,6 +153,13 @@ export const FAMILY = {
   MAX_CHILDREN: 4,
   /** Abaixo disto, a relação entra em crise. */
   CRISIS_RELATIONSHIP: 35,
+  /**
+   * Um filho rebelde que corre por fora, com a relação abaixo de 25, larga as pistas no fechamento com
+   * 40% de chance. Estavam soltos no fechamento do ano da família; a Fase 6 mexeu nessa condição (quem
+   * a família mantém correndo fica) e os trouxe para cá, sem mudar os valores.
+   */
+  REBEL_QUIT_BOND: 25,
+  REBEL_QUIT_CHANCE: 0.4,
   /** Parte do patrimônio líquido que fica com o ex-cônjuge em um divórcio. */
   DIVORCE_SHARE: 0.3,
   /** Desgaste anual da relação por temporada de calendário longo (mais de 12 etapas) e por treino intenso. */

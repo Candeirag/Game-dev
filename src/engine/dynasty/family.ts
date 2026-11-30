@@ -556,8 +556,8 @@ export function closeFamilyYear(
       !inWorld &&
       !staysRacing &&
       child.traits.includes('rebel') &&
-      child.bond < 25 &&
-      createRng(hashSeed(career.seed, career.season, 'rebel', child.id)).next() < 0.4
+      child.bond < FAMILY.REBEL_QUIT_BOND &&
+      createRng(hashSeed(career.seed, career.season, 'rebel', child.id)).next() < FAMILY.REBEL_QUIT_CHANCE
     ) {
       notes.push(`${child.firstName} rompeu com a família e largou as pistas.`);
       child = { ...child, stage: 'other', racing: child.racing ? { ...child.racing, familyCost: 0 } : null };

@@ -464,7 +464,7 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
     const age = driver.age + (inWorld ? 1 : 0);
     // Quem o personagem acompanhou na mentoria do ano de transição aceita a equipe dele mais facilmente (Fase 6).
     const loyalty = mentorLoyalty(career, driver.id);
-    const willing = !tooOld(age) && (family || origin === 'rookie' || attractiveness + (origin === 'current' ? 18 : 8) + loyalty >= t.ambition);
+    const willing = !tooOld(age) && (family || origin === 'rookie' || attractiveness + MANAGEMENT.CANDIDATE_ATTRACTION[origin === 'current' ? 'current' : 'other'] + loyalty >= t.ambition);
     return {
       driverId: driver.id,
       name: fullName(driver),
@@ -703,7 +703,7 @@ export function closeExecutiveSeason(career: CareerState): CareerState {
     Object.assign(evaluation, { teamPosition: position, target, objectiveMet: met, prize, profit });
   } else if (!activeTransition(career)) {
     // Fora dos holofotes, a fama diminui devagar. No ano de transição, o papel mantém o nome em evidência.
-    reputation = Math.max(0, reputation - 1);
+    reputation = Math.max(0, reputation - MANAGEMENT.IDLE_REPUTATION_DECAY);
   }
   if (career.family.partner?.background === 'media') reputation = Math.min(100, reputation + 1);
 

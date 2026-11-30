@@ -69,10 +69,12 @@ const NOT_BALANCE = new Set([
   'STORY_LAST_NAMES',
   // Textos dos eventos de família em variantes (Fase 5): só palavras; os valores chegam prontos.
   'FAMILY_EVENT_TEXTS',
-  // Herança (Fase 6): os vereditos do teste no kart e os textos deles. As faixas de cada veredito
-  // estão em HERITAGE, em src/config/balance.ts.
+  // Herança (Fase 6): os vereditos do teste no kart, a avaliação dos treinadores e os textos deles. As
+  // faixas de cada um estão em HERITAGE, em src/config/balance.ts.
   'KART_TEST_VERDICT_IDS',
   'KART_TEST_VERDICT_INFO',
+  'SCOUT_BAND_IDS',
+  'SCOUT_BAND_LABELS',
   // Dinastia (Fase 6): os nomes dos caminhos dos parentes e dos papéis de quem passou o comando em
   // vida. Os números estão em RELATIVES, em src/config/balance.ts.
   'RELATIVE_PATH_INFO',

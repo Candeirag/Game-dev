@@ -225,6 +225,14 @@ export const MANAGEMENT = {
   TARGET_BONUS: 0.2,
   MAX_STRIKES: 2,
   SPONSOR_SLOTS: 3,
+  /**
+   * Na escolha de pilotos do dirigente, quem já corre pela equipe soma 18 pontos à atração dela e quem
+   * vem de fora, 8, contra a ambição do piloto (o pupilo da mentoria soma ainda TRANSITION.MENTOR_LOYALTY).
+   * Estavam soltos na conta; a Fase 6 mexeu nela e os trouxe para cá, sem mudar os valores.
+   */
+  CANDIDATE_ATTRACTION: { current: 18, other: 8 },
+  /** Fora dos holofotes (sem equipe e fora do ano de transição), a reputação cai 1 ponto por temporada. */
+  IDLE_REPUTATION_DECAY: 1,
 } as const;
 
 export const STAFF_ROLE_EFFECTS: Readonly<Record<StaffRole, string>> = {
