@@ -403,6 +403,18 @@ function inheritanceSplit(career: CareerState, succession: Succession, option: H
 }
 
 /**
+ * A parte dos irmãos se `heirId` assumir a sucessão aberta (para a tela da sucessão): a mesma conta
+ * de `inheritanceSplit`. Zero quando quem assume não é um dos filhos ou é filho único.
+ */
+export function siblingsShareOf(career: CareerState, heirId: string): number {
+  const succession = career.succession;
+  if (!succession) throw new Error('Não há sucessão em aberto.');
+  const option = succession.heirs.find((h) => h.id === heirId);
+  if (!option) throw new Error('Herdeiro não encontrado.');
+  return inheritanceSplit(career, succession, option).siblingsShare;
+}
+
+/**
  * Paga a parte dos irmãos: primeiro do caixa, depois da renda fixa e, por fim, do fundo de ações (a
  * partilha cabe no que é líquido; ver `inheritanceSplit`).
  */

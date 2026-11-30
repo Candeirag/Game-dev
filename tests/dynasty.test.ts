@@ -1159,6 +1159,25 @@ describe('correções das revisões de saves', () => {
   });
 });
 
+describe('correções das revisões de regras e telas', () => {
+  it('a parte dos irmãos que a tela da sucessão mostra é a que sai do caixa e das aplicações', () => {
+    const opened = importCareer(readFileSync('tests/fixtures/v10/sucessao-com-varios-filhos.json', 'utf8'));
+    const succession = opened.succession!;
+    const liquid = opened.finance.cash + opened.finance.fixedIncome + opened.finance.equityFund - succession.tax;
+    for (const heir of succession.heirs.filter((h) => h.canManage)) {
+      const share = engine.siblingsShareOf(opened, heir.id);
+      const siblings = heir.kind === 'child' ? opened.family.children.length - 1 : 0;
+      expect(share, heir.id).toBe(Math.round(liquid * ASSET_RULES.SIBLING_SHARE * Math.min(ASSET_RULES.SIBLING_SHARE_MAX, siblings)));
+      // Bem menos que a mesma parte sobre o patrimônio inteiro, que é quase todo a equipe.
+      if (siblings > 0) expect(share).toBeLessThan(succession.estate * ASSET_RULES.SIBLING_SHARE * Math.min(ASSET_RULES.SIBLING_SHARE_MAX, siblings));
+      const after = engine.resolveSuccession(opened, heir.id, 'executive');
+      const before = opened.finance.cash + opened.finance.fixedIncome + opened.finance.equityFund;
+      const now = after.finance.cash + after.finance.fixedIncome + after.finance.equityFund;
+      expect(before - succession.tax - share, heir.id).toBe(now);
+    }
+  });
+});
+
 describe('correções da revisão final', () => {
   it('parar no meio do ano não apaga do placar nem da linhagem as etapas já corridas (sem o título)', () => {
     const before = midSeason(83);
