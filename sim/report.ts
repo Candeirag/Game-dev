@@ -57,6 +57,8 @@ function unlockLabel(unlock: UnlockSample): { name: string; kind: string } {
 }
 
 /** O simulador cria pilotos brasileiros; a moeda é só apresentação e não muda os números. */
+/** Primeira letra minúscula, para o nome do momento no meio da frase (o nome da categoria continua como é). */
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const cash = (value: number) => formatMoney(value, 'BRL', { compact: true });
 
 /** Quebra um parágrafo em linhas da largura do relatório. */
@@ -457,7 +459,7 @@ function progressSection(p: ProgressStats, careers: number): string[] {
     `Momentos marcantes: ${
       p.milestones
         .filter((m) => m.careers > 0)
-        .map((m) => `${MILESTONE_INFO[m.kind].title.toLowerCase()} em ${m.careers}`)
+        .map((m) => `${lowerFirst(MILESTONE_INFO[m.kind].title)} em ${m.careers}`)
         .join('; ') || 'nenhum'
     }.`,
     `Hall da Fama: a família entrou em ${p.hallOfFame.familyCareers} de ${counted(careers, 'carreira', 'carreiras')}; pilotos do mundo por carreira: ${decimal(p.hallOfFame.worldMean)}.`,

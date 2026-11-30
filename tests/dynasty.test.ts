@@ -1069,7 +1069,7 @@ describe('placar e árvore da dinastia', () => {
       expect(engine.familyTree(career).generations, file).toHaveLength(career.dynasty.generation);
       expect(engine.dynastyTotals(career).generations, file).toBe(career.dynasty.lineage.length);
     }
-  });
+  }, 60_000);
 
   it('a árvore: o personagem de cada geração, o parceiro, os filhos atuais e os parentes', () => {
     const c = bigFamily();

@@ -6,6 +6,8 @@
  * As cores são de pintura (como as das equipes, em `teams.ts`), não da interface: não passam pelos
  * tokens. O capacete de sempre usa a cor que o jogo já dava ao piloto.
  */
+import { TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
+
 export const COSMETIC_IDS = [
   'capacete-padrao',
   'capacete-dourado',
@@ -40,7 +42,14 @@ export const HELMET_DESIGNS: readonly HelmetDesign[] = [
     pattern: 'stripe',
   },
   { id: 'capacete-dourado', name: 'Capacete dourado', description: 'Pelo primeiro título.', shell: '#d9a821', stripe: '#1b1f27', pattern: 'stripe' },
-  { id: 'capacete-topo', name: 'Capacete do topo', description: 'Pelo título do Grand Prix Mundial.', shell: '#14171c', stripe: '#e3b23c', pattern: 'star' },
+  {
+    id: 'capacete-topo',
+    name: 'Capacete do topo',
+    description: `Pelo título ${categoryRef(TOP_CATEGORY_ID, 'de')}.`,
+    shell: '#14171c',
+    stripe: '#e3b23c',
+    pattern: 'star',
+  },
   {
     id: 'capacete-chuva',
     name: 'Capacete de chuva',

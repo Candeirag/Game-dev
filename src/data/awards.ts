@@ -2,6 +2,7 @@
  * Textos dos prêmios de fim de temporada e dos momentos marcantes (Fase 7). Só palavras: as notas de
  * cada prêmio estão em AWARDS (`src/config/balance.ts`) e a conta, em `src/engine/awards`.
  */
+import { TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import type { AwardKind, MilestoneKind } from '@/domain/schemas';
 
 export const AWARD_INFO: Readonly<Record<AwardKind, { name: string; description: string }>> = {
@@ -29,8 +30,8 @@ export const AWARD_ORDER: readonly AwardKind[] = ['overtake', 'rookie', 'team', 
 export const MILESTONE_INFO: Readonly<Record<MilestoneKind, { title: string; eyebrow: string }>> = {
   firstWin: { title: 'Primeira vitória', eyebrow: 'Momento marcante' },
   firstTitle: { title: 'Primeiro título', eyebrow: 'Momento marcante' },
-  topDebut: { title: 'Estreia no Grand Prix Mundial', eyebrow: 'Momento marcante' },
-  topWin: { title: 'Primeira vitória no Grand Prix Mundial', eyebrow: 'Momento marcante' },
-  topTitle: { title: 'Título do Grand Prix Mundial', eyebrow: 'Título mundial' },
+  topDebut: { title: `Estreia ${categoryRef(TOP_CATEGORY_ID, 'em')}`, eyebrow: 'Momento marcante' },
+  topWin: { title: `Primeira vitória ${categoryRef(TOP_CATEGORY_ID, 'em')}`, eyebrow: 'Momento marcante' },
+  topTitle: { title: `Título ${categoryRef(TOP_CATEGORY_ID, 'de')}`, eyebrow: 'Título mundial' },
   teamTitle: { title: 'Equipe campeã', eyebrow: 'Dirigente' },
 };

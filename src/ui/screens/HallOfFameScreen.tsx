@@ -5,7 +5,7 @@
  */
 import { ArrowLeft, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CATEGORY_NAMES } from '@/domain/categoryNames';
+import { CATEGORY_NAMES, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import type { CategoryId } from '@/domain/schemas';
 import { counted } from '@/domain/text';
 import { HALL_OF_FAME } from '@/config/balance';
@@ -27,9 +27,9 @@ export function HallOfFameContent() {
       />
       <Card title="Como se entra" bodyClassName="p-4">
         <p className="text-sm leading-snug text-ink-300">
-          Títulos, vitórias e prêmios de fim de temporada somam pontos, mais nos degraus de cima: um título do Grand Prix Mundial basta; nas fórmulas de base,
-          são precisos dois títulos e algumas vitórias; só o kart não leva ninguém. Contam as temporadas que a sua família acompanhou. Apagar um save não tira
-          ninguém daqui.
+          Títulos, vitórias e prêmios de fim de temporada somam pontos, mais nos degraus de cima: um título {categoryRef(TOP_CATEGORY_ID, 'de')} basta; nas
+          fórmulas de base, são precisos dois títulos e algumas vitórias; só o kart não leva ninguém. Contam as temporadas que a sua família acompanhou. Apagar
+          um save não tira ninguém daqui.
         </p>
       </Card>
       {entries.length === 0 ? (
@@ -58,7 +58,7 @@ export function HallOfFameContent() {
                     <tr key={e.key}>
                       <td className={td}>
                         <div className="flex flex-wrap items-center gap-2">
-                          {top > 0 && <Crown size={14} aria-label="Título do Grand Prix Mundial" className="shrink-0 text-gold-400" />}
+                          {top > 0 && <Crown size={14} aria-label={`Título ${categoryRef(TOP_CATEGORY_ID, 'de')}`} className="shrink-0 text-gold-400" />}
                           <span className="font-semibold text-ink-100">{e.name}</span>
                           {e.family && <Chip size="sm">Família</Chip>}
                         </div>

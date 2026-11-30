@@ -401,7 +401,7 @@ function driverLong(career: CareerState): Goal[] {
     id: 'long-top',
     horizon: 'long',
     icon: 'top',
-    title: 'Chegar ao Grand Prix Mundial',
+    title: `Chegar ${categoryRef(TOP_CATEGORY_ID, 'a')}`,
     detail: top ? 'Você chegou ao topo da escada.' : `Degrau ${category.tier} de 7: ${category.shortName}.`,
     status: top ? 'met' : 'open',
     progress: top ? 1 : category.tier / 7,
@@ -412,10 +412,10 @@ function driverLong(career: CareerState): Goal[] {
     id: 'long-title',
     horizon: 'long',
     icon: 'title',
-    title: topTitles > 0 ? 'Mais um título mundial' : titles > 0 ? 'Título no Grand Prix Mundial' : 'Primeiro título',
+    title: topTitles > 0 ? 'Mais um título mundial' : titles > 0 ? `Título ${categoryRef(TOP_CATEGORY_ID, 'em')}` : 'Primeiro título',
     detail:
       topTitles > 0
-        ? `${counted(topTitles, 'título', 'títulos')} do Grand Prix Mundial até agora.`
+        ? `${counted(topTitles, 'título', 'títulos')} ${categoryRef(TOP_CATEGORY_ID, 'de')} até agora.`
         : titles > 0
           ? `${counted(titles, 'título', 'títulos')} nas categorias de base.`
           : 'Ainda sem título na carreira.',

@@ -11,6 +11,7 @@
  * for cadastrada (null: ainda não cadastrada, a camada das lojas pula). Tudo isso só vale com a flag
  * `storeAchievements` ligada (ver `src/platform/gameServices.ts`).
  */
+import { FIRST_FORMULA_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import type { CosmeticId } from './cosmetics';
 
 export const ACHIEVEMENT_GROUPS = ['career', 'overcoming', 'dynasty', 'executive', 'secret'] as const;
@@ -96,10 +97,16 @@ export const ACHIEVEMENTS: readonly AchievementInfo[] = [
   achievement('primeira-vitoria', 'career', 'Primeira vitória', 'Vença uma corrida.'),
   achievement('primeira-pole', 'career', 'Pole position', 'Largue em primeiro.'),
   achievement('primeiro-titulo', 'career', 'Primeiro título', 'Vença um campeonato. Libera o capacete dourado.', 'capacete-dourado'),
-  achievement('monopostos', 'career', 'Adeus, kart', 'Corra na Fórmula Júnior.'),
-  achievement('estreia-topo', 'career', 'No topo da escada', 'Estreie no Grand Prix Mundial.'),
-  achievement('vitoria-topo', 'career', 'Hino no pódio', 'Vença uma corrida do Grand Prix Mundial.'),
-  achievement('titulo-mundial', 'career', 'Título mundial', 'Vença o campeonato do Grand Prix Mundial. Libera o capacete do topo.', 'capacete-topo'),
+  achievement('monopostos', 'career', 'Adeus, kart', `Corra ${categoryRef(FIRST_FORMULA_CATEGORY_ID, 'em')}.`),
+  achievement('estreia-topo', 'career', 'No topo da escada', `Estreie ${categoryRef(TOP_CATEGORY_ID, 'em')}.`),
+  achievement('vitoria-topo', 'career', 'Hino no pódio', `Vença uma corrida ${categoryRef(TOP_CATEGORY_ID, 'de')}.`),
+  achievement(
+    'titulo-mundial',
+    'career',
+    'Título mundial',
+    `Vença o campeonato ${categoryRef(TOP_CATEGORY_ID, 'de')}. Libera o capacete do topo.`,
+    'capacete-topo',
+  ),
   achievement('dez-vitorias', 'career', 'Colecionador', 'Chegue a 10 vitórias com o mesmo piloto.'),
   achievement('tres-degraus', 'career', 'Escada de títulos', 'Vença três campeonatos diferentes com o mesmo piloto.'),
   achievement('piloto-do-ano', 'career', 'Piloto do ano', 'Ganhe o prêmio de piloto do ano.'),
@@ -107,8 +114,8 @@ export const ACHIEVEMENTS: readonly AchievementInfo[] = [
   achievement('ultrapassagem-do-ano', 'career', 'Ultrapassagem do ano', 'Ganhe o prêmio de ultrapassagem do ano.'),
   achievement('hall-da-fama', 'career', 'Imortal', 'Leve um piloto da família ao Hall da Fama. Libera o capacete de lenda.', 'capacete-lenda'),
 
-  achievement('topo-nascendo-pobre', 'overcoming', 'De baixo para cima', 'Chegue ao Grand Prix Mundial nascendo numa família de renda baixa.'),
-  achievement('topo-do-interior', 'overcoming', 'Do interior para o mundo', 'Chegue ao Grand Prix Mundial nascendo numa cidade do interior.'),
+  achievement('topo-nascendo-pobre', 'overcoming', 'De baixo para cima', `Chegue ${categoryRef(TOP_CATEGORY_ID, 'a')} nascendo numa família de renda baixa.`),
+  achievement('topo-do-interior', 'overcoming', 'Do interior para o mundo', `Chegue ${categoryRef(TOP_CATEGORY_ID, 'a')} nascendo numa cidade do interior.`),
   achievement('pior-kart', 'overcoming', 'Milagre na oficina', 'Vença com o pior equipamento do grid. Libera o capacete da oficina.', 'capacete-oficina'),
   achievement('chuva-do-fundo', 'overcoming', 'Dono da chuva', 'Vença na chuva largando do fundo do grid. Libera o capacete de chuva.', 'capacete-chuva'),
   achievement('ultimo-ao-podio', 'overcoming', 'Do último ao pódio', 'Largue em último e termine no pódio.'),
@@ -120,7 +127,7 @@ export const ACHIEVEMENTS: readonly AchievementInfo[] = [
   achievement('sucessao', 'dynasty', 'Passagem de bastão', 'Continue a carreira com um herdeiro.'),
   achievement('herdeiro-vence', 'dynasty', 'Sangue de piloto', 'Vença uma corrida com um herdeiro.'),
   achievement('pai-e-filho-campeoes', 'dynasty', 'Pais e filhos', 'Tenha títulos em duas gerações seguidas. Libera o capacete da família.', 'capacete-familia'),
-  achievement('tres-geracoes-no-topo', 'dynasty', 'Três gerações no topo', 'Leve três gerações da família ao Grand Prix Mundial.'),
+  achievement('tres-geracoes-no-topo', 'dynasty', 'Três gerações no topo', `Leve três gerações da família ${categoryRef(TOP_CATEGORY_ID, 'a')}.`),
   achievement('familia-de-campeoes', 'dynasty', 'Família de campeões', 'Some cinco títulos na família.'),
 
   achievement('chefe-de-equipe', 'executive', 'No muro dos boxes', 'Comande uma equipe.'),

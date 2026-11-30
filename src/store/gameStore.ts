@@ -132,7 +132,7 @@ export interface GameStore {
    * saves; é lido na abertura e atualizado depois de cada passo da carreira.
    */
   progress: DeviceProgress;
-  /** Conquistas desbloqueadas há pouco, para o aviso na tela (a tela consome e limpa). */
+  /** Conquistas desbloqueadas há pouco, para o aviso na tela (um aviso para todas; a tela limpa). */
   achievementToasts: AchievementId[];
   /** Pilotos que acabaram de entrar no Hall da Fama (nomes), para o aviso na tela. */
   hallOfFameToasts: string[];
@@ -258,8 +258,8 @@ export interface GameStore {
   seeMilestone(id: string): void;
   /** Escolhe o capacete (só os liberados pelas conquistas). */
   setHelmet(helmet: CosmeticId): void;
-  dismissAchievementToast(): void;
-  dismissHallOfFameToast(): void;
+  dismissAchievementToasts(): void;
+  dismissHallOfFameToasts(): void;
 }
 
 const now = () => new Date().toISOString();
@@ -865,11 +865,11 @@ export const useGameStore = create<GameStore>((set, get) => {
         .then(() => saveProgress(get().storage, next))
         .catch((error: unknown) => reportError(error, { source: 'progresso do aparelho' }));
     },
-    dismissAchievementToast() {
-      set({ achievementToasts: get().achievementToasts.slice(1) });
+    dismissAchievementToasts() {
+      set({ achievementToasts: [] });
     },
-    dismissHallOfFameToast() {
-      set({ hallOfFameToasts: get().hallOfFameToasts.slice(1) });
+    dismissHallOfFameToasts() {
+      set({ hallOfFameToasts: [] });
     },
   };
 });

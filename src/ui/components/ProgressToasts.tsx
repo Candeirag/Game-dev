@@ -1,10 +1,12 @@
 /**
  * Avisos passageiros do progresso do aparelho (Fase 7): conquista desbloqueada e piloto que entrou no
  * Hall da Fama. Só informam (não têm botão nem seguram toques: o que está embaixo continua clicável)
- * e saem sozinhos; a lista completa fica nas telas Conquistas e Hall da Fama.
+ * e saem sozinhos; o que chega junto vira um aviso só. A lista completa fica nas telas Conquistas e
+ * Hall da Fama.
  */
 import { Landmark, Trophy } from 'lucide-react';
 import { useEffect } from 'react';
+import { counted, joinList, pluralWord } from '@/domain/text';
 import { achievementInfo } from '@/data/achievements';
 import { useGameStore } from '@/store/gameStore';
 import { cx } from '@/ui/kit';
@@ -13,46 +15,53 @@ import { feedback } from '../feedback/feedback';
 /** Quanto tempo cada aviso fica na tela. */
 const TOAST_MS = 4500;
 
+/** "A", "A e B", "A, B e mais 3": os nomes do aviso, sem encher a tela. */
+function names(list: readonly string[]): string {
+  if (list.length <= 2) return joinList(list);
+  return `${list.slice(0, 2).join(', ')} e mais ${list.length - 2}`;
+}
+
 export function ProgressToasts({ className }: { className?: string }) {
-  const achievement = useGameStore((s) => s.achievementToasts[0]);
-  const legend = useGameStore((s) => s.hallOfFameToasts[0]);
-  const dismissAchievement = useGameStore((s) => s.dismissAchievementToast);
-  const dismissLegend = useGameStore((s) => s.dismissHallOfFameToast);
+  // Tudo o que chegou junto (ao abrir um save, várias conquistas de uma vez) vira um aviso só.
+  const achievements = useGameStore((s) => s.achievementToasts);
+  const legends = useGameStore((s) => s.hallOfFameToasts);
+  const dismissAchievements = useGameStore((s) => s.dismissAchievementToasts);
+  const dismissLegends = useGameStore((s) => s.dismissHallOfFameToasts);
+  const achievementKey = achievements.join('|');
+  const legendKey = legends.join('|');
 
   useEffect(() => {
-    if (!achievement) return;
+    if (!achievementKey) return;
     feedback('achievementUnlocked');
-    const id = window.setTimeout(dismissAchievement, TOAST_MS);
+    const id = window.setTimeout(dismissAchievements, TOAST_MS);
     return () => window.clearTimeout(id);
-  }, [achievement, dismissAchievement]);
+  }, [achievementKey, dismissAchievements]);
   useEffect(() => {
-    if (!legend) return;
-    const id = window.setTimeout(dismissLegend, TOAST_MS);
+    if (!legendKey) return;
+    const id = window.setTimeout(dismissLegends, TOAST_MS);
     return () => window.clearTimeout(id);
-  }, [legend, dismissLegend]);
+  }, [legendKey, dismissLegends]);
 
-  if (!achievement && !legend) return null;
+  if (achievements.length === 0 && legends.length === 0) return null;
   return (
-    <div data-transient className={cx('pointer-events-none fixed z-30 flex flex-col gap-2', className)}>
-      {achievement && (
-        <div
-          role="status"
-          className="enter flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-2 bg-ink-800 px-4 py-2 shadow-[inset_3px_0_0_0_var(--color-gold-400),var(--shadow-pop)]"
-        >
+    // Região de anúncio própria (aria-live), para não disputar o papel de status com as mensagens da tela.
+    <div data-transient aria-live="polite" className={cx('pointer-events-none fixed z-30 flex flex-col gap-2', className)}>
+      {achievements.length > 0 && (
+        <div className="enter flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-2 bg-ink-800 px-4 py-2 shadow-[inset_3px_0_0_0_var(--color-gold-400),var(--shadow-pop)]">
           <Trophy size={18} aria-hidden className="shrink-0 text-gold-400" />
           <span className="min-w-0 text-sm text-ink-100">
-            <b className="font-semibold">Conquista desbloqueada:</b> {achievementInfo(achievement).title}
+            <b className="font-semibold">
+              {achievements.length === 1 ? 'Conquista desbloqueada:' : `${counted(achievements.length, 'conquista desbloqueada', 'conquistas desbloqueadas')}:`}
+            </b>{' '}
+            {names(achievements.map((id) => achievementInfo(id).title))}
           </span>
         </div>
       )}
-      {legend && (
-        <div
-          role="status"
-          className="enter flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-2 bg-ink-800 px-4 py-2 shadow-[inset_3px_0_0_0_var(--color-apex-400),var(--shadow-pop)]"
-        >
+      {legends.length > 0 && (
+        <div className="enter flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-2 bg-ink-800 px-4 py-2 shadow-[inset_3px_0_0_0_var(--color-apex-400),var(--shadow-pop)]">
           <Landmark size={18} aria-hidden className="shrink-0 text-apex-400" />
           <span className="min-w-0 text-sm text-ink-100">
-            <b className="font-semibold">{legend}</b> entrou no Hall da Fama
+            <b className="font-semibold">{names(legends)}</b> {pluralWord(legends.length, 'entrou', 'entraram')} no Hall da Fama
           </span>
         </div>
       )}

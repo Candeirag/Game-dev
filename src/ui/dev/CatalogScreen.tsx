@@ -7,6 +7,7 @@
 import { ArrowLeft, CircleCheck, Eye, Flag, Headset, Mountain, Play, Trash2, TriangleAlert, Trophy, UserRound, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { EVENT_CATEGORY_LABELS } from '@/domain/labels';
 import { EVENT_CATEGORIES, type EventCategory, TYRE_COMPOUNDS } from '@/domain/schemas';
 import type { StoryEffectView } from '@/engine';
@@ -610,7 +611,13 @@ export default function CatalogScreen() {
               <GoalRow icon={<Users size={14} />} title="Meta da equipe: entre os 8 primeiros" detail="11º no campeonato." status="open" progress={0.7} />
             </GoalColumn>
             <GoalColumn title="Longo prazo">
-              <GoalRow icon={<Mountain size={14} />} title="Chegar ao Grand Prix Mundial" detail="Degrau 2 de 7." status="open" progress={2 / 7} />
+              <GoalRow
+                icon={<Mountain size={14} />}
+                title={`Chegar ${categoryRef(TOP_CATEGORY_ID, 'a')}`}
+                detail="Degrau 2 de 7."
+                status="open"
+                progress={2 / 7}
+              />
               <GoalRow icon={<Trophy size={14} />} title="Renovar com a Padaria Central" detail="A meta era o 5º lugar." status="missed" progress={null} />
             </GoalColumn>
           </div>
@@ -658,7 +665,7 @@ export default function CatalogScreen() {
             team="Equipe Vórtice"
             teamColor="#2f6fd0"
             detail="Largou em 4º e venceu em Interlagos"
-            meta="2027 · Campeonato Regional de Kart · Kartódromo"
+            meta={`2027 · ${CATEGORY_NAMES[FIRST_CATEGORY_ID].name} · Kartódromo`}
           />
         </Section>
 

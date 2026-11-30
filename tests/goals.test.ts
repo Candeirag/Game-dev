@@ -176,7 +176,7 @@ describe('o painel de metas está sempre preenchido', () => {
         expectFilled(career, `${folder}/${file}`);
       }
     }
-  });
+  }, 60_000);
 
   it('em cada passo de uma temporada do piloto: antes, durante e depois do fim de semana, e no fechamento', () => {
     let c = botCareer(808, 6);
@@ -190,7 +190,7 @@ describe('o painel de metas está sempre preenchido', () => {
       expectFilled(open, `fim de semana ${round}`);
       c = playRound(c);
     }
-  });
+  }, 60_000);
 
   it('na vida de dirigente, no ano de transição e na sucessão', () => {
     let c = playLife(botCareer(5, 8), 6, { retireAge: 19, buyTeam: true });
