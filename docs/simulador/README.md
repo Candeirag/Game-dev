@@ -119,7 +119,10 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
   herdeiro o recebe ao assumir o carro, como o piloto da semente na criação. As seções 1 a 10
   continuam medindo só as temporadas pedidas da 1ª geração: com `--generations 1`, o relatório
   traz só as seções 1 a 10, como até a Fase 5, e leva uns 30 s; com as duas gerações, cerca de
-  2 min (quase 3 com `--talent 8`, em que as carreiras vão mais longe).
+  2 min (quase 3 com `--talent 8`, em que as carreiras vão mais longe). Com as duas gerações,
+  `--seasons` vai até 20: a 1ª geração corre todas as temporadas pedidas e quem estreia aos 17 chega
+  aos 36 na 20ª; mais que isso, ela correria depois dos 36 e a comparação deixaria de ser justa
+  (para amostras mais longas, `--generations 1`).
   O que conferir:
   - na tabela das gerações, a 1ª conta a vida de piloto inteira (até parar), e não só as
     temporadas da amostra; o critério da fase é a 2ª geração chegar mais longe em média ("degrau

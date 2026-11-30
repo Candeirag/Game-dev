@@ -4,13 +4,20 @@ import { dirname, resolve } from 'node:path';
 import { counted } from '@/domain/text';
 import { CAREER_SCHEMA_VERSION } from '@/domain/schemas';
 import type { MomentPolicy } from './policy';
+import { SIM_DYNASTY } from './dynasty';
 import { formatReport } from './report';
-import { DEFAULT_SIM_OPTIONS, type SimOptions, type SimResult, runSimulation } from './run';
+import { DEFAULT_SIM_OPTIONS, SIM_POPULATION, type SimOptions, type SimResult, runSimulation } from './run';
 
 /** As políticas de lances que `--moments` aceita, na ordem em que a ajuda as mostra. */
 const MOMENT_POLICIES: readonly MomentPolicy[] = ['style', 'safe', 'bold'];
 /** As gerações que `--generations` aceita. */
 const GENERATIONS = [1, 2] as const;
+/**
+ * Com duas gerações, a 1ª corre todas as temporadas da amostra e para aos SIM_DYNASTY.RETIRE_AGE anos:
+ * quem estreia mais velho chega lá nesta temporada. Mais que isso, a 1ª geração correria depois dos
+ * 36 e a comparação da seção 11 deixaria de ser justa.
+ */
+export const MAX_DYNASTY_SEASONS = SIM_DYNASTY.RETIRE_AGE - Math.max(...SIM_POPULATION.ages) + 1;
 
 export interface CliOptions extends Required<SimOptions> {
   /** Escreve os dados completos (uma linha por temporada de cada carreira) em JSON, no lugar do relatório. */
@@ -32,7 +39,8 @@ Uso: npm run sim -- [opções]
                    style = não responde, o estilo do piloto decide; safe = sempre a opção
                    mais segura; bold = sempre a mais arriscada)
   --generations N  gerações por carreira: 1 (só as temporadas pedidas) ou 2 (depois delas, a
-                   carreira segue até a 2ª geração e o relatório ganha a seção 11; padrão: ${DEFAULT_SIM_OPTIONS.generations})
+                   carreira segue até a 2ª geração e o relatório ganha a seção 11; padrão: ${DEFAULT_SIM_OPTIONS.generations}).
+                   Com 2, --seasons vai até ${MAX_DYNASTY_SEASONS}
   --json           escreve os dados completos em JSON, no lugar do relatório
   --out ARQUIVO    grava também a saída neste arquivo
   --help           mostra esta ajuda
@@ -94,6 +102,10 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     else throw new Error(`Opção desconhecida: ${arg}. Use --help para ver as opções.`);
   }
   if (options.firstSeed + options.seeds - 1 > LIMITS.firstSeed[1]) throw new Error('As sementes passam do limite de 32 bits.');
+  if (options.generations === 2 && options.seasons > MAX_DYNASTY_SEASONS)
+    throw new Error(
+      `Com duas gerações, --seasons vai até ${MAX_DYNASTY_SEASONS}: a 1ª geração para aos ${SIM_DYNASTY.RETIRE_AGE} anos. Para amostras mais longas, use --generations 1.`,
+    );
   return options;
 }
 

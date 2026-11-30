@@ -21,7 +21,7 @@ import {
   isFamilyTeamOffer,
   resolveSuccession,
 } from '@/engine';
-import { HELP, parseArgs, runCli } from '../sim/cli';
+import { HELP, MAX_DYNASTY_SEASONS, parseArgs, runCli } from '../sim/cli';
 import {
   type AfterDrivingSample,
   type DynastySample,
@@ -136,6 +136,14 @@ describe('argumentos da linha de comando', () => {
     expect(() => parseArgs(['--generations', 'duas'])).toThrow(/--generations precisa ser 1 ou 2/);
     expect(() => parseArgs(['--generations'])).toThrow(/Falta o valor de --generations/);
     expect(() => parseArgs(['--first-seed', '4294967295', '--seeds', '2'])).toThrow(/32 bits/);
+    // Com duas gerações (o padrão), a 1ª para aos 36: quem estreia aos 17 chega lá na 20ª temporada.
+    expect(MAX_DYNASTY_SEASONS).toBe(20);
+    expect(() => parseArgs(['--seasons', '21'])).toThrow(/Com duas gerações, --seasons vai até 20/);
+    expect(() => parseArgs(['--generations', '2', '--seasons', '21'])).toThrow(/use --generations 1/);
+    expect(parseArgs(['--seasons', '20']).seasons).toBe(20);
+    // Com uma geração, a amostra pode ser longa, em qualquer ordem das opções.
+    expect(parseArgs(['--seasons', '80', '--generations', '1'])).toMatchObject({ seasons: 80, generations: 1 });
+    expect(parseArgs(['--generations', '1', '--seasons', '21'])).toMatchObject({ seasons: 21, generations: 1 });
   });
 
   it('não adivinha valores estranhos: número só com algarismos, valor vazio e opção no lugar do valor são recusados', () => {
@@ -1718,8 +1726,9 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
-    // Semente 2, talento 8: a família é dona de uma equipe que o herdeiro alcança (no talento 0, nenhuma chega a tanto).
-    const sample = simulateCareer(2, { seasons: 15, talent: 8, generations: 2 });
+    // Semente 2, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // alcança, e a 2ª geração corre algumas temporadas por ela.
+    const sample = simulateCareer(2, { seasons: 15, talent: 0, generations: 2 });
     const gen2 = sample.dynasty?.gen2?.seasons ?? [];
     expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);
