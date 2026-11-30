@@ -813,6 +813,14 @@ describe('migração da versão 9 para a 10 (dinastia e ano de transição)', ()
     // Um herdeiro que correu e parou neste ano é deduzido como qualquer piloto.
     expect(retiredSeason({ executiveOffseason: off('driver'), rounds: [], dynasty: lineage(season - 1, season) })).toBe(season);
     expect(retiredSeason({ executiveOffseason: null, rounds: [round(player)], dynasty: lineage(season - 2, season - 1) })).toBe(season);
+    // A mensagem da aposentadoria no correio basta: quem parou antes da 1ª etapa não tem resumo de
+    // piloto nem etapa com o resultado dele, no resto do ano e no fechamento. A de um ano anterior não conta.
+    const retiredMessage = (s: number) => [...(base.inbox as Loose[]), { id: `s${s}-retired`, season: s, round: 0, title: 'x', body: 'x', tone: 'neutral' }];
+    expect(retiredSeason({ executiveOffseason: null, rounds: [], inbox: retiredMessage(season) })).toBe(season);
+    expect(retiredSeason({ executiveOffseason: off('executive'), rounds: [round('outro')], inbox: retiredMessage(season) })).toBe(season);
+    expect(retiredSeason({ executiveOffseason: null, rounds: [], inbox: retiredMessage(season - 1) })).toBeNull();
+    // Mesmo com a mensagem, quem assumiu pelos negócios neste ano não é quem parou.
+    expect(retiredSeason({ executiveOffseason: null, rounds: [], inbox: retiredMessage(season), dynasty: lineage(season, season + 1) })).toBeNull();
   });
 
   it('dados da versão 10 já gravados passam intactos pela migração', () => {
