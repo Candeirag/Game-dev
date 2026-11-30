@@ -316,7 +316,7 @@ function SeatChoice({ option, selected, onSelect }: { option: HeirSeatOption; se
         ? `Vaga de ${formatMoney(option.seatCost)}, paga na hora`
         : option.seatCost > 0
           ? `Vaga de ${formatMoney(option.seatCost)} na temporada`
-          : FAMILY_TEAM.SEAT_SHARE === 0 && option.id === 'family'
+          : FAMILY_TEAM.SEAT_SHARE === 0 && option.familyTeam
             ? 'A família banca a vaga'
             : 'Sem custo de vaga';
   return (
@@ -330,7 +330,7 @@ function SeatChoice({ option, selected, onSelect }: { option: HeirSeatOption; se
         option.available ? (
           <span className="flex flex-col gap-1">
             {cost && <span className="tabular-nums">{cost}</span>}
-            {option.id === 'family' && (
+            {option.familyTeam && (
               <span className="flex items-start gap-1 text-gold-400">
                 <TriangleAlert size={12} aria-hidden className="mt-1 shrink-0" />
                 Favorecimento: a imprensa vai cobrar, e ficar atrás do companheiro custa moral e reputação.

@@ -379,6 +379,11 @@ export interface HeirSeatOption {
   available: boolean;
   /** Por que a opção não está disponível (null: está). */
   reason: string | null;
+  /**
+   * A vaga é na equipe da família: a própria opção `family` ou a força da vaga atual que cai nela.
+   * Correr por ela traz a pressão do favorecimento.
+   */
+  familyTeam: boolean;
 }
 
 /**
@@ -510,7 +515,7 @@ function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacin
   let teams = field.teams;
   let drivers = field.drivers;
   const unavailable = (reason: string, teamName: string | null = null, rank: number | null = null, seatCost: number | null = null): SeatPlan => ({
-    option: { id: seat, teamName, rank, seatCost, available: false, reason },
+    option: { id: seat, teamName, rank, seatCost, available: false, reason, familyTeam: false },
     teams,
     drivers,
     team: null,
@@ -559,7 +564,7 @@ function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacin
   }
   const table = lerp(category.economy.seatCost, rank / 9);
   const plan = (seatCost: number, upfront: number): SeatPlan => ({
-    option: { id: seat, teamName: team.name, rank, seatCost, available: true, reason: null },
+    option: { id: seat, teamName: team.name, rank, seatCost, available: true, reason: null, familyTeam: seat === 'family' },
     teams,
     drivers,
     team,
@@ -961,10 +966,11 @@ export function resolveSuccession(career: CareerState, heirId: string, path: 'dr
   };
   next = { ...next, marketInterest: updateMarketInterest(next, 1) };
   next = addSeasonStartStoryEvents(next);
+  const familySeat = plan.option.familyTeam;
   const seatNote =
     seat === 'top'
       ? `A família pagou ${money(career, plan.upfront)} pela vaga desta primeira temporada.`
-      : seat === 'family'
+      : familySeat
         ? seatCost > 0
           ? `A equipe da família cobra ${money(career, seatCost)} pela vaga.`
           : 'A equipe da família não cobra a vaga.'
@@ -978,7 +984,7 @@ export function resolveSuccession(career: CareerState, heirId: string, path: 'dr
       body: `${fullName(player)}, ${player.age} anos, é agora o piloto da família ${former.lastName}: corre ${categoryRef(category.id, 'the')} pela ${team.name}, como ${role === 'first' ? 'primeiro' : 'segundo'} piloto. ${seatNote} ${notes.join(' ')}`,
     },
   ];
-  if (seat === 'family')
+  if (familySeat)
     messages.push({
       id: `s${nextSeason}-heir-favoritism`,
       date,

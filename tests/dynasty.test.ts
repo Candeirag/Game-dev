@@ -694,6 +694,7 @@ describe('vaga do herdeiro piloto', () => {
       seatCost: roundSeat(lerp(f4.economy.seatCost, 5 / 9)),
       available: true,
       reason: null,
+      familyTeam: false,
     });
     const price = roundSeat(lerp(f4.economy.seatCost, HEIR_START.TOP_SEAT_RANK / 9) * (1 + HEIR_START.TOP_SEAT_PREMIUM));
     expect(options[1]).toEqual({
@@ -703,8 +704,9 @@ describe('vaga do herdeiro piloto', () => {
       seatCost: price,
       available: true,
       reason: null,
+      familyTeam: false,
     });
-    expect(options[2]).toMatchObject({ id: 'family', available: false, teamName: null });
+    expect(options[2]).toMatchObject({ id: 'family', available: false, teamName: null, familyTeam: false });
     expect(options[2]!.reason).toMatch(/não é dona/);
     // Quem não corre não tem vaga a escolher.
     expect(engine.heirSeatOptions(opened, 'partner')).toEqual([]);
@@ -1234,9 +1236,14 @@ describe('correções da revisão final', () => {
     const family = options.find((o) => o.id === 'family')!;
     expect(family.available).toBe(true);
     expect(current).toMatchObject({ available: true, teamName: family.teamName, rank: family.rank, seatCost: family.seatCost });
+    // As duas opções dizem que a vaga é na equipe da família (a tela mostra o aviso de favorecimento nas duas).
+    expect(current.familyTeam).toBe(true);
+    expect(family.familyTeam).toBe(true);
     const viaCurrent = engine.resolveSuccession(opened, 'kid-heir', 'driver', 'current');
     const viaFamily = engine.resolveSuccession(opened, 'kid-heir', 'driver', 'family');
     expect(viaCurrent.contract.seatCost).toBe(viaFamily.contract.seatCost);
+    expect(engine.racesForFamilyTeam(viaCurrent)).toBe(true);
+    for (const heir of [viaCurrent, viaFamily]) expect(heir.inbox.some((m) => m.id === `s${heir.season}-heir-favoritism`)).toBe(true);
     expect(viaCurrent.teams.find((t) => t.id === listing.teamId)?.car).toEqual(viaFamily.teams.find((t) => t.id === listing.teamId)?.car);
     // A equipe da frente: se for a da família, fica indisponível com o motivo.
     const top = options.find((o) => o.id === 'top')!;
