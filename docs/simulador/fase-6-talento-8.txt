@@ -245,19 +245,19 @@ Traço ou aptidão        Tipo     Escolhas no catálogo  Oferecidas  Carreiras
 ----------------------  -------  --------------------  ----------  ---------
 Gênio na chuva          Talento                     1          30         10
 Medo de chuva           Defeito                     1          29         10
-Largador nato           Talento                     1           9          5
-Poupador de pneus       Talento                     2          37          6
-Gastador de pneus       Defeito                     2          59         11
+Largada fulminante      Talento                     1           9          5
+Poupa pneus             Talento                     2          37          6
+Gasta pneus             Defeito                     2          59         11
 Aprende rápido          Talento                     3          55          8
 Aprende devagar         Defeito                     1          17          6
-Rei da classificação    Talento                     2          88         15
+Voa na classificação    Talento                     2          88         15
 Trava na classificação  Defeito                     1          20          7
 Corpo de ferro          Talento                     6          39          9
 Frágil                  Defeito                     3          20          8
-Piloto limpo            Talento                     4          59         13
-Esquentado              Defeito                    12         109          8
+Pilotagem limpa         Talento                     4          59         13
+Pavio curto             Defeito                    12         109          8
 Brilha nas estreias     Talento                     2          52         13
-Nervoso em estreias     Defeito                     1          26          9
+Nervos nas estreias     Defeito                     1          26          9
 Reflexo                 Aptidão                     2          31          5
 Físico                  Aptidão                     2          25          7
 Inteligência            Aptidão                     8         100         10

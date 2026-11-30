@@ -245,19 +245,19 @@ Traço ou aptidão        Tipo     Escolhas no catálogo  Oferecidas  Carreiras
 ----------------------  -------  --------------------  ----------  ---------
 Gênio na chuva          Talento                     1          30         10
 Medo de chuva           Defeito                     1          30         10
-Largador nato           Talento                     1           9          5
-Poupador de pneus       Talento                     2          25          6
-Gastador de pneus       Defeito                     2          42         11
+Largada fulminante      Talento                     1           9          5
+Poupa pneus             Talento                     2          25          6
+Gasta pneus             Defeito                     2          42         11
 Aprende rápido          Talento                     3          41          8
 Aprende devagar         Defeito                     1          17          6
-Rei da classificação    Talento                     2          50         15
+Voa na classificação    Talento                     2          50         15
 Trava na classificação  Defeito                     1          17          7
 Corpo de ferro          Talento                     6          31          8
 Frágil                  Defeito                     3           7          4
-Piloto limpo            Talento                     4          36         12
-Esquentado              Defeito                    12          81          8
+Pilotagem limpa         Talento                     4          36         12
+Pavio curto             Defeito                    12          81          8
 Brilha nas estreias     Talento                     2          57         13
-Nervoso em estreias     Defeito                     1          27          9
+Nervos nas estreias     Defeito                     1          27          9
 Reflexo                 Aptidão                     2          20          5
 Físico                  Aptidão                     2          16          5
 Inteligência            Aptidão                     8          69         10
