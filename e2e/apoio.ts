@@ -47,6 +47,13 @@ export const SAVES = {
   segundaGeracao: 'tests/fixtures/v10/dinastia-segunda-geracao.json',
   herdeiroComEquipeDaFamilia: 'tests/fixtures/v10/herdeiro-com-equipe-da-familia.json',
   segundaGeracaoDonaDeEquipe: 'tests/fixtures/v10/segunda-geracao-dona-de-equipe.json',
+  /**
+   * Saves da versão 11 (Fase 7): o fim de semana com a meta do olheiro; o fechamento com o título,
+   * os prêmios do ano e a tela do primeiro título por mostrar; e logo depois da primeira vitória.
+   */
+  metasComOlheiro: 'tests/fixtures/v11/metas-com-olheiro.json',
+  fimDeTemporadaComPremios: 'tests/fixtures/v11/fim-de-temporada-com-premios.json',
+  momentoPrimeiraVitoria: 'tests/fixtures/v11/momento-primeira-vitoria.json',
 } as const;
 
 /** Nomes de marcas reais que saves antigos traziam por extenso e que não podem aparecer em tela nenhuma. */

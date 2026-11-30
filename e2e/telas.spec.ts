@@ -510,6 +510,65 @@ for (const formato of TELAS) {
       expect(erros).toEqual([]);
     });
 
+    test('metas no painel, momento marcante salvo como imagem e cerimônia de premiação (Fase 7)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      await abrirSave(page, SAVES.metasComOlheiro);
+      const principal = page.getByRole('main');
+      for (const tempo of ['Esta etapa', 'Esta temporada', 'Longo prazo']) await expect(principal.getByText(tempo, { exact: true })).toBeVisible();
+      await expect(principal.getByText(/^Um olheiro da .+ está assistindo$/)).toBeVisible();
+      await expect(principal.getByText(/^A equipe quer (você entre os \d+ primeiros|a vitória)$/)).toBeVisible();
+      await conferirTela(page, 'painel-metas', formato.nome);
+
+      // O fechamento com o primeiro título: a tela do momento aparece no lugar do painel.
+      await abrirSave(page, SAVES.fimDeTemporadaComPremios);
+      await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toBeAttached();
+      await expect(principal.getByRole('heading', { name: 'Primeiro título', level: 2 })).toBeVisible();
+      await conferirTela(page, 'momento-marcante', formato.nome);
+      // Salvar a imagem baixa um PNG (no navegador; no aplicativo é a folha de compartilhamento).
+      const baixando = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Salvar imagem' }).click();
+      expect((await baixando).suggestedFilename()).toMatch(/^apex-primeiro-titulo-\d{4}\.png$/);
+      await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
+      await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toHaveCount(0);
+
+      // A cerimônia: os quatro prêmios do ano, com o do jogador marcado.
+      await principal.getByRole('link', { name: /Cerimônia de premiação/ }).click();
+      await expect(page.getByRole('heading', { name: 'Prêmios do ano', level: 1 })).toBeVisible();
+      for (const premio of ['Piloto do ano', 'Revelação', 'Ultrapassagem do ano', 'Equipe do ano'])
+        await expect(principal.getByText(premio, { exact: true })).toBeVisible();
+      await expect(principal.getByText('Você', { exact: true }).first()).toBeVisible();
+      await conferirTela(page, 'premios', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('conquistas e Hall da Fama, dentro da carreira e pelo menu inicial (Fase 7)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      // A segunda geração: o fundador tem títulos do Grand Prix Mundial e entra no Hall da Fama ao abrir.
+      await abrirSave(page, SAVES.segundaGeracao);
+      const principal = page.getByRole('main');
+      await irPara(page, 'Hall da Fama');
+      await expect(page.getByRole('heading', { name: 'Hall da Fama', level: 1 })).toBeVisible();
+      await expect(principal.getByText('Família', { exact: true }).first()).toBeVisible();
+      await conferirTela(page, 'hall-da-fama', formato.nome);
+      await irPara(page, 'Conquistas');
+      await expect(page.getByRole('heading', { name: 'Conquistas', level: 1 })).toBeVisible();
+      await expect(principal).toContainText(/\d+ de 40/);
+      await expect(principal.getByRole('radio', { name: /Capacete de sempre/ })).toBeChecked();
+      await conferirTela(page, 'conquistas', formato.nome);
+
+      // Pelo menu inicial, sem carreira aberta, o que ficou guardado no aparelho continua lá.
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Hall da Fama' }).click();
+      await expect(page.getByRole('heading', { name: 'Hall da Fama', level: 1 })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Família', { exact: true }).first()).toBeVisible();
+      await conferirTela(page, 'hall-da-fama-menu', formato.nome);
+      await page.getByRole('link', { name: 'Menu principal' }).click();
+      await page.getByRole('button', { name: 'Conquistas' }).click();
+      await expect(page.getByRole('heading', { name: 'Conquistas', level: 1 })).toBeVisible();
+      await conferirTela(page, 'conquistas-menu', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
     test('dirigente com filhos pilotos: o aviso de favorecimento e os parentes no mercado', async ({ page }) => {
       const erros = vigiarErros(page);
       // Fechamento do dono da equipe, com dois filhos entre os candidatos.

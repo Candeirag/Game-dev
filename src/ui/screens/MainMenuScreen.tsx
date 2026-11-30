@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { FileUp, LoaderCircle, Play, Plus, Settings } from 'lucide-react';
+import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize } from '@/domain/text';
 import type { SaveSlotId, SlotInfo } from '@/persistence/saveService';
+import { readLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, cx } from '@/ui/kit';
 import { formatDateTime } from '../format';
@@ -38,7 +39,8 @@ export function MainMenuScreen() {
     setOpening(slot);
     try {
       await loadSlot(slot);
-      navigate('/dashboard');
+      // "Continuar" volta para a tela em que o jogador estava (Fase 7); os outros slots abrem no Painel.
+      navigate(slot === 'auto' ? (readLastRoute() ?? '/dashboard') : '/dashboard');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -106,7 +108,7 @@ export function MainMenuScreen() {
             rivalidades e corridas decididas volta a volta.
           </p>
 
-          <div className="mt-3 grid max-w-md gap-2 lg:mt-6">
+          <div className="mt-2 grid max-w-md gap-2 lg:mt-6">
             {auto && (
               <Button
                 variant="primary"
@@ -131,13 +133,24 @@ export function MainMenuScreen() {
               <Plus size={20} aria-hidden className="shrink-0" />
               <span className={cx('font-display font-semibold uppercase leading-none tracking-wide', auto ? 'text-lg' : 'text-xl')}>Nova carreira</span>
             </Button>
+            {/* Conquistas e Hall da Fama ficam no aparelho: abrem mesmo sem carreira carregada. */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="justify-start" onClick={() => navigate('/menu/conquistas')}>
+                <Medal size={16} aria-hidden className="shrink-0" />
+                Conquistas
+              </Button>
+              <Button className="justify-start" onClick={() => navigate('/menu/hall-da-fama')}>
+                <Landmark size={16} aria-hidden className="shrink-0" />
+                Hall da Fama
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-2">
           <StorageWarning link={false} />
           {error && (
-            <div role="alert" className="border border-gold-400/60 bg-gold-400/10 px-3 py-2 text-sm text-gold-400">
+            <div role="alert" className="border border-gold-400/60 bg-gold-400/10 px-4 py-2 text-sm text-gold-400">
               {error}
             </div>
           )}
@@ -146,7 +159,7 @@ export function MainMenuScreen() {
               {slots.map((slot) => (
                 <SlotRow key={slot.slot} slot={slot} busy={opening === slot.slot} disabled={opening !== null} onLoad={() => void load(slot.slot)} />
               ))}
-              {slots.length === 0 && <li className="px-4 py-3 text-sm text-ink-400">Verificando saves…</li>}
+              {slots.length === 0 && <li className="px-4 py-2 text-sm text-ink-400">Verificando saves…</li>}
             </ul>
             <div className="flex gap-2 border-t border-ink-700 p-2">
               <input
@@ -175,7 +188,7 @@ export function MainMenuScreen() {
 function SlotRow({ slot, busy, disabled, onLoad }: { slot: SlotInfo; busy: boolean; disabled: boolean; onLoad: () => void }) {
   const summary = slot.status === 'ok' ? slot.summary : undefined;
   return (
-    <li className="flex min-h-13 items-center justify-between gap-3 py-1 pl-4 pr-2">
+    <li className="flex min-h-13 items-center justify-between gap-2 py-1 pl-4 pr-2">
       <div className="min-w-0">
         <div className="flex items-baseline gap-2">
           <span className="shrink-0 text-sm font-semibold">{SLOT_LABELS[slot.slot]}</span>

@@ -9,7 +9,7 @@
  */
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Trophy } from 'lucide-react';
 import type { InboxMessage } from '@/domain/schemas';
 import { DNF_LABELS } from '@/domain/labels';
 import { counted, pluralWord } from '@/domain/text';
@@ -33,6 +33,8 @@ import { portraitUrl } from '../images';
 import { CarSprite } from '../components/CarSprite';
 import { CircuitMap } from '../components/CircuitMap';
 import { EventsPanel } from '../components/EventsPanel';
+import { GoalsPanel } from '../components/GoalsPanel';
+import { NotificationPrompt } from '../components/NotificationPrompt';
 import { TrainingFocusPicker } from '../components/TrainingFocusPicker';
 import { cx, Gauge, NumberPlate, Panel, PortraitOr, type RecentResult, ResultChips, Ring, Tag, type Tone, WeatherTag } from '@/ui/kit';
 import { describeOvertaking, describePower, describeTyreWear, formatDate, formatMoney, formatRating, trackCredit, trackLocation } from '../format';
@@ -93,11 +95,11 @@ export function DashboardScreen() {
   const ringSize = useMediaQuery('(min-width: 1024px)') ? 64 : 54;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <h1 className="sr-only">Painel</h1>
 
       {/* Primeira dobra: a próxima etapa e os quatro resumos. */}
-      <div className="grid gap-3 md:grid-cols-12 landscape:grid-cols-12">
+      <div className="grid gap-2 md:grid-cols-12 landscape:grid-cols-12">
         <div className="md:col-span-6 lg:col-span-7 landscape:col-span-6 lg:landscape:col-span-7">
           {career.status === 'retired' ? (
             <Panel title="Carreira encerrada" className="h-full">
@@ -204,11 +206,14 @@ export function DashboardScreen() {
 
       {tutorialActive(career) && <TutorialStrip />}
 
+      <GoalsPanel />
+      <NotificationPrompt />
+
       <div id="decisoes" className="scroll-mt-16 empty:hidden">
         <EventsPanel />
       </div>
 
-      <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-2 md:grid-cols-2 lg:grid-cols-3">
         <Panel
           title="Classificação"
           flush
@@ -278,7 +283,7 @@ export function DashboardScreen() {
             <Gauge label="Moral" value={player.condition.morale} />
           </div>
           {player.injury && (
-            <p className="mt-3 text-sm text-gold-400">
+            <p className="mt-2 text-sm text-gold-400">
               {player.injury.description}: {player.injury.severity === 'serious' ? 'fora' : 'rendimento reduzido'} por{' '}
               {counted(player.injury.roundsRemaining, 'etapa', 'etapas')}.
             </p>
@@ -305,7 +310,7 @@ export function DashboardScreen() {
         >
           <ul className="max-h-[30rem] divide-y divide-ink-700/70 overflow-y-auto">
             {career.inbox.map((m) => (
-              <li key={m.id} className="px-4 py-3">
+              <li key={m.id} className="px-4 py-2">
                 <div className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{m.title}</span>
                   <span className="shrink-0 text-2xs text-ink-400">
@@ -330,7 +335,7 @@ function SummaryCard({ to, title, ring, children }: { to: string; title: string;
       <Panel
         title={title}
         className="h-full transition-colors group-hover:bg-ink-500"
-        bodyClassName="flex items-center gap-2 !p-2 lg:gap-3 lg:!p-3"
+        bodyClassName="flex items-center gap-2 !p-2 lg:gap-2 lg:!p-3"
         action={<ChevronRight size={16} aria-hidden className="text-ink-400 transition-colors group-hover:text-ink-100" />}
       >
         {ring}
@@ -360,7 +365,7 @@ function StandingRow({
   return (
     <li
       className={cx(
-        'relative flex min-h-11 items-center gap-3 px-4 text-sm',
+        'relative flex min-h-11 items-center gap-2 px-4 text-sm',
         isPlayer ? 'bg-apex-500/12' : '',
         separated ? 'border-t-2 border-dashed border-ink-700' : 'border-t border-ink-700/70 first:border-t-0',
       )}
@@ -404,7 +409,7 @@ function TutorialStrip() {
           >
             Ir
           </button>
-          <button type="button" onClick={dismiss} className="min-h-11 px-3 text-sm font-semibold text-ink-400 hover:text-ink-100">
+          <button type="button" onClick={dismiss} className="min-h-11 px-4 text-sm font-semibold text-ink-400 hover:text-ink-100">
             Dispensar
           </button>
         </span>
@@ -425,7 +430,7 @@ function SeasonOverPanel() {
           <div className="font-display text-5xl font-bold leading-none">
             {off.playerPosition}º <span className="text-xl font-medium text-ink-400">no campeonato</span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <Tag tone={off.objectiveMet ? 'good' : 'attention'}>
               Meta: {off.target}º · {off.objectiveMet ? 'cumprida' : 'não cumprida'}
             </Tag>
@@ -433,6 +438,16 @@ function SeasonOverPanel() {
               {counted(open, 'proposta', 'propostas')} para {career.year + 1}
             </Tag>
           </div>
+          {off.awards.length > 0 && (
+            <Link
+              to="/premios"
+              className="mt-2 inline-flex min-h-11 w-fit items-center gap-2 bg-ink-700 px-4 text-sm font-semibold text-ink-100 hover:bg-ink-600"
+            >
+              <Trophy size={16} aria-hidden className="text-gold-400" />
+              Cerimônia de premiação
+              <ChevronRight size={14} aria-hidden />
+            </Link>
+          )}
         </>
       ) : (
         <p className="text-sm text-ink-300">A temporada terminou. Feche o ano na tela Carreira.</p>
@@ -480,13 +495,13 @@ function NextEventPanel() {
           <div className="mt-2 text-sm text-ink-300">
             {trackLocation(track)} · {formatDate(event.date).replace(/\s\d{4}$/, '')}
           </div>
-          <p className="mt-3 hidden max-w-md text-sm leading-snug text-ink-400 xl:block">{track.description}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="mt-2 hidden max-w-md text-sm leading-snug text-ink-400 xl:block">{track.description}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <WeatherTag weather={event.weather.race} />
             <span className="text-xs text-ink-400">previsão para a corrida</span>
           </div>
           {!availability.available && (
-            <Tag tone="attention" className="mt-3 !items-start whitespace-normal py-2 leading-snug">
+            <Tag tone="attention" className="mt-2 !items-start whitespace-normal py-2 leading-snug">
               {availability.reason === 'ban'
                 ? 'Você está suspenso desta etapa por pontos de punição.'
                 : `Lesionado (${player.injury?.description}): fora por ${counted(player.injury?.roundsRemaining ?? 0, 'etapa', 'etapas')}.`}{' '}
@@ -533,7 +548,7 @@ function AdvanceInPlace() {
         else navigate(action.to);
       }}
       className={cx(
-        'chamfer-br mt-4 flex min-h-11 w-fit items-center gap-2 pl-4 pr-3 font-display text-lg font-semibold uppercase leading-none tracking-wide [--chamfer:10px]',
+        'chamfer-br mt-4 flex min-h-11 w-fit items-center gap-2 pl-4 pr-2 font-display text-lg font-semibold uppercase leading-none tracking-wide [--chamfer:10px]',
         action.tone === 'attention' ? 'bg-gold-400 text-ink-950' : 'bg-apex-500 text-white',
       )}
     >

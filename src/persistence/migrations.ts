@@ -47,8 +47,12 @@
  * cada geração na linhagem) e o ano de transição. Um save antigo fica com tudo vazio, e os filhos
  * dele ganham os traços na próxima virada de ano. Ver migrateV9.ts.
  *
+ * Versão 10 → 11 (Fase 7 da grande atualização): entram as metas da etapa (no fim de semana e no
+ * registro de cada etapa), os prêmios de fim de temporada (no fechamento e no histórico) e os
+ * momentos marcantes. Um save antigo fica com tudo vazio. Ver migrateV10.ts.
+ *
  * Como acrescentar a próxima versão (a migração é encadeada: um save da
- * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → … até a atual):
+ * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → … até a atual):
  * 1. suba CAREER_SCHEMA_VERSION em src/domain/schemas.ts e ajuste o schema;
  * 2. escreva `migrateVN` (N = a versão de origem) num arquivo próprio,
  *    `migrateVN.ts`, só com dados: recebe o save da versão N e devolve o da
@@ -83,6 +87,7 @@ import { migrateV6 } from './migrateV6';
 import { migrateV7 } from './migrateV7';
 import { migrateV8 } from './migrateV8';
 import { migrateV9 } from './migrateV9';
+import { migrateV10 } from './migrateV10';
 
 type Loose = Record<string, unknown>;
 type Migration = (data: Loose) => Loose;
@@ -304,6 +309,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   7: migrateV7,
   8: migrateV8,
   9: migrateV9,
+  10: migrateV10,
 };
 
 /** Um único degrau da cadeia: da versão `from` para a `from + 1`. Serve para testar cada migração isolada. */

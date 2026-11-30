@@ -11,6 +11,7 @@
  * Se a imagem não carregar, o carro é desenhado em vetor (drawVectorCar), então
  * a corrida funciona mesmo sem o arquivo.
  */
+import { type CosmeticId, type HelmetDesign, helmetDesign } from '@/data/cosmetics';
 import type { CategoryId } from '@/domain/schemas';
 import { VEHICLES } from '@/data/vehicles';
 import { textHash } from '@/engine';
@@ -144,8 +145,61 @@ export function accentFor(teamId: string, primary: string): string {
   return options[textHash(`accent|${teamId}`) % Math.max(1, options.length)] ?? '#f4f5f7';
 }
 
+/**
+ * Capacete especial do piloto do jogador (Fase 7): escolhido na tela de conquistas, guardado no
+ * aparelho. A interface avisa aqui quem é o piloto e qual o capacete (`setPlayerHelmet`).
+ */
+let playerHelmet: { driverId: string; design: HelmetDesign } | null = null;
+
+export function setPlayerHelmet(driverId: string | null, cosmetic: CosmeticId): void {
+  const design = helmetDesign(cosmetic);
+  playerHelmet = driverId && design.shell ? { driverId, design } : null;
+}
+
+/** O desenho especial do capacete deste piloto, se for o do jogador com um capacete liberado. */
+function specialHelmet(driverId: string): HelmetDesign | null {
+  return playerHelmet && playerHelmet.driverId === driverId ? playerHelmet.design : null;
+}
+
 export function helmetFor(driverId: string): string {
+  const special = specialHelmet(driverId);
+  if (special?.shell) return special.shell;
   return HELMET_COLORS[textHash(`helmet|${driverId}`) % HELMET_COLORS.length] ?? '#f4f5f7';
+}
+
+/** Enfeite do capacete especial, visto de cima, dentro do círculo do capacete. */
+function paintHelmetPattern(o: CanvasRenderingContext2D, design: HelmetDesign, hx: number, hy: number, hr: number): void {
+  o.fillStyle = design.stripe ?? '#ffffff';
+  if (design.pattern === 'star') {
+    o.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+      const radius = i % 2 === 0 ? hr * 0.55 : hr * 0.22;
+      o.lineTo(hx + Math.cos(angle) * radius, hy + Math.sin(angle) * radius);
+    }
+    o.closePath();
+    o.fill();
+  } else if (design.pattern === 'drops') {
+    for (const [dx, dy] of [
+      [-0.4, -0.35],
+      [0.35, -0.2],
+      [-0.1, 0.4],
+    ] as const) {
+      o.beginPath();
+      o.arc(hx + dx * hr, hy + dy * hr, hr * 0.16, 0, Math.PI * 2);
+      o.fill();
+    }
+  } else if (design.pattern === 'chevron') {
+    o.beginPath();
+    o.moveTo(hx - hr, hy - hr * 0.5);
+    o.lineTo(hx + hr * 0.2, hy);
+    o.lineTo(hx - hr, hy + hr * 0.5);
+    o.lineTo(hx - hr, hy + hr * 0.2);
+    o.lineTo(hx - hr * 0.2, hy);
+    o.lineTo(hx - hr, hy - hr * 0.2);
+    o.closePath();
+    o.fill();
+  }
 }
 
 /** Desenhos de pintura: onde entra a cor de contraste (coordenadas de 0 a 1, nariz à direita). */
@@ -189,7 +243,8 @@ function textOn(hex: string): string {
 export function liveryFor(categoryId: CategoryId, teamId: string, primary: string, driverId: string, carNumber?: number): CarCanvas | null {
   const base = bases[categoryId];
   if (!base || base === 'failed') return null;
-  const key = `${categoryId}|${teamId}|${primary}|${driverId}|${carNumber ?? ''}`;
+  const special = specialHelmet(driverId);
+  const key = `${categoryId}|${teamId}|${primary}|${driverId}|${carNumber ?? ''}|${special?.id ?? ''}`;
   const cached = liveries.get(key);
   if (cached) return cached;
   const { image, mask } = base;
@@ -252,8 +307,9 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
   o.clip();
   o.fillStyle = shell;
   o.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
-  o.fillStyle = luminance(shell) > 0.6 ? 'rgba(12, 14, 18, 0.8)' : 'rgba(255, 255, 255, 0.85)';
+  o.fillStyle = special?.stripe ?? (luminance(shell) > 0.6 ? 'rgba(12, 14, 18, 0.8)' : 'rgba(255, 255, 255, 0.85)');
   o.fillRect(hx - hr, hy - hr * 0.2, hr * 2, hr * 0.4);
+  if (special) paintHelmetPattern(o, special, hx, hy, hr);
   o.fillStyle = 'rgba(255, 255, 255, 0.28)';
   o.beginPath();
   o.ellipse(hx - hr * 0.1, hy - hr * 0.5, hr * 0.5, hr * 0.22, 0, 0, Math.PI * 2);

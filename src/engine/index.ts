@@ -50,3 +50,11 @@ export { rankTeams, teamStrength, buildCategoryField } from './world/generation'
 export { createRng, hashSeed, randomSeed, textHash, textHash01 } from './rng';
 export { recordSeasonTrend, seasonTrendPoint } from './career/trend';
 export * from './birth';
+export * from './goals/roundGoals';
+export * from './goals/board';
+export { scoutInterest } from './goals/scoutInterest';
+export * from './awards/awards';
+export * from './milestones/milestones';
+export * from './hallOfFame/hallOfFame';
+export * from './achievements/criteria';
+export * from './reminders';

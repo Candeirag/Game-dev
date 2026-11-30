@@ -146,6 +146,7 @@ test('medições de referência', () => {
     practice: weekend.practice,
     qualifying: weekend.qualifying,
     race: finalizeRace(race, getCategory(w.categoryId)),
+    goals: [],
   };
   const withResult: CareerState = { ...w, rounds: [...w.rounds, record], weekend: null, nextRoundIndex: w.nextRoundIndex + 1 };
   log(

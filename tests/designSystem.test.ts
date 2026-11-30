@@ -18,7 +18,7 @@ import { TYRE_LETTERS, tyreName } from '@/ui/kit/TyreBadge';
 import { DEFAULT_SETTINGS, MAX_TEXT_SCALE, SYSTEM_SCALE_RANGE, TEXT_SIZES, TEXT_SIZE_SCALE, parseSettings, textScale } from '@/ui/settings/settings';
 
 /** Usos do passo de 12 px (p-3, gap-3…) que sobraram nas telas antigas. Só diminui. */
-const STEP_3_LEFT = 132;
+const STEP_3_LEFT = 106;
 
 const ROOT = join(__dirname, '..');
 const UI = join(ROOT, 'src', 'ui');
@@ -298,8 +298,8 @@ describe('ajustes do jogador', () => {
     });
   });
 
-  it('guarda tamanho do texto, modo para daltônicos, menos movimento, vibração e os dois volumes', () => {
-    const saved = { textSize: 'large', colorBlind: true, reduceMotion: true, haptics: false, musicVolume: 0, effectsVolume: 30 } as const;
+  it('guarda tamanho do texto, modo para daltônicos, menos movimento, vibração, os dois volumes e os avisos', () => {
+    const saved = { textSize: 'large', colorBlind: true, reduceMotion: true, haptics: false, musicVolume: 0, effectsVolume: 30, notifications: 'on' } as const;
     expect(parseSettings(JSON.stringify(saved))).toEqual(saved);
   });
 

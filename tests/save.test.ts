@@ -465,8 +465,8 @@ describe('migração da versão 3 para a 4', () => {
       data = migrateStep(data, data.schemaVersion as number);
       seen.push(data.schemaVersion);
     }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(() => migrateStep(data, CAREER_SCHEMA_VERSION)).toThrow(/Não há migração/);
   });
 });
@@ -837,6 +837,67 @@ describe('migração da versão 9 para a 10 (dinastia e ano de transição)', ()
     const after = migrateStep(raw, 9) as unknown as CareerState;
     expect(after.transition).toEqual(written.transition);
     expect(after.dynasty.elders).toEqual(written.dynasty.elders);
+  });
+});
+
+describe('migração da versão 10 para a 11 (metas, prêmios e momentos)', () => {
+  const files = readdirSync('tests/fixtures/v10').filter((name) => name.endsWith('.json'));
+  type Loose = Record<string, unknown>;
+  const read = (name: string) => (JSON.parse(readFileSync(`tests/fixtures/v10/${name}`, 'utf8')) as { career: Loose }).career;
+  const withGoals = (rounds: unknown) => (rounds as Loose[]).map((r) => ({ ...r, goals: [] }));
+  const summary = (s: Loose) => ({ ...s, rounds: withGoals(s.rounds), awards: [] });
+
+  it.each(files)('%s: só acrescenta metas, prêmios e momentos vazios, e sobe a versão', (name) => {
+    const before = read(name);
+    expect(before.schemaVersion).toBe(10);
+    expect('milestones' in before).toBe(false);
+    const after = migrateStep(before, 10);
+    const weekend = before.weekend as Loose | null;
+    const offseason = before.offseason as Loose | null;
+    const executive = before.executiveOffseason as (Loose & { summary: Loose }) | null;
+    expect(after).toEqual({
+      ...before,
+      schemaVersion: 11,
+      weekend: weekend ? { ...weekend, goals: [] } : null,
+      rounds: withGoals(before.rounds),
+      history: (before.history as Loose[]).map(summary),
+      offseason: offseason ? { ...offseason, awards: [] } : null,
+      executiveOffseason: executive ? { ...executive, summary: summary(executive.summary) } : null,
+      milestones: [],
+    });
+    // Rodar de novo sobre o resultado não muda nada.
+    expect(migrateStep({ ...after, schemaVersion: 10 }, 10)).toEqual(after);
+  });
+
+  it.each(files)('%s: abre na versão atual, íntegro, com as metas preenchidas e o jogo seguindo', (name) => {
+    const career = importCareer(readFileSync(`tests/fixtures/v10/${name}`, 'utf8'));
+    expect(career.schemaVersion).toBe(CAREER_SCHEMA_VERSION);
+    expect(career.milestones).toEqual([]);
+    expect(validateCareerIntegrity(career)).toEqual([]);
+    // Um prêmio ou um momento gravado sobrevive à migração (que só acrescenta o que falta).
+    const written: CareerState = {
+      ...career,
+      milestones: [
+        {
+          id: `firstWin:${career.playerDriverId}`,
+          kind: 'firstWin',
+          driverId: career.playerDriverId,
+          name: 'Nome',
+          season: career.season,
+          year: career.year,
+          round: 1,
+          categoryId: career.categoryId,
+          trackId: null,
+          teamId: 'x',
+          teamName: 'X',
+          teamColor: '#123456',
+          detail: 'Largou em 2º e venceu',
+          seen: true,
+        },
+      ],
+    };
+    const raw = { ...(JSON.parse(JSON.stringify(written)) as Loose), schemaVersion: 10 };
+    expect((migrateStep(raw, 10) as unknown as CareerState).milestones).toEqual(written.milestones);
   });
 });
 

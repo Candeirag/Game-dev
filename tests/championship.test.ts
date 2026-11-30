@@ -72,6 +72,7 @@ function round(n: number, results: [string, string, number, number][]): RoundRec
       moments: [],
       entries: results.map(([d, t, pos, grid]) => ({ ...entry(d, t, pos, grid), points: pointsFor(entry(d, t, pos, grid), null) })),
     },
+    goals: [],
   };
 }
 

@@ -16,6 +16,9 @@ import { TRANSITION_ROLE_INFO } from '@/data/transition';
 import { type DynastyStats, type GenerationStats, type InheritanceStats, PAIRED_MEASURES, type PairedMeasure, SIM_DYNASTY } from './dynasty';
 import { BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
 import type { BirthGroupStats, EventCountStats, MomentCountStats, MomentEdgeStats, SimSummary, UnlockSample } from './run';
+import type { ProgressStats } from './progress';
+import { achievementInfo } from '@/data/achievements';
+import { AWARD_INFO, MILESTONE_INFO } from '@/data/awards';
 
 const GROUP_LABELS: Readonly<Record<BirthGroupStats['group'], string>> = {
   low: 'Nascença baixa',
@@ -418,7 +421,66 @@ export function formatReport(summary: SimSummary): string {
     out.push(...dynastySection(summary.dynasty));
   }
 
+  section('12. Metas, prêmios, conquistas e Hall da Fama');
+  out.push(...progressSection(summary.progress, summary.careers));
+
   return `${out.join('\n')}\n`;
+}
+
+const GOAL_LABELS: Readonly<Record<ProgressStats['goals'][number]['kind'], string>> = {
+  team: 'Meta da equipe',
+  scout: 'Olheiro de uma equipe de cima',
+  sponsor: 'Patrocinador pedindo resultado',
+  rival: 'Vencer o rival',
+};
+
+/** A seção 12: metas da etapa, prêmios do jogador, momentos, conquistas e Hall da Fama (Fase 7). */
+function progressSection(p: ProgressStats, careers: number): string[] {
+  const out: string[] = [];
+  const share = (n: number) => (careers ? percent(n / careers) : '0%');
+  out.push(
+    ...table(
+      ['Meta da etapa', 'Oferecidas', 'Cumpridas', 'Taxa'],
+      p.goals.map((g) => [GOAL_LABELS[g.kind], String(g.offered), String(g.met), g.offered ? percent(g.met / g.offered) : '-']),
+      ['left', 'right', 'right', 'right'],
+    ),
+    '',
+    `Metas por etapa disputada: ${decimal(p.goalsPerRound, 2)} (a da equipe sempre, mais até duas).`,
+    '',
+    ...table(
+      ['Prêmio do jogador', 'Ganhos', 'Carreiras'],
+      p.awards.map((a) => [AWARD_INFO[a.kind].name, String(a.won), `${a.careers} (${share(a.careers)})`]),
+      ['left', 'right', 'right'],
+    ),
+    '',
+    `Carreiras com pelo menos um prêmio: ${p.careersWithAward} de ${careers} (${share(p.careersWithAward)}).`,
+    `Momentos marcantes: ${
+      p.milestones
+        .filter((m) => m.careers > 0)
+        .map((m) => `${MILESTONE_INFO[m.kind].title.toLowerCase()} em ${m.careers}`)
+        .join('; ') || 'nenhum'
+    }.`,
+    `Hall da Fama: a família entrou em ${p.hallOfFame.familyCareers} de ${counted(careers, 'carreira', 'carreiras')}; pilotos do mundo por carreira: ${decimal(p.hallOfFame.worldMean)}.`,
+    `Conquistas por carreira (das 40): ${decimal(p.achievements.mean)} em média (de ${p.achievements.min} a ${p.achievements.max})${p.achievements.dynastyMean !== null ? `; com a dinastia, ${decimal(p.achievements.dynastyMean)}` : ''}.`,
+    '',
+    ...table(
+      ['Conquista', 'Carreiras', ...(p.achievements.dynastyMean !== null ? ['Com a dinastia'] : [])],
+      p.byAchievement.map((a) => [achievementInfo(a.id).title, String(a.careers), ...(a.dynastyCareers !== null ? [String(a.dynastyCareers)] : [])]),
+      ['left', 'right', 'right'],
+    ),
+    '',
+    ...paragraph(
+      [
+        'As metas da etapa são sorteadas na abertura de cada fim de semana: a da equipe sempre; o rival, quando há rivalidade de',
+        'verdade; o olheiro e o patrocinador, por chance. "Cumpridas" conta pela posição de chegada (o rival, terminando à frente',
+        'dele). Os prêmios são os do piloto do jogador no fechamento de cada temporada da amostra (o de equipe, quando a equipe',
+        'dele leva). As conquistas e o Hall da Fama são conferidos no fechamento de cada temporada; com a dinastia, também a cada',
+        'passo da vida de dirigente e da 2ª geração. O robô não escolhe nada para conquistar: as que dependem de escolhas do',
+        'jogador (fundar uma equipe, escalar um filho) quase não aparecem.',
+      ].join(' '),
+    ),
+  );
+  return out;
 }
 
 /** Os degraus mais altos de uma geração, no formato da seção 4. */

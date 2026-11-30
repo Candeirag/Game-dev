@@ -277,6 +277,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     story: emptyStory(PLAYER_DRIVER_ID),
     transition: null,
     retiredSeason: null,
+    milestones: [],
     inbox: [
       {
         id: 's1-welcome',

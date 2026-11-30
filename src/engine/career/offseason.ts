@@ -44,8 +44,11 @@ import { familyDriverIds, fullName, getPlayer, getTeam } from './selectors';
 import { isFamilySupport, missedTarget, renewSponsors } from './sponsors';
 import { money } from './selectors';
 import { categoryRef } from '@/domain/categoryNames';
-import { counted } from '@/domain/text';
+import { counted, joinList } from '@/domain/text';
 import { recordSeasonTrend } from './trend';
+import { AWARD_INFO } from '@/data/awards';
+import { awardInterest, awardReputation, playerAwardKinds, seasonAwards } from '../awards/awards';
+import { recordSeasonMilestones } from '../milestones/milestones';
 
 /** A pré-temporada equivale a 2 ciclos de treino. */
 const OFFSEASON_TRAINING_CYCLES = 2;
@@ -114,7 +117,14 @@ export function closeSeason(career: CareerState): CareerState {
   // Fase 6: o sobrenome (resultado ruim pesa mais) e a equipe da família (comparação com o companheiro).
   const seasonReputation = reputationAfterSeason(career.reputation, me.position, me.wins, category.tier);
   const pressure = pressureSeason(career, standings, seasonReputation);
-  const reputationAfter = clamp(seasonReputation + pressure.reputation + mediaBoost + (crowdMissed ? CROWDFUND.MISS_REPUTATION : 0), 0, 100);
+  // Fase 7: os prêmios do ano. Os do jogador rendem reputação e interesse das equipes nas propostas.
+  const awards = seasonAwards(career);
+  const won = playerAwardKinds(awards, player.id, player.teamId);
+  const reputationAfter = clamp(
+    seasonReputation + pressure.reputation + mediaBoost + (crowdMissed ? CROWDFUND.MISS_REPUTATION : 0) + awardReputation(won),
+    0,
+    100,
+  );
   const licensePointsEarned = licensePointsFor(category.id, me.position);
   const license = {
     ...career.license,
@@ -192,7 +202,7 @@ export function closeSeason(career: CareerState): CareerState {
   // A família também fecha o ano: temporada dos filhos, aniversários e a relação do casal.
   const family = closeFamilyYear(career);
   const base: CareerState = { ...career, reputation: reputationAfter, license, finance, investor, crowdfund, drivers, academy, family: family.family };
-  const generated = generateOffers(base, reputationAfter, contractStatus, me.position);
+  const generated = generateOffers(base, reputationAfter, contractStatus, me.position, awardInterest(won));
   const champion = career.drivers.find((d) => d.id === standings[0]?.driverId);
   const message: InboxMessage = {
     id: `s${career.season}-end`,
@@ -203,6 +213,14 @@ export function closeSeason(career: CareerState): CareerState {
   };
 
   const messages: InboxMessage[] = [message];
+  if (won.length > 0)
+    messages.push({
+      id: `s${career.season}-awards`,
+      date,
+      category: 'season',
+      title: won.length === 1 ? `Prêmio: ${AWARD_INFO[won[0] ?? 'driver'].name}` : `${won.length} prêmios no fim do ano`,
+      body: `Você levou ${joinList(won.map((k) => AWARD_INFO[k].name.toLowerCase()))} ${categoryRef(category.id, 'de')}. O prêmio entra no currículo, a reputação sobe e as equipes olham com mais atenção para as propostas do ano.`,
+    });
   if (family.notes.length > 0)
     messages.push({ id: `s${career.season}-family`, date, category: 'family', title: 'A família neste ano', body: family.notes.join(' ') });
   const offseason = {
@@ -220,6 +238,7 @@ export function closeSeason(career: CareerState): CareerState {
     contractStatus,
     offers: generated,
     notes,
+    awards,
   };
   // Portas (Fase 3 da grande atualização). Depois de temporadas seguidas sem nenhuma, o investidor
   // de último recurso aparece e, se preciso, traz uma vaga. A conta das temporadas sem porta só
@@ -230,7 +249,7 @@ export function closeSeason(career: CareerState): CareerState {
   if (lastResortActive(base))
     notes.push('Um investidor de último recurso apareceu: ele banca uma vaga em troca de uma fatia grande dos seus ganhos. Veja em Caminhos.');
   else if (!hasOpenDoor(closedState)) notes.push('Nenhuma porta se abriu neste ano: sobrou a vaga de aluguel. Em Caminhos você vê o que falta para cada uma.');
-  return checkMortality(touchLineage(closedState));
+  return checkMortality(touchLineage(recordSeasonMilestones(closedState)));
 }
 
 /** Negocia uma proposta aberta. Devolve o novo estado e a resposta da equipe. */
@@ -384,6 +403,7 @@ export function archiveSeason(career: CareerState): SeasonSummary {
     teamColors: Object.fromEntries(career.teams.map((t) => [t.id, t.color])),
     rounds: career.rounds.map(compactRound),
     mode: 'driver',
+    awards: offseason.awards,
   };
 }
 

@@ -33,6 +33,7 @@ import {
   isHeirBirth,
   lifeSummary,
   loanLimit,
+  markMilestoneSeen,
   openBusiness,
   resolveSuccession,
   retireFromDriving,
@@ -221,11 +222,65 @@ const RECIPES: Readonly<Record<string, () => CareerState>> = {
     if (!heir) throw new Error('Nenhum filho adulto para assumir os negócios.');
     return botExecutiveOffseason(resolveSuccession(open, heir.id, 'executive'));
   },
+  /**
+   * Metas da etapa (Fase 7): fim de semana aberto (no treino livre) com a meta da equipe e duas a mais,
+   * uma delas a do olheiro de uma equipe de cima.
+   */
+  'metas-com-olheiro': () => {
+    for (const seed of [7, 11, 19, 23, 29, 31]) {
+      let c = botCareer(seed, 4);
+      for (let round = 0; round < 30; round++) {
+        if (c.offseason) c = startNextSeason(c, pickBestOffer(c));
+        const open = startWeekend(resolvePending(c));
+        if (open.weekend && open.weekend.goals.length >= 3 && open.weekend.goals.some((g) => g.kind === 'scout')) return open;
+        c = playRound(c);
+      }
+    }
+    throw new Error('Nenhuma etapa com o olheiro e mais uma meta.');
+  },
+  /**
+   * Prêmios e momentos (Fase 7): fechamento da temporada com o título e um prêmio do jogador, e a tela
+   * do primeiro título ainda por mostrar.
+   */
+  'fim-de-temporada-com-premios': () => {
+    for (const seed of [3, 5, 8, 13, 21, 34]) {
+      let c = botCareer(seed, 9);
+      for (let season = 0; season < 6; season++) {
+        c = botTraining(c);
+        while (c.nextRoundIndex < c.calendar.length) c = playRound(c);
+        const off = c.offseason;
+        const mine = off?.awards.some((a) => a.driverId === c.playerDriverId) ?? false;
+        if (off && off.playerPosition === 1 && mine && c.milestones.some((m) => m.kind === 'firstTitle' && !m.seen)) return c;
+        c = startNextSeason(markAllSeen(c), pickBestOffer(c));
+      }
+    }
+    throw new Error('Nenhum fechamento com título e prêmio.');
+  },
+  /** Momentos (Fase 7): logo depois da etapa da primeira vitória, com a tela do momento por mostrar. */
+  'momento-primeira-vitoria': () => {
+    let c = botCareer(5, 8);
+    for (let round = 0; round < 60; round++) {
+      if (c.offseason) c = startNextSeason(c, pickBestOffer(c));
+      c = playRound(c);
+      if (c.milestones.some((m) => m.kind === 'firstWin' && !m.seen)) return c;
+    }
+    throw new Error('O robô não venceu em 60 etapas.');
+  },
 };
+
+/** Marca todos os momentos como vistos (o jogador já passou pelas telas deles). */
+const markAllSeen = (career: CareerState): CareerState => career.milestones.reduce((c, m) => markMilestoneSeen(c, m.id), career);
+
+/**
+ * Semente da família dos saves da dinastia. Até a Fase 6 era a 3; com as metas da etapa e os prêmios da
+ * Fase 7 o caminho dela mudou (o fundador morria antes de passar o comando), e a 31 é a primeira que
+ * cumpre de novo todos os cenários conferidos abaixo.
+ */
+const JOURNEY_SEED = 31;
 
 /**
  * Os momentos da carreira de onde saem os saves da dinastia (Fase 6). É uma família só: a carreira da
- * semente 3, com o bônus de talento de um jogador excelente (quatro títulos no topo e quatro filhos).
+ * semente JOURNEY_SEED, com o bônus de talento de um jogador excelente (vários filhos).
  * O robô de sempre corre até pendurar o capacete no fechamento dos 36 anos; o ano de transição é o da
  * imagem de uma marca (que depois patrocina o herdeiro); no fechamento seguinte ele compra uma equipe
  * e, daí em diante, comanda a equipe enquanto os filhos crescem e correm. O comando passa em vida no
@@ -255,7 +310,7 @@ function dynastyJourney(): DynastyJourney {
 }
 
 function playDynastyJourney(): DynastyJourney {
-  let c = botCareer(3, 8);
+  let c = botCareer(JOURNEY_SEED, 8);
   let lastDrivingSeason: CareerState | null = null;
   for (let guard = 0; guard < 40 && c.mode === 'driver' && !c.succession; guard++) {
     if (!lastDrivingSeason && getPlayer(c).age >= 36) lastDrivingSeason = c;
@@ -283,12 +338,22 @@ function playDynastyJourney(): DynastyJourney {
       return { lastDrivingSeason, retiredClosing, transitionYear, kartTestSeason, childCandidatesClosing, handoverClosing: closing };
     }
     childCandidatesClosing = closing;
-    c = botExecutiveOffseason(closing, { buyTeam: true });
+    c = botExecutiveOffseason(belowTop(closing), { buyTeam: true });
     if (!kartTestSeason && kartTestSeasonStart(c)) kartTestSeason = c;
     while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playExecutiveRound(c);
     if (c.succession) throw new Error('A 1ª geração morreu antes da passagem de comando.');
   }
   throw new Error('A família não chegou aos momentos das receitas da dinastia.');
+}
+
+/**
+ * A família compra uma equipe abaixo do topo: é onde as vagas são vendidas, então é onde existem a
+ * vaga do herdeiro numa equipe da frente e o patrocínio da empresa do irmão. (Desde a Fase 7, com os
+ * prêmios, o robô junta dinheiro para uma equipe do Grand Prix Mundial; a receita mantém o cenário.)
+ */
+function belowTop(c: CareerState): CareerState {
+  const off = c.executiveOffseason;
+  return off ? { ...c, executiveOffseason: { ...off, listings: off.listings.filter((l) => getCategory(l.categoryId).tier < 7) } } : c;
 }
 
 /** Começo de temporada com um filho correndo, um que já fez o teste no kart, um de 12 anos com o teste na fila e um mais novo. */
@@ -440,6 +505,20 @@ describe('saves de exemplo', () => {
     expect(career.story.seen.length).toBeGreaterThan(10);
     const trait = importCareer(readFileSync(`${CURRENT}/cartao-com-escolha-de-traco.json`, 'utf8'));
     expect(trait.pendingEvents.some((e) => e.choices.some((c) => c.unlock))).toBe(true);
+  });
+
+  it('e as metas, os prêmios e os momentos (Fase 7): o olheiro, a cerimônia com o jogador premiado e a primeira vitória', () => {
+    const goals = current('metas-com-olheiro');
+    expect(goals.weekend?.phase).toBe('practice');
+    expect(goals.weekend?.goals[0]?.kind).toBe('team');
+    expect(goals.weekend?.goals.some((g) => g.kind === 'scout')).toBe(true);
+    const closing = current('fim-de-temporada-com-premios');
+    expect(closing.offseason?.awards.map((a) => a.kind).sort()).toEqual(['driver', 'overtake', 'rookie', 'team']);
+    expect(closing.offseason?.awards.some((a) => a.driverId === closing.playerDriverId)).toBe(true);
+    expect(closing.milestones.some((m) => m.kind === 'firstTitle' && !m.seen)).toBe(true);
+    const win = current('momento-primeira-vitoria');
+    expect(win.milestones.filter((m) => !m.seen).map((m) => m.kind)).toContain('firstWin');
+    expect(win.rounds.at(-1)?.race.entries[0]?.driverId).toBe(win.playerDriverId);
   });
 
   it('e a aposentadoria: a janela do ano de transição no meio do ano e no fechamento, e o ano em andamento', () => {

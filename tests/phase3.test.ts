@@ -968,7 +968,8 @@ describe('compatibilidade com saves da Fase 2', () => {
   const raw = (name: string) => JSON.parse(readFileSync(`tests/fixtures/v2/${name}.json`, 'utf8')) as { career: CareerState };
   const names = ['kart-mid-weekend', 'kart-pending-events', 'offseason', 'formula-mid-season'];
   /** A etapa sem a lista de lances da corrida, para comparar com o que o save antigo trazia. */
-  const withoutMoments = ({ race: { moments: _moments, ...race }, ...round }: RoundRecord) => ({ ...round, race });
+  // As corridas guardadas ganham a lista de lances (v8) e a das metas da etapa (v11), vazias.
+  const withoutMoments = ({ race: { moments: _moments, ...race }, goals: _goals, ...round }: RoundRecord) => ({ ...round, race });
 
   it('os arquivos são mesmo da versão 2', () => {
     for (const name of names) expect(raw(name).career.schemaVersion).toBe(2);
@@ -990,8 +991,8 @@ describe('compatibilidade com saves da Fase 2', () => {
       expect(c.finance.cash).toBe(before.finance.cash);
       expect(c.finance.transactions).toEqual(before.finance.transactions);
       expect(c.history.every((season) => season.rounds.every((r) => r.race.moments.length === 0))).toBe(true);
-      expect(c.history.map(({ mode: _mode, rounds, ...rest }) => ({ ...rest, rounds: rounds.map(withoutMoments) }))).toEqual(before.history);
-      expect(c.offseason).toEqual(before.offseason);
+      expect(c.history.map(({ mode: _mode, awards: _awards, rounds, ...rest }) => ({ ...rest, rounds: rounds.map(withoutMoments) }))).toEqual(before.history);
+      expect(c.offseason ? (({ awards: _awards, ...rest }) => rest)(c.offseason) : null).toEqual(before.offseason);
       // Sistemas novos no estado inicial.
       expect(c).toMatchObject({ mode: 'driver', management: null, succession: null, executiveOffseason: null, family: { partner: null, children: [] } });
       expect(c.dynasty.lineage[0]).toMatchObject({ driverId: c.playerDriverId, generation: 1 });

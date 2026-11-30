@@ -110,3 +110,18 @@ export function readBirthDraft(): BirthDraft | null {
 export function writeBirthDraft(draft: BirthDraft | null): void {
   writePreference(BIRTH_DRAFT, draft ? JSON.stringify(draft) : null);
 }
+
+const LAST_ROUTE = 'lastRoute';
+
+/**
+ * Tela da carreira em que o jogador estava (Fase 7): "Continuar" volta para ela. Guarda só o
+ * caminho e a aba (`/weekend`, `/career?tab=ofertas`); quem lê confere se a tela existe.
+ */
+export function readLastRoute(): string | null {
+  const value = readPreference(LAST_ROUTE);
+  return value && /^\/[a-z-]+(\?[a-z0-9=&-]*)?$/i.test(value) ? value : null;
+}
+
+export function writeLastRoute(route: string | null): void {
+  writePreference(LAST_ROUTE, route);
+}

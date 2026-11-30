@@ -33,8 +33,10 @@ import type {
 import { ASSET_RULES, LIFESTYLE_RULES } from '@/data/assets';
 import { CATEGORIES, getCategory, type CategoryDefinition } from '@/data/categories';
 import { MANAGEMENT, TEAM_ECONOMY, teamValue } from '@/data/management';
+import { seasonAwards } from '../awards/awards';
+import { recordExecutiveMilestones } from '../milestones/milestones';
 import { TEAM_TARGETS } from '@/data/teams';
-import { RELATIVES } from '@/config/balance';
+import { AWARDS, RELATIVES } from '@/config/balance';
 import { computeDriverStandings, computeTeamStandings } from '../championship/standings';
 import { conditionAfterRace, recoverInjury, rollInjury } from '../career/condition';
 import { buildCalendar } from '../career/createCareer';
@@ -359,6 +361,8 @@ export function executiveSummary(career: CareerState): SeasonSummary {
     teamColors: Object.fromEntries(career.teams.map((t) => [t.id, t.color])),
     rounds: career.rounds.map(compactRound),
     mode: 'executive',
+    // Fase 7: os prêmios do ano na categoria acompanhada.
+    awards: seasonAwards(career),
   };
 }
 
@@ -701,6 +705,11 @@ export function closeExecutiveSeason(career: CareerState): CareerState {
       staff: staffYearEnd(career, management, notes),
       previousPosition: position,
     };
+    // Fase 7: a equipe do ano ganha reputação.
+    if (summary.awards.some((a) => a.kind === 'team' && a.teamId === management?.teamId)) {
+      management = { ...management, reputation: clamp(management.reputation + AWARDS.EXECUTIVE_TEAM_REPUTATION) };
+      notes.push(`A ${team?.name ?? 'equipe'} foi eleita a equipe do ano: a reputação dela sobe.`);
+    }
     executiveLog = [...executiveLog, { season, categoryId: management.categoryId, teamName: team?.name ?? '', position, target, profit }].slice(-40);
     Object.assign(evaluation, { teamPosition: position, target, objectiveMet: met, prize, profit });
   } else if (!activeTransition(career)) {
@@ -779,7 +788,7 @@ export function closeExecutiveSeason(career: CareerState): CareerState {
   ];
   if (family.notes.length > 0) messages.push({ id: `s${season}-family`, date, category: 'family', title: 'A família neste ano', body: family.notes.join(' ') });
   state = { ...state, inbox: pushMessages(state.inbox, messages), executiveOffseason: buildExecutiveOffseason(state, summary, evaluation) };
-  return checkMortality(state);
+  return checkMortality(recordExecutiveMilestones(state));
 }
 
 /* ------------------------------------------------------------------ */

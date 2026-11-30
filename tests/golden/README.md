@@ -127,3 +127,20 @@ aposentadoria; as regras da 2ª geração em diante (sobrenome, imprensa, maus i
 nelas. A calibragem do fim da fase (a herança de talento, a partilha da herança, os cartões de filho
 mais raros e o robô da dinastia) também não mexeu no arquivo. Quem mede a dinastia é a seção 11 do
 simulador (`docs/simulador/fase-6*.txt`).
+
+## Fase 7 (30/11/2026): metas da etapa e prêmios
+
+Duas regras novas mexem no jogo, de propósito, e o arquivo foi regravado (65 pontos, como antes):
+
+- **Metas da etapa.** O rival vencido sobe a moral e a confiança (e o perdido derruba a moral), o
+  patrocinador ganha ou perde satisfação, e o olheiro que gostou do que viu soma interesse daquela
+  equipe nas propostas do fechamento. O sorteio das metas (`round-goals`) é novo e separado: não
+  consome número de nenhum outro.
+- **Prêmios de fim de temporada.** Os do jogador somam reputação e interesse das equipes nas
+  propostas do mesmo fechamento.
+
+Na carreira A, até a etapa 7 da temporada 2 só o `hash` mudou (o estado ganhou as metas, os
+prêmios e os momentos); a partir da etapa 8 os pontos, a classificação e as finanças divergem, e no
+fim da amostra o piloto de referência chega também à Fórmula Sprint (o teste confere os degraus
+visitados). A carreira C (o save de Fórmula Elite) deu os mesmos resultados, pontos, finanças e
+reputação nos 10 pontos; só o `hash` mudou.

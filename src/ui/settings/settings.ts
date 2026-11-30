@@ -30,7 +30,15 @@ export interface Settings {
   /** Volumes de 0 a 100. */
   musicVolume: number;
   effectsVolume: number;
+  /**
+   * Avisos do aplicativo (Fase 7): `unasked` até o jogador responder ao cartão que pede a permissão;
+   * depois, ligados ou desligados (o interruptor fica em Ajustes).
+   */
+  notifications: NotificationChoice;
 }
+
+export const NOTIFICATION_CHOICES = ['unasked', 'on', 'off'] as const;
+export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number];
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   textSize: 'default',
@@ -39,6 +47,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   haptics: true,
   musicVolume: 60,
   effectsVolume: 80,
+  notifications: 'unasked',
 };
 
 const KEY = 'settings';
@@ -64,6 +73,7 @@ export function parseSettings(raw: string | null, legacyHaptics: string | null =
     haptics: typeof saved.haptics === 'boolean' ? saved.haptics : legacyHaptics !== 'off',
     musicVolume: volume(saved.musicVolume, DEFAULT_SETTINGS.musicVolume),
     effectsVolume: volume(saved.effectsVolume, DEFAULT_SETTINGS.effectsVolume),
+    notifications: NOTIFICATION_CHOICES.find((choice) => choice === saved.notifications) ?? DEFAULT_SETTINGS.notifications,
   };
 }
 

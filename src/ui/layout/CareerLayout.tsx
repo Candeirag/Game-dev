@@ -10,6 +10,7 @@ import {
   Flag,
   Heart,
   History,
+  Landmark,
   LayoutDashboard,
   ListOrdered,
   LoaderCircle,
@@ -20,13 +21,15 @@ import {
   TrendingUp,
   TriangleAlert,
   Trophy,
+  Medal,
   Users,
   Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { counted } from '@/domain/text';
-import { getNextEvent, isSeasonComplete, managedTeam, trackName } from '@/engine';
+import { getNextEvent, isSeasonComplete, managedTeam, nextUnseenMilestone, trackName } from '@/engine';
+import { writeLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
 import { Button, advanceButtonClass, cx } from '@/ui/kit';
 import { feedback } from '../feedback/feedback';
@@ -35,6 +38,8 @@ import { formatDate, formatDateTime, formatMoney } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { scrollToElement, usePresence } from '../motion';
 import { SuccessionScreen } from '../screens/SuccessionScreen';
+import { MilestoneScreen } from '../screens/MilestoneScreen';
+import { ProgressToasts } from '../components/ProgressToasts';
 import { ACTION_BAR_HEIGHT, ActionBar } from './ScreenAction';
 import { ChromeContext, WIDE_QUERY, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
 
@@ -58,6 +63,8 @@ const NAV: readonly NavItem[] = [
   { to: '/calendar', label: 'Calendário', icon: CalendarDays, modes: 'both' },
   { to: '/standings', label: 'Classificação', icon: ListOrdered, modes: 'both' },
   { to: '/history', label: 'Histórico', icon: History, modes: 'both' },
+  { to: '/conquistas', label: 'Conquistas', icon: Medal, modes: 'both' },
+  { to: '/hall-da-fama', label: 'Hall da Fama', icon: Landmark, modes: 'both' },
   { to: '/saves', label: 'Saves', icon: Save, modes: 'both' },
   { to: '/help', label: 'Como jogar', icon: CircleHelp, modes: 'both' },
   { to: '/settings', label: 'Ajustes', icon: Settings, modes: 'both' },
@@ -139,6 +146,13 @@ function CareerShell() {
   useEffect(() => {
     visit(location.pathname);
   }, [location.pathname, visit]);
+  // "Continuar", no menu inicial, volta para a tela em que o jogador estava (Fase 7).
+  useEffect(() => {
+    writeLastRoute(`${location.pathname}${location.search}`);
+  }, [location.pathname, location.search]);
+  // Momento marcante ainda não mostrado: a tela dele entra no lugar da atual (fora da corrida ao vivo).
+  const liveRace = useGameStore((s) => s.liveRace);
+  const milestone = liveRace ? null : nextUnseenMilestone(career);
   const executive = career.mode === 'executive';
   const managed = managedTeam(career);
   const teamLabel = executive ? (managed?.name ?? 'Sem equipe') : team.name;
@@ -233,7 +247,7 @@ function CareerShell() {
   const secondary = items.filter((item) => !mainRoutes.includes(item.to));
   const inSecondary =
     secondary.some((item) => location.pathname.startsWith(item.to)) ||
-    ['/finance', '/family', '/dinastia'].some((route) => location.pathname.startsWith(route));
+    ['/finance', '/family', '/dinastia', '/premios'].some((route) => location.pathname.startsWith(route));
   const action = primaryAction(career);
   // Na própria tela de destino o botão não precisa aparecer (a não ser quando rola até as decisões).
   // Na tela de destino o atalho só sai quando ela já mostra o passo: na aba padrão (sem `?tab=`).
@@ -341,6 +355,7 @@ function CareerShell() {
           </button>
         </div>
       )}
+      <ProgressToasts className="right-[calc(0.75rem+var(--safe-right))] top-[calc(3.75rem+var(--safe-top))]" />
       <main
         className={cx(
           // À direita, o recorte da câmera (com o aparelho deitado para o outro lado) soma-se à margem.
@@ -365,7 +380,7 @@ function CareerShell() {
             </Button>
           </div>
         )}
-        {career.succession ? <SuccessionScreen /> : <Outlet />}
+        {career.succession ? <SuccessionScreen /> : milestone ? <MilestoneScreen milestone={milestone} /> : <Outlet />}
       </main>
     </>
   );

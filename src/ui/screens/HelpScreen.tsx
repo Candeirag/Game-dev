@@ -1,6 +1,6 @@
 /** Ajuda: tutorial em passos e um resumo de como o jogo funciona, um assunto por vez. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Briefcase, Check, CircleUser, Flag, Heart, ListChecks, TrendingUp, Wallet, type LucideIcon } from 'lucide-react';
+import { Briefcase, Check, CircleUser, Flag, Heart, ListChecks, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
 import { BAD_INVESTMENT, FAMILY_TEAM, HEIR_START, HERITAGE, RACE_MOMENTS, RELATIVES, SURNAME, TRANSITION } from '@/config/balance';
 import { TRANSITION_ROLES } from '@/domain/schemas';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, FIRST_FORMULA_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
@@ -163,6 +163,18 @@ const TOPICS: { id: string; title: string; icon: LucideIcon; items: readonly str
     title: 'Família e dinastia',
     icon: Heart,
     items: familyItems,
+  },
+  {
+    id: 'metas',
+    title: 'Metas, prêmios e conquistas',
+    icon: Trophy,
+    items: [
+      'O Painel mostra as metas em três tempos: esta etapa, esta temporada e longo prazo. A da etapa pode trazer um olheiro de uma equipe de cima (cumprida, o interesse dela sobe até o fim do ano), um patrocinador pedindo resultado e o rival que é preciso bater.',
+      'No fim de cada temporada saem os prêmios do ano na categoria: piloto do ano, revelação, ultrapassagem do ano e equipe do ano. Ganhar entra no currículo (tela Histórico), aumenta a reputação e chama a atenção das equipes nas propostas.',
+      'A primeira vitória, o primeiro título e a estreia no topo ganham uma tela própria, que dá para salvar como imagem e compartilhar.',
+      'As 40 conquistas e o Hall da Fama ficam guardados neste aparelho, fora dos saves: valem entre carreiras e continuam lá mesmo se você apagar um save. Algumas conquistas liberam capacetes, escolhidos na tela Conquistas.',
+      'O jogo salva a cada passo e "Continuar" volta à tela em que você estava. No aplicativo, um aviso só quando algo importante espera por você, e só se você permitir.',
+    ],
   },
   {
     id: 'depois',
