@@ -180,8 +180,9 @@ simulador, que só usam a API pública do motor).
   `{sobrenome}` e `{bebe}`). Vão para o save (v10) os traços e o teste de cada filho, os traços, o
   parceiro e o caminho de cada geração, `dynasty.relatives`, `dynasty.elders`, `transition` e
   `retiredSeason`. Regras que não podem quebrar: só herdeiros começam numa equipe boa (o fundador
-  nunca); as regras da 2ª geração em diante (sobrenome, imprensa, maus investimentos, cartões com
-  `generation` mínima 2) não consomem sorteio nem mudam nada na 1ª; a parte dos irmãos sai do dinheiro
+  nunca); as regras da 2ª geração em diante (sobrenome, imprensa do sobrenome, maus investimentos,
+  cartões com `generation` mínima 2) não consomem sorteio nem mudam nada na 1ª (o favorecimento do
+  dirigente que escala um filho na própria equipe vale já na 1ª); a parte dos irmãos sai do dinheiro
   líquido depois do imposto e nunca deixa o herdeiro devendo; textos sem gênero (para "você", o
   parceiro, os filhos e quem passou o comando); o ano de transição vale uma vez por personagem; cada
   sorteio novo tem nome próprio (lista em ARCHITECTURE.md). Testes: `tests/heritage.test.ts`,
