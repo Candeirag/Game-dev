@@ -153,6 +153,9 @@ function CareerShell() {
   // Momento marcante ainda não mostrado: a tela dele entra no lugar da atual (fora da corrida ao vivo).
   const liveRace = useGameStore((s) => s.liveRace);
   const milestone = liveRace ? null : nextUnseenMilestone(career);
+  // Com o momento marcante na tela, os avisos passageiros (save importado, conquistas, Hall da Fama)
+  // esperam: não cobrem o card, e o tempo deles só começa a contar quando o jogador fecha o momento.
+  const holdNotices = milestone !== null && !career.succession;
   const executive = career.mode === 'executive';
   const managed = managedTeam(career);
   const teamLabel = executive ? (managed?.name ?? 'Sem equipe') : team.name;
@@ -168,10 +171,10 @@ function CareerShell() {
   const dismissNotice = useGameStore((s) => s.dismissNotice);
   // O aviso passageiro sai sozinho depois de alguns segundos (ou no toque em fechar).
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || holdNotices) return;
     const id = window.setTimeout(dismissNotice, 6000);
     return () => window.clearTimeout(id);
-  }, [notice, dismissNotice]);
+  }, [notice, holdNotices, dismissNotice]);
   const next = getNextEvent(career);
   const current = career.weekend ? career.calendar.find((e) => e.round === career.weekend?.round) : next;
   const stage = career.succession
@@ -329,8 +332,8 @@ function CareerShell() {
   const content = (
     <>
       <StorageWarning className="mx-4 mt-4 lg:mx-6" />
-      {/* Aviso passageiro (save importado, erro ao salvar): flutua no canto, sem empurrar a tela. */}
-      {notice && (
+      {/* Aviso passageiro (save importado, erro ao salvar): flutua no canto, sem empurrar a tela; espera o momento marcante. */}
+      {notice && !holdNotices && (
         <div
           data-transient
           role="status"
@@ -355,7 +358,7 @@ function CareerShell() {
           </button>
         </div>
       )}
-      <ProgressToasts className="right-[calc(0.75rem+var(--safe-right))] top-[calc(3.75rem+var(--safe-top))]" />
+      {!holdNotices && <ProgressToasts className="right-[calc(0.75rem+var(--safe-right))] top-[calc(3.75rem+var(--safe-top))]" />}
       <main
         className={cx(
           // À direita, o recorte da câmera (com o aparelho deitado para o outro lado) soma-se à margem.

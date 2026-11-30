@@ -37,13 +37,18 @@ async function noAlto(alvo: Locator): Promise<void> {
   });
 }
 
-/** Abre o save, fecha o aviso de importação e espera os avisos de conquista saírem (cobririam o print). */
-async function abrir(page: Page, arquivo: string): Promise<void> {
-  await abrirSave(page, arquivo);
+/** Fecha o aviso de importação e espera os avisos de conquista saírem (cobririam o print). */
+async function semAvisos(page: Page): Promise<void> {
   const aviso = page.getByRole('button', { name: 'Fechar aviso' });
   await aviso.waitFor({ timeout: 3_000 }).catch(() => undefined);
   if (await aviso.count()) await aviso.click();
-  await page.waitForTimeout(5_000);
+  await expect(page.locator('[data-transient]')).toHaveCount(0, { timeout: 10_000 });
+}
+
+/** Abre o save sem avisos na tela (com um momento marcante, eles esperam o jogador fechá-lo). */
+async function abrir(page: Page, arquivo: string): Promise<void> {
+  await abrirSave(page, arquivo);
+  await semAvisos(page);
 }
 
 for (const formato of [
@@ -76,6 +81,8 @@ for (const formato of [
       test.setTimeout(120_000);
       await abrir(page, SAVES.fimDeTemporadaComPremios);
       await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
+      // Fechado o momento, os avisos que esperavam por ele aparecem no painel; o print é da cerimônia.
+      await semAvisos(page);
       const principal = page.getByRole('main');
       await principal.getByRole('link', { name: /Cerimônia de premiação/ }).click();
       await expect(page.getByRole('heading', { name: 'Prêmios do ano', level: 1 })).toBeVisible();

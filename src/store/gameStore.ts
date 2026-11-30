@@ -335,13 +335,17 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
   }
 
-  /** Aplica uma transição do motor, trata erros e opcionalmente salva. */
-  function apply(transition: (career: CareerState) => CareerState, options: { save: boolean }) {
+  /**
+   * Aplica uma transição do motor, trata erros e opcionalmente salva. O aviso passageiro é da ação
+   * anterior e sai, a não ser com `keepNotice` (passos que não são jogadas, como fechar o momento
+   * marcante, que é justamente o que o aviso esperava).
+   */
+  function apply(transition: (career: CareerState) => CareerState, options: { save: boolean; keepNotice?: boolean }) {
     const career = get().career;
     if (!career) return;
     try {
       const next = transition(career);
-      set({ career: next, notice: null });
+      set(options.keepNotice ? { career: next } : { career: next, notice: null });
       if (options.save) void autosave(next);
     } catch (error) {
       set({ notice: errorMessage(error) });
@@ -855,7 +859,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     dismissTutorial: action(engine.dismissTutorial),
 
     seeMilestone(id) {
-      apply((c) => engine.markMilestoneSeen(c, id), { save: true });
+      apply((c) => engine.markMilestoneSeen(c, id), { save: true, keepNotice: true });
     },
     setHelmet(helmet) {
       const next = chooseHelmet(get().progress, helmet);

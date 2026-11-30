@@ -523,6 +523,8 @@ for (const formato of TELAS) {
       await abrirSave(page, SAVES.fimDeTemporadaComPremios);
       await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toBeAttached();
       await expect(principal.getByRole('heading', { name: 'Primeiro título', level: 2 })).toBeVisible();
+      // Os avisos passageiros (save importado, conquistas desbloqueadas) esperam: nada flutua sobre o card.
+      await expect(page.locator('[data-transient]')).toHaveCount(0);
       await conferirTela(page, 'momento-marcante', formato.nome);
       // Salvar a imagem baixa um PNG (no navegador; no aplicativo é a folha de compartilhamento).
       const baixando = page.waitForEvent('download');
@@ -530,6 +532,9 @@ for (const formato of TELAS) {
       expect((await baixando).suggestedFilename()).toMatch(/^apex-primeiro-titulo-\d{4}\.png$/);
       await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
       await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toHaveCount(0);
+      // Fechado o momento, os avisos que esperavam aparecem.
+      await expect(page.getByText('Carreira importada com sucesso.')).toBeVisible();
+      await expect(page.getByText(/^\d+ conquistas desbloqueadas:|^Conquista desbloqueada:/)).toBeVisible();
 
       // A cerimônia: os quatro prêmios do ano, com o do jogador marcado.
       await principal.getByRole('link', { name: /Cerimônia de premiação/ }).click();

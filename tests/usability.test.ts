@@ -374,3 +374,23 @@ describe('corrida interrompida', () => {
     },
   );
 });
+
+describe('avisos passageiros e o momento marcante', () => {
+  beforeEach(() => {
+    installLocalStorage();
+  });
+
+  it('fechar o momento marcante não apaga o aviso que esperava por ele (save importado)', async () => {
+    const { useGameStore } = await import('@/store/gameStore');
+    const { nextUnseenMilestone } = await import('@/engine');
+    const store = () => useGameStore.getState();
+    await store().importJson(readFileSync('tests/fixtures/v11/momento-primeira-vitoria.json', 'utf8'));
+    expect(store().notice).toBe('Carreira importada com sucesso.');
+    const milestone = nextUnseenMilestone(store().career!);
+    expect(milestone?.kind).toBe('firstWin');
+    // A tela do momento segura o aviso; fechá-la não é uma jogada, então o aviso continua para aparecer depois.
+    store().seeMilestone(milestone!.id);
+    expect(nextUnseenMilestone(store().career!)).toBeNull();
+    expect(store().notice).toBe('Carreira importada com sucesso.');
+  });
+});

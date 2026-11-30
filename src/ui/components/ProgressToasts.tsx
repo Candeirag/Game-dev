@@ -1,7 +1,8 @@
 /**
  * Avisos passageiros do progresso do aparelho (Fase 7): conquista desbloqueada e piloto que entrou no
  * Hall da Fama. Só informam (não têm botão nem seguram toques: o que está embaixo continua clicável)
- * e saem sozinhos; o que chega junto vira um aviso só. A lista completa fica nas telas Conquistas e
+ * e saem sozinhos; o que chega junto vira um aviso só. Com um momento marcante na tela, esperam o
+ * jogador fechá-lo (o CareerLayout só os monta depois). A lista completa fica nas telas Conquistas e
  * Hall da Fama.
  */
 import { Landmark, Trophy } from 'lucide-react';
