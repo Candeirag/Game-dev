@@ -628,7 +628,9 @@ export function resolveSuccession(career: CareerState, heirId: string, path: 'dr
 
   const former = getPlayer(career);
   const midSeason = !career.offseason && !career.executiveOffseason;
-  let state = successionStage(career, path, option);
+  // Num save anterior à versão 10 com a sucessão já aberta, os filhos ainda não têm os traços: eles
+  // herdam do antecessor agora, como na abertura, antes que o nascimento ativo mude de dono.
+  let state = successionStage(ensureHeritage(career), path, option);
   const { child, driver: heirDriver, racing: heirRacing } = heirCareer(state, option);
   const generation = state.dynasty.generation + 1;
   const heirDriverId = heirDriver?.id ?? `dyn-${option.id}-g${generation}-s${state.season}`;

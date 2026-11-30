@@ -1139,6 +1139,24 @@ describe('integridade da dinastia', () => {
   });
 });
 
+describe('correções das revisões de saves', () => {
+  it('save anterior à versão 10 com a sucessão aberta: os filhos herdam do antecessor mesmo quando o parceiro ou um parente assume', () => {
+    const saved = importCareer(readFileSync('tests/fixtures/v10/sucessao-com-varios-filhos.json', 'utf8'));
+    // Como um save v9: os filhos sem traços (a migração os deixa vazios) e a sucessão já aberta.
+    const old: CareerState = { ...saved, family: { ...saved.family, children: saved.family.children.map((c) => ({ ...c, birthTraits: [], kartTest: null })) } };
+    const expected = old.family.children.map((c) => engine.heritageTraitsFor(old, c).map((t) => t.id));
+    expect(expected.flat().length).toBeGreaterThan(0);
+    for (const [heirId, path] of [
+      ['partner', 'executive'],
+      ['relative-adult', 'executive'],
+    ] as const) {
+      const heir = engine.resolveSuccession(old, heirId, path);
+      expect(heir.family.children.map((c) => c.birthTraits.map((t) => t.id)), heirId).toEqual(expected);
+      expectValid(heir);
+    }
+  });
+});
+
 describe('correções da revisão final', () => {
   it('parar no meio do ano não apaga do placar nem da linhagem as etapas já corridas (sem o título)', () => {
     const before = midSeason(83);
