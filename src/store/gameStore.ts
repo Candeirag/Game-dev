@@ -38,6 +38,20 @@ import type {
   StrategyPlan,
 } from '@/engine';
 import { readBirthDraft, readLastExport, writeBirthDraft, writeLastExport, type BirthDraft } from '@/persistence/preferences';
+import {
+  type DeviceProgress,
+  chooseHelmet,
+  emptyProgress,
+  loadProgress,
+  markReported,
+  mergeCareerProgress,
+  saveProgress,
+  unlockedIds,
+} from '@/persistence/progress';
+import type { AchievementId } from '@/data/achievements';
+import type { CosmeticId } from '@/data/cosmetics';
+import { isFeatureEnabled } from '@/config/featureFlags';
+import { connectedGameServices, reportToStore, storePlatform } from '@/platform/gameServices';
 import { clearRaceResume, loadRaceResume, raceResumeKey, saveRaceResume, type RaceResume } from '@/persistence/raceResume';
 import { reportError } from '@/monitoring/crashReporting';
 import { DeviceFileStorage, migrateStorage } from '@/persistence/deviceStorage';
@@ -113,6 +127,15 @@ export interface GameStore {
   notice: string | null;
   /** Desfecho do último evento resolvido, para mostrar ao jogador. */
   lastOutcome: EventOutcomeView | null;
+  /**
+   * Progresso do aparelho (Fase 7): conquistas, capacete escolhido e Hall da Fama. Fica fora dos
+   * saves; é lido na abertura e atualizado depois de cada passo da carreira.
+   */
+  progress: DeviceProgress;
+  /** Conquistas desbloqueadas há pouco, para o aviso na tela (um aviso para todas; a tela limpa). */
+  achievementToasts: AchievementId[];
+  /** Pilotos que acabaram de entrar no Hall da Fama (nomes), para o aviso na tela. */
+  hallOfFameToasts: string[];
 
   /** Testa o armazenamento do navegador e escolhe o que funciona (chamado uma vez, na abertura). */
   initStorage(): Promise<void>;
@@ -229,6 +252,14 @@ export interface GameStore {
   /* Tutorial */
   visit(route: string): void;
   dismissTutorial(): void;
+
+  /* Metas, conquistas e Hall da Fama (Fase 7) */
+  /** A tela do momento marcante foi mostrada. */
+  seeMilestone(id: string): void;
+  /** Escolhe o capacete (só os liberados pelas conquistas). */
+  setHelmet(helmet: CosmeticId): void;
+  dismissAchievementToasts(): void;
+  dismissHallOfFameToasts(): void;
 }
 
 const now = () => new Date().toISOString();
@@ -241,8 +272,47 @@ export const useGameStore = create<GameStore>((set, get) => {
   /** O aviso de "save de versão mais nova no slot automático" já foi mostrado nesta sessão. */
   let newerSaveWarned = false;
 
+  /** As gravações do progresso do aparelho, em fila: uma de cada vez, na ordem em que foram pedidas. */
+  let progressQueue: Promise<void> = Promise.resolve();
+
+  /** Grava o progresso e, com a flag ligada, avisa a loja das conquistas pendentes. */
+  async function persistProgress(progress: DeviceProgress): Promise<void> {
+    await saveProgress(get().storage, progress);
+    const reported = await reportToStore(unlockedIds(progress), progress.reported, {
+      enabled: isFeatureEnabled('storeAchievements'),
+      platform: storePlatform(),
+      bridge: connectedGameServices(),
+    });
+    if (reported.length > 0) {
+      const next = markReported(get().progress, reported);
+      set({ progress: next });
+      await saveProgress(get().storage, next);
+    }
+  }
+
+  /**
+   * Conquistas e Hall da Fama (Fase 7): o motor diz o que a carreira cumpre; aqui o que é novo vai
+   * para o progresso do aparelho, fora dos saves. Falhar aqui nunca atrapalha o jogo.
+   */
+  function recordProgress(career: CareerState): void {
+    progressQueue = progressQueue
+      .then(async () => {
+        const before = get().progress;
+        const update = mergeCareerProgress(before, career, now());
+        if (JSON.stringify(update.progress) === JSON.stringify(before)) return;
+        set({
+          progress: update.progress,
+          achievementToasts: [...get().achievementToasts, ...update.unlocked],
+          hallOfFameToasts: [...get().hallOfFameToasts, ...update.inducted.map((e) => e.name)],
+        });
+        await persistProgress(update.progress);
+      })
+      .catch((error: unknown) => reportError(error, { source: 'progresso do aparelho' }));
+  }
+
   /** Salva no slot automático. Erros aparecem no indicador de save, sem interromper o jogo. */
   async function autosave(career: CareerState) {
+    recordProgress(career);
     set({ saveStatus: { kind: 'saving' } });
     try {
       await saveCareer(get().storage, 'auto', career, now());
@@ -265,13 +335,17 @@ export const useGameStore = create<GameStore>((set, get) => {
     }
   }
 
-  /** Aplica uma transição do motor, trata erros e opcionalmente salva. */
-  function apply(transition: (career: CareerState) => CareerState, options: { save: boolean }) {
+  /**
+   * Aplica uma transição do motor, trata erros e opcionalmente salva. O aviso passageiro é da ação
+   * anterior e sai, a não ser com `keepNotice` (passos que não são jogadas, como fechar o momento
+   * marcante, que é justamente o que o aviso esperava).
+   */
+  function apply(transition: (career: CareerState) => CareerState, options: { save: boolean; keepNotice?: boolean }) {
     const career = get().career;
     if (!career) return;
     try {
       const next = transition(career);
-      set({ career: next, notice: null });
+      set(options.keepNotice ? { career: next } : { career: next, notice: null });
       if (options.save) void autosave(next);
     } catch (error) {
       set({ notice: errorMessage(error) });
@@ -361,6 +435,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     originalCopies: [],
     notice: null,
     lastOutcome: null,
+    progress: emptyProgress(),
+    achievementToasts: [],
+    hallOfFameToasts: [],
     lastExportAt: readLastExport(),
     birthDraft: readBirthDraft(),
 
@@ -398,6 +475,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         }
       }
       await get().refreshSlots();
+      // O progresso do aparelho mora no mesmo armazenamento, fora dos saves.
+      set({ progress: await loadProgress(storage) });
+      const open = get().career;
+      if (open) recordProgress(open);
     },
 
     markExported() {
@@ -437,6 +518,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           saveStatus: { kind: 'idle' },
           notice: recoveredFromBackup ? 'O save principal estava danificado; a cópia de segurança foi carregada.' : null,
         });
+        recordProgress(career);
       } catch (error) {
         set({ notice: errorMessage(error) });
         throw error;
@@ -775,5 +857,23 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
     },
     dismissTutorial: action(engine.dismissTutorial),
+
+    seeMilestone(id) {
+      apply((c) => engine.markMilestoneSeen(c, id), { save: true, keepNotice: true });
+    },
+    setHelmet(helmet) {
+      const next = chooseHelmet(get().progress, helmet);
+      if (next === get().progress) return;
+      set({ progress: next });
+      progressQueue = progressQueue
+        .then(() => saveProgress(get().storage, next))
+        .catch((error: unknown) => reportError(error, { source: 'progresso do aparelho' }));
+    },
+    dismissAchievementToasts() {
+      set({ achievementToasts: [] });
+    },
+    dismissHallOfFameToasts() {
+      set({ hallOfFameToasts: [] });
+    },
   };
 });

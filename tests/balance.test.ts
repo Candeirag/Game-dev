@@ -52,6 +52,18 @@ const NOT_BALANCE = new Set([
   // Eventos encadeados (Fase 5): os dados dos cartões, das cadeias e dos patrocinadores, e os nomes
   // das pessoas. Só palavras e chaves: tamanhos, chances, prazos e faixas têm nome, e os números
   // estão em STORY_EVENTS e SPONSOR_PROFILE_RULES, em src/config/balance.ts.
+  // Metas, conquistas, prêmios e Hall da Fama (Fase 7): textos, grupos, ids das lojas e as cores dos
+  // capacetes (pintura, como as das equipes). As notas e os cortes estão em ROUND_GOALS, AWARDS,
+  // HALL_OF_FAME e ACHIEVEMENT_RULES, em src/config/balance.ts.
+  'ACHIEVEMENT_GROUPS',
+  'ACHIEVEMENT_GROUP_INFO',
+  'ACHIEVEMENT_IDS',
+  'ACHIEVEMENTS',
+  'AWARD_INFO',
+  'AWARD_ORDER',
+  'MILESTONE_INFO',
+  'COSMETIC_IDS',
+  'HELMET_DESIGNS',
   'STORY_EVENT_CATALOG',
   'STORY_CHAINS',
   'TRACK_EVENTS',
@@ -114,6 +126,8 @@ const NOT_BALANCE = new Set([
  * congelada: uma constante nova no motor ou nos dados que não esteja aqui faz o teste falhar.
  */
 const KNOWN_PRIVATE: Readonly<Record<string, readonly string[]>> = {
+  // O prefixo dos ids das conquistas no Game Center (o id do aplicativo).
+  'src/data/achievements.ts': ['STORE_PREFIX'],
   'src/data/categories.ts': ['CIRCUITS', 'KART_POINTS', 'KART_RACE', 'SP_KART_ROUNDS', 'WORLD_KART_TRACKS'],
   'src/data/drivers.ts': ['ROWS'],
   'src/data/management.ts': ['F1_RULES', 'KART_RULES', 'SPEC_RULES'],

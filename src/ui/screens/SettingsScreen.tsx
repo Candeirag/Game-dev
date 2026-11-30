@@ -1,10 +1,12 @@
 /**
- * Ajustes: acessibilidade, vibração e som. Tudo fica guardado no aparelho (fora dos saves) e
+ * Ajustes: acessibilidade, vibração, avisos e som. Tudo fica guardado no aparelho (fora dos saves) e
  * vale na hora, para todas as carreiras. Nada aqui muda o jogo.
  */
 import { ArrowLeft, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { hapticsAvailable } from '@/platform/haptics';
+import { canNotify } from '@/platform/notifications';
+import { setRemindersEnabled } from '../notifications/reminders';
 import { Button, Card, Chip, Delta, PageHeader, Segmented, Slider, Switch, TyreLegend } from '@/ui/kit';
 import { playSound } from '../feedback/audio';
 import { feedback } from '../feedback/feedback';
@@ -42,7 +44,7 @@ export function SettingsPanel() {
         </div>
       </Card>
 
-      <Card title="Movimento, vibração e som" bodyClassName="space-y-2 p-4">
+      <Card title="Movimento, vibração, avisos e som" bodyClassName="space-y-2 p-4">
         <Switch
           label="Menos movimento"
           hint={
@@ -68,6 +70,19 @@ export function SettingsPanel() {
               updateSettings({ haptics });
               if (haptics) feedback('paceChange');
             }}
+          />
+        </div>
+        <div className="border-t border-ink-700 pt-2">
+          <Switch
+            label="Avisos"
+            hint={
+              canNotify()
+                ? 'Só quando algo importante espera por você (uma proposta, a sucessão, uma decisão com prazo). Nunca para pedir que você volte a jogar.'
+                : 'Só existem no aplicativo instalado; no navegador o jogo não manda avisos.'
+            }
+            checked={canNotify() && settings.notifications === 'on'}
+            disabled={!canNotify()}
+            onChange={(enabled) => void setRemindersEnabled(enabled)}
           />
         </div>
         <div className="space-y-2 border-t border-ink-700 pt-4">

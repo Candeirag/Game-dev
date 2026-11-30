@@ -952,6 +952,119 @@ export const RELATIVES = {
   // jogador (FAMILY.MORTALITY), com sorteio próprio.
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Metas, prêmios, conquistas e Hall da Fama (Fase 7)                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Metas da etapa (`src/engine/goals/roundGoals.ts`). A meta da equipe sempre existe e não tem efeito
+ * próprio (a confiança da equipe já anda com o resultado, em RELATION_RULES). As outras são sorteadas
+ * na abertura do fim de semana (sorteio `round-goals`), no máximo `MAX_EXTRA` por etapa, nesta ordem
+ * de preferência: o rival, o olheiro e o patrocinador. Os efeitos são pequenos de propósito: uma meta
+ * cumprida ajuda, mas não muda uma temporada sozinha.
+ */
+export const ROUND_GOALS = {
+  // Metas além da da equipe, por etapa.
+  MAX_EXTRA: 2,
+  // Rival: a rivalidade mínima (0 a 100) para virar meta. Abaixo disso o piloto é só um vizinho.
+  RIVAL_MIN: 20,
+  // Terminar à frente do rival: moral e confiança sobem; terminar atrás (ou abandonar), a moral cai.
+  RIVAL_MET_MORALE: 4,
+  RIVAL_MET_CONFIDENCE: 3,
+  RIVAL_MISSED_MORALE: -3,
+  // Chance, a cada etapa, de um olheiro de uma equipe do degrau de cima vir assistir (com cerca de
+  // 12 etapas por ano, umas três vezes por temporada).
+  SCOUT_CHANCE: 0.25,
+  // O olheiro quer ver o piloto este tanto de posições acima da meta da equipe (nunca acima do 1º).
+  SCOUT_POSITION_SHIFT: 2,
+  // Interesse (0 a 100) que a equipe do olheiro ganha, até o fechamento do ano, a cada meta cumprida
+  // diante dele (entra na conta das propostas, em `targetInterest`).
+  SCOUT_INTEREST: 10,
+  // Chance, a cada etapa, de um patrocinador comercial pedir um resultado.
+  SPONSOR_CHANCE: 0.3,
+  // Com a meta da equipe até esta posição, o patrocinador pede pódio; acima, pede os pontos (ou a
+  // meta da equipe, se ela for mais exigente).
+  SPONSOR_PODIUM_UP_TO_TARGET: 5,
+  // Satisfação do patrocinador (0 a 100) com a meta cumprida e com a meta perdida.
+  SPONSOR_MET_SATISFACTION: 8,
+  SPONSOR_MISSED_SATISFACTION: -4,
+} as const;
+
+/**
+ * Prêmios de fim de temporada (`src/engine/awards/awards.ts`), na categoria disputada. Ninguém sorteia:
+ * cada prêmio é uma nota calculada dos resultados, com desempate pela posição no campeonato e pelo id.
+ */
+export const AWARDS = {
+  // Piloto do ano: pontos ÷ pontos do campeão × DRIVER_POINTS + vitórias × DRIVER_WIN + posições
+  // acima da força do carro × DRIVER_OVER_CAR. Com esses pesos o campeão costuma levar, mas um vice
+  // que tirou muito de um carro do fundo do grid pode tomar o prêmio. (Com 0,8, o simulador da Fase 7
+  // deu o prêmio ao robô em 70% das carreiras: quem sobra no meio do grid com um carro fraco levava.)
+  DRIVER_POINTS: 10,
+  DRIVER_WIN: 1,
+  DRIVER_OVER_CAR: 0.4,
+  // Revelação: o melhor no campeonato entre os titulares mais jovens do grid (este tanto).
+  ROOKIE_POOL: 6,
+  // Ultrapassagem do ano: a escalada que terminou até esta posição (o pódio); sem nenhuma, qualquer
+  // escalada. Nota: posições ganhas numa corrida × OVERTAKE_GAIN, mais os bônus da corrida terminada
+  // em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS).
+  OVERTAKE_PODIUM_UP_TO: 3,
+  OVERTAKE_GAIN: 1,
+  OVERTAKE_WIN: 3,
+  OVERTAKE_PODIUM: 1.5,
+  OVERTAKE_RAIN: 2,
+  OVERTAKE_RAIN_WETNESS: 0.5,
+  // Equipe do ano: pontos ÷ pontos da campeã × TEAM_POINTS + posições acima da ordem de forças × TEAM_OVER_CAR.
+  TEAM_POINTS: 10,
+  TEAM_OVER_CAR: 1,
+  // Reputação (0 a 100) que cada prêmio dá ao piloto do jogador, no fechamento, antes das propostas.
+  // O de equipe vale quando a equipe premiada é a dele.
+  REPUTATION: { driver: 3, rookie: 2, overtake: 1, team: 1 },
+  // Interesse (0 a 100) que cada prêmio soma em todas as equipes ao alcance, antes das propostas.
+  INTEREST: { driver: 8, rookie: 6, overtake: 3, team: 2 },
+  // Dirigente: reputação da equipe dele quando ela é a equipe do ano.
+  EXECUTIVE_TEAM_REPUTATION: 4,
+} as const;
+
+/**
+ * Hall da Fama (`src/engine/hallOfFame/hallOfFame.ts`): entra quem soma `MIN_POINTS` em títulos,
+ * vitórias e prêmios, contando só o que o jogo viu (as temporadas acompanhadas pela família). Um
+ * título do Grand Prix Mundial basta; títulos nas fórmulas de base precisam de companhia (dois títulos
+ * de fórmula com algumas vitórias); só o kart não leva ninguém.
+ */
+export const HALL_OF_FAME = {
+  // Pontos por título, pelo degrau (índice = degrau: 1 = kart regional … 7 = Grand Prix Mundial).
+  TITLE_POINTS: [0, 1, 2, 3, 5, 7, 9, 20],
+  // Pontos por vitória, pelo degrau.
+  WIN_POINTS: [0, 0.05, 0.1, 0.15, 0.3, 0.4, 0.5, 1.5],
+  // Pontos por prêmio de fim de temporada (o de equipe é da equipe).
+  AWARD_POINTS: { driver: 2, rookie: 1, overtake: 0.5, team: 0 },
+  // Corte para entrar.
+  MIN_POINTS: 18,
+} as const;
+
+/**
+ * Números dos critérios das conquistas (`src/engine/achievements/criteria.ts`). Não mudam o jogo: só
+ * dizem quando uma conquista é desbloqueada.
+ */
+export const ACHIEVEMENT_RULES = {
+  // "Nascer pobre": renda da família (a soma das faixas da mãe e do pai, de 2 a 6) até esta.
+  POOR_INCOME_MAX: 3,
+  // "Na chuva, saindo do fundo": pista com pelo menos esta umidade e largada da fração de trás do grid.
+  RAIN_WETNESS_MIN: 0.5,
+  BACK_OF_GRID_SHARE: 0.6,
+  // Vitórias de um mesmo personagem.
+  WINS_MANY: 10,
+  WINS_LEGEND: 25,
+  // Títulos da família inteira.
+  FAMILY_TITLES: 5,
+  // Revelar um campeão: idade máxima do campeão pela equipe do dirigente.
+  REVEAL_MAX_AGE: 23,
+  // Velha guarda: largar com esta idade ou mais.
+  VETERAN_AGE: 38,
+  // Campeão com um equipamento do meio do grid para trás: a força do carro fora destas primeiras.
+  UNDERDOG_CAR_RANK: 4,
+} as const;
+
 /**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada

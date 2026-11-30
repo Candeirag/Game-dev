@@ -13,7 +13,7 @@
  *  4. Relações: confiança da equipe, companheiro (ordens de equipe) e rivalidades.
  *  5. Patrocinadores: satisfação; os muito insatisfeitos rompem o contrato.
  *  6. Evolução: treino (foco, intensidade, moral, academia).
- *  7. Mercado: interesse das equipes.
+ *  7. Mercado: interesse das equipes; depois, os efeitos das metas da etapa (Fase 7).
  *  8. Eventos: de 1 a 3 cartões, sorteados dos dados e encadeados com a memória (Fase 5).
  *  9. Mensagens; depois, as revelações dos talentos e defeitos ocultos do nascimento.
  *
@@ -44,6 +44,8 @@ import { moveEventFor } from '../birth/move';
 import { revealTraits } from '../birth/reveal';
 import { pushMessages } from './inbox';
 import { updateMarketInterest } from './market';
+import { applyRoundGoalEffects } from '../goals/roundGoals';
+import { recordRoundMilestones } from '../milestones/milestones';
 import { fullName, getPlayer, getTeam, getTeammate } from './selectors';
 import { SPONSOR_RULES, satisfactionAfterRound } from './sponsors';
 import { money } from './selectors';
@@ -274,6 +276,10 @@ export function applyRoundEffects(input: CareerState, record: RoundRecord, gridD
   /* 7. Mercado */
   career = { ...career, marketInterest: updateMarketInterest(career) };
 
+  /* 7b. Metas da etapa (Fase 7): rival, patrocinador e olheiro. Depois do mercado, para o olheiro valer inteiro. */
+  const goalEffects = applyRoundGoalEffects(career, record);
+  career = goalEffects.career;
+
   /* 9. Mensagens da etapa (antes dos eventos, para ficarem abaixo deles) */
   const track = getTrack(record.trackId);
   const winner = career.drivers.find((d) => d.id === record.race.entries[0]?.driverId);
@@ -301,6 +307,7 @@ export function applyRoundEffects(input: CareerState, record: RoundRecord, gridD
     else if (entry.position <= team.driverTarget) reaction = 'Um resultado sólido, dentro do que a equipe espera.';
     else reaction = `A equipe esperava mais. A meta é terminar a temporada entre os ${team.driverTarget} primeiros.`;
     msg('team', 'team', `${team.name}: avaliação da etapa`, `${reaction} Confiança da equipe em você: ${Math.round(career.relations.teamTrust)}/100.`);
+    if (goalEffects.summary) msg('goals', 'race', 'Metas da etapa', goalEffects.summary);
     messages.push(...pressure.messages);
   } else {
     msg(
@@ -323,6 +330,8 @@ export function applyRoundEffects(input: CareerState, record: RoundRecord, gridD
   career = { ...career, inbox: pushMessages(career.inbox, messages) };
   // Nascimento: os traços ocultos que esta etapa mostrou.
   career = revealTraits(career, record);
+  // Fase 7: momentos marcantes da etapa (primeira vitória, estreia e primeira vitória no topo).
+  career = recordRoundMilestones(career, record);
 
   /* 8. Eventos: de 1 a 3 cartões encadeados (Fase 5) e, para quem nasceu no interior, a mudança. */
   career = addRoundStoryEvents(career, record, round);

@@ -239,12 +239,15 @@ describe('modificadores na pista', () => {
   it('o perfil entra no contexto da corrida só para o jogador sorteado', () => {
     let c = playRound(newCareer(4107));
     c = resolvePending(c);
-    const ctx = buildRaceContext({ ...c, weekend: { round: 2, phase: 'race', practice: null, qualifying: null, entrants: [], playerParticipates: true } });
+    const ctx = buildRaceContext({
+      ...c,
+      weekend: { round: 2, phase: 'race', practice: null, qualifying: null, entrants: [], playerParticipates: true, goals: [] },
+    });
     expect(Object.keys(ctx.profiles ?? {})).toEqual([c.playerDriverId]);
     const legacy = buildRaceContext({
       ...c,
       birth: null,
-      weekend: { round: 2, phase: 'race', practice: null, qualifying: null, entrants: [], playerParticipates: true },
+      weekend: { round: 2, phase: 'race', practice: null, qualifying: null, entrants: [], playerParticipates: true, goals: [] },
     });
     expect(legacy.profiles).toBeUndefined();
   });

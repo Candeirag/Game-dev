@@ -342,6 +342,37 @@ export const RaceResultSchema = z.object({
 });
 export type RaceResult = z.infer<typeof RaceResultSchema>;
 
+/* ---------------- Metas da etapa (Fase 7 da grande atualização) ---------------- */
+
+/**
+ * Tipos de meta da etapa: a da equipe (sempre), o olheiro de uma equipe de cima, o patrocinador que
+ * quer um resultado e o rival que é preciso bater.
+ */
+export const ROUND_GOAL_KINDS = ['team', 'scout', 'sponsor', 'rival'] as const;
+export const RoundGoalKindSchema = z.enum(ROUND_GOAL_KINDS);
+export type RoundGoalKind = z.infer<typeof RoundGoalKindSchema>;
+
+/** Uma meta da etapa, sorteada quando o fim de semana começa e gravada nele. */
+export const RoundGoalSchema = z.object({
+  kind: RoundGoalKindSchema,
+  /** Terminar nesta posição ou melhor (null na meta do rival: basta terminar à frente dele). */
+  position: z.number().int().min(1).nullable(),
+  /**
+   * Quem a meta envolve: a equipe do olheiro ("categoria:equipe", a chave do interesse), o
+   * patrocinador (id) ou o rival (id do piloto). Null na meta da equipe.
+   */
+  targetId: z.string().nullable(),
+  /** Nome para os textos: a equipe, o patrocinador ou o rival. */
+  label: z.string(),
+  /** De onde vem o olheiro (o polo do campeonato dele); null nas outras metas. */
+  origin: z.string().nullable(),
+});
+export type RoundGoal = z.infer<typeof RoundGoalSchema>;
+
+/** A meta depois da corrida: cumprida ou não. */
+export const RoundGoalResultSchema = RoundGoalSchema.extend({ met: z.boolean() });
+export type RoundGoalResult = z.infer<typeof RoundGoalResultSchema>;
+
 /** Registro completo de uma etapa disputada. */
 export const RoundRecordSchema = z.object({
   season: z.number().int().min(1),
@@ -351,6 +382,8 @@ export const RoundRecordSchema = z.object({
   practice: PracticeResultSchema,
   qualifying: QualifyingResultSchema,
   race: RaceResultSchema,
+  /** Fase 7: as metas da etapa do jogador e se ele as cumpriu (vazio se ele não correu ou em save antigo). */
+  goals: z.array(RoundGoalResultSchema),
 });
 export type RoundRecord = z.infer<typeof RoundRecordSchema>;
 
@@ -370,6 +403,8 @@ export const WeekendStateSchema = z.object({
   entrants: z.array(z.object({ driverId: z.string(), teamId: z.string() })),
   /** Falso quando o jogador está lesionado ou suspenso; a etapa é simulada sem ele. */
   playerParticipates: z.boolean(),
+  /** Fase 7: as metas da etapa, sorteadas na abertura do fim de semana (vazio quando o jogador não corre). */
+  goals: z.array(RoundGoalSchema),
 });
 export type WeekendState = z.infer<typeof WeekendStateSchema>;
 
@@ -1269,6 +1304,28 @@ export type PointsAdjustment = z.infer<typeof PointsAdjustmentSchema>;
 
 /* ---------------- Temporadas ---------------- */
 
+/* ---------------- Prêmios de fim de temporada (Fase 7) ---------------- */
+
+/** Piloto do ano, revelação, ultrapassagem do ano e equipe do ano. */
+export const AWARD_KINDS = ['driver', 'rookie', 'overtake', 'team'] as const;
+export const AwardKindSchema = z.enum(AWARD_KINDS);
+export type AwardKind = z.infer<typeof AwardKindSchema>;
+
+/** Um prêmio da temporada, com os nomes congelados no fechamento (pilotos e equipes mudam depois). */
+export const SeasonAwardSchema = z.object({
+  kind: AwardKindSchema,
+  /** Piloto premiado (null no prêmio de equipe). */
+  driverId: z.string().nullable(),
+  teamId: z.string(),
+  /** Nome do premiado: o piloto ou, no prêmio de equipe, a equipe. */
+  name: z.string(),
+  teamName: z.string(),
+  teamColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** Por que ganhou, pronto para a tela ("3 vitórias e o 2º lugar com o 6º carro do grid"). */
+  detail: z.string(),
+});
+export type SeasonAward = z.infer<typeof SeasonAwardSchema>;
+
 export const StandingSnapshotSchema = z.object({
   driverId: z.string(),
   teamId: z.string().nullable(),
@@ -1276,6 +1333,7 @@ export const StandingSnapshotSchema = z.object({
   points: z.number().int(),
   wins: z.number().int().min(0),
 });
+export type StandingSnapshot = z.infer<typeof StandingSnapshotSchema>;
 
 /** Resumo arquivado de uma temporada encerrada. */
 export const SeasonSummarySchema = z.object({
@@ -1297,6 +1355,8 @@ export const SeasonSummarySchema = z.object({
   rounds: z.array(RoundRecordSchema),
   /** driver: temporada como piloto; executive: como dirigente (a posição é a da equipe, se houver). */
   mode: z.enum(['driver', 'executive']),
+  /** Fase 7: os prêmios da temporada na categoria (vazio nas temporadas fechadas antes da versão 11). */
+  awards: z.array(SeasonAwardSchema),
 });
 export type SeasonSummary = z.infer<typeof SeasonSummarySchema>;
 
@@ -1318,6 +1378,8 @@ export const OffseasonSchema = z.object({
   offers: z.array(OfferSchema),
   /** Notas do fechamento (academia, patrocinadores, rescisão). */
   notes: z.array(z.string()),
+  /** Fase 7: os prêmios da temporada, entregues na cerimônia do fechamento. */
+  awards: z.array(SeasonAwardSchema),
 });
 export type Offseason = z.infer<typeof OffseasonSchema>;
 
@@ -1462,8 +1524,11 @@ export type StoryMemory = z.infer<typeof StoryMemorySchema>;
  * traços, parceiro e caminho; parentes que seguiram outro caminho e o personagem anterior vivo
  * (`dynasty.relatives`, `dynasty.elders`); ano de transição (`transition`, `retiredSeason`); efeito
  * `kartTest`, a categoria de evento e o lançamento `transition`. Saves antigos ficam com tudo vazio.
+ * Versão 11 (Fase 7): metas da etapa (no fim de semana e no registro de cada etapa), prêmios de fim de
+ * temporada (no fechamento e no histórico) e momentos marcantes (`milestones`). Saves antigos ficam
+ * com tudo vazio.
  */
-export const CAREER_SCHEMA_VERSION = 10;
+export const CAREER_SCHEMA_VERSION = 11;
 
 /* ---------------- Nascimento (Fase 2 da grande atualização) ---------------- */
 
@@ -1527,6 +1592,40 @@ export const SeasonTrendPointSchema = z.object({
   netWorth: z.number(),
 });
 export type SeasonTrendPoint = z.infer<typeof SeasonTrendPointSchema>;
+
+/* ---------------- Momentos marcantes (Fase 7) ---------------- */
+
+/**
+ * Momentos que ganham uma tela própria: a primeira vitória, o primeiro título, a estreia, a primeira
+ * vitória e o título no Grand Prix Mundial, e o título da equipe do dirigente. Um por personagem e
+ * por tipo.
+ */
+export const MILESTONE_KINDS = ['firstWin', 'firstTitle', 'topDebut', 'topWin', 'topTitle', 'teamTitle'] as const;
+export const MilestoneKindSchema = z.enum(MILESTONE_KINDS);
+export type MilestoneKind = z.infer<typeof MilestoneKindSchema>;
+
+export const MilestoneSchema = z.object({
+  /** `tipo:personagem`: cada momento acontece uma vez por personagem. */
+  id: z.string().min(1),
+  kind: MilestoneKindSchema,
+  /** O personagem do jogador naquele momento. */
+  driverId: z.string(),
+  name: z.string(),
+  season: z.number().int().min(1),
+  year: z.number().int(),
+  /** Etapa em que aconteceu (null nos momentos do fechamento do ano). */
+  round: z.number().int().min(1).nullable(),
+  categoryId: CategoryIdSchema,
+  trackId: z.string().nullable(),
+  teamId: z.string(),
+  teamName: z.string(),
+  teamColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** Detalhe pronto para a tela ("largou em 4º", "12 pontos à frente do vice"). */
+  detail: z.string(),
+  /** A tela do momento já foi mostrada. */
+  seen: z.boolean(),
+});
+export type Milestone = z.infer<typeof MilestoneSchema>;
 
 export const CareerStateSchema = z.object({
   schemaVersion: z.literal(CAREER_SCHEMA_VERSION),
@@ -1608,6 +1707,8 @@ export const CareerStateSchema = z.object({
    * nunca correu (herdeiro dos negócios) ou parou antes da versão 10.
    */
   retiredSeason: z.number().int().min(1).nullable(),
+  /** Momentos marcantes da família, do mais antigo ao mais recente (Fase 7). */
+  milestones: z.array(MilestoneSchema),
 });
 export type CareerState = z.infer<typeof CareerStateSchema>;
 

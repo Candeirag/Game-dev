@@ -40,6 +40,8 @@ export const FEEDBACK = {
   // Momentos marcantes só com som.
   chequeredFlag: { haptic: null, sound: 'chequered' },
   offerArrived: { haptic: null, sound: 'offer' },
+  // Conquista desbloqueada (Fase 7): só o som, sem vibrar (acontece com frequência no começo).
+  achievementUnlocked: { haptic: null, sound: 'offer' },
 } as const satisfies Readonly<Record<string, FeedbackSpec>>;
 
 export type FeedbackEvent = keyof typeof FEEDBACK;

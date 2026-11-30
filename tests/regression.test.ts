@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { CAREER_SCHEMA_VERSION } from '@/domain/schemas';
 import { validateCareerIntegrity } from '@/persistence/integrity';
 import { exportCareer, importCareer } from '@/persistence/saveService';
-import { completeWeekend, createWeekendRace, buildRaceContext, simulateRemainingRace, startNextSeason } from './engineApi';
+import { completeWeekend, createWeekendRace, buildRaceContext, runPractice, runQualifying, simulateRemainingRace, startNextSeason } from './engineApi';
 import { NOW, botExecutiveOffseason, pickBestOffer, playExecutiveRound, playRound } from './helpers';
 import { referenceCheckpoints, type Checkpoint } from './regression/digest';
 
@@ -26,8 +26,9 @@ describe('simulação com semente fixa', () => {
     expect(current.length).toBe(recorded.length);
     // Percorre do kart regional à Fórmula Júnior, mais a Fórmula Elite do save gravado. Desde a Fase 3
     // da grande atualização o piloto de referência sobe do Brasileiro direto para a Fórmula Júnior,
-    // sem sair do país: o kart internacional, na Itália, é o caminho alternativo.
-    expect([...new Set(current.map((c) => c.category))]).toEqual(['kart-regional', 'kart-national', 'f4', 'f2']);
+    // sem sair do país: o kart internacional, na Itália, é o caminho alternativo. Desde a Fase 7 (metas
+    // da etapa e prêmios), ele chega também à Fórmula Sprint no fim das temporadas de referência.
+    expect([...new Set(current.map((c) => c.category))]).toEqual(['kart-regional', 'kart-national', 'f4', 'f3', 'f2']);
     // Aponta o primeiro ponto que divergiu e em quê, em vez de despejar a lista inteira.
     for (let i = 0; i < recorded.length; i++) {
       const was = recorded[i]!;
@@ -77,6 +78,8 @@ describe('saves gravados', () => {
     let next = career;
     if (career.mode === 'executive') next = career.executiveOffseason ? botExecutiveOffseason(career) : playExecutiveRound(career);
     else if (career.offseason) next = startNextSeason(career, pickBestOffer(career));
+    else if (career.weekend?.phase === 'practice') next = runPractice(career, 'setup');
+    else if (career.weekend?.phase === 'qualifying') next = runQualifying(career, 'balanced');
     else if (career.weekend?.qualifying && career.weekend.playerParticipates) {
       const race = simulateRemainingRace(createWeekendRace(career), buildRaceContext(career), { mode: 'balanced', auto: true });
       next = completeWeekend(career, race);

@@ -48,6 +48,7 @@ import {
   resolvePending,
 } from '../sim/policy';
 import { formatReport } from '../sim/report';
+import type { ProgressSample } from '../sim/progress';
 import {
   type CareerSample,
   DEFAULT_SIM_OPTIONS,
@@ -76,6 +77,8 @@ const SMALL = { seeds: 4, seasons: 3, firstSeed: 11, talent: 0, generations: 1 }
 const small: SimResult = runSimulation(SMALL);
 /** Carreira montada à mão sem nenhum texto repetido. */
 const NO_REPEATS: TextRepeatSample = { story: 0, all: 0, repeated: [] };
+/** Carreira montada à mão sem nada da Fase 7 (metas, conquistas, Hall da Fama). */
+const NO_PROGRESS: ProgressSample = { achievements: [], dynastyAchievements: null, milestones: [], hallOfFame: { family: 0, world: 0 } };
 const total = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
 
 describe('argumentos da linha de comando', () => {
@@ -285,6 +288,8 @@ describe('agregados de carreiras montadas à mão', () => {
     races: [],
     freshRivalries: 0,
     events: emptyEventSample(),
+    goals: [],
+    awards: [],
     ...extra,
   });
   const profile = { background: 'natural', age: 16, teamId: 'horizonte' } as const;
@@ -295,6 +300,7 @@ describe('agregados de carreiras montadas à mão', () => {
     birth: { score: 60, region: 'capital', traitBalance: 1 },
     ended: 'completed',
     texts: NO_REPEATS,
+    progress: NO_PROGRESS,
     seasons: [
       season(1, 1, { position: 1, title: true }),
       season(2, 1, { position: 2 }),
@@ -311,6 +317,7 @@ describe('agregados de carreiras montadas à mão', () => {
     birth: { score: 40, region: 'interior', traitBalance: -1 },
     ended: 'succession',
     texts: NO_REPEATS,
+    progress: NO_PROGRESS,
     seasons: [
       season(1, 1, { position: 20 }),
       season(2, 1, { seat: 'fallback', noSeatCause: 'no-offer', position: 3 }),
@@ -409,6 +416,7 @@ describe('portas nos agregados (Fase 3)', () => {
     seasons,
     ended: 'completed',
     texts: NO_REPEATS,
+    progress: NO_PROGRESS,
   });
   const base = (number: number, extra: Partial<SeasonSample>): SeasonSample => ({
     season: number,
@@ -439,6 +447,8 @@ describe('portas nos agregados (Fase 3)', () => {
     races: [],
     freshRivalries: 0,
     events: emptyEventSample(),
+    goals: [],
+    awards: [],
     ...extra,
   });
   // Duas temporadas sem porta, o último recurso na terceira (não conta como "sem porta") e mais uma sem porta.
@@ -542,9 +552,12 @@ describe('lances decisivos nos agregados (Fase 4)', () => {
         races,
         freshRivalries,
         events: emptyEventSample(),
+        goals: [],
+        awards: [],
       },
     ],
     texts: NO_REPEATS,
+    progress: NO_PROGRESS,
   });
   // No kart: uma corrida de 2 lances, uma de 3 (com um toque punido) e um abandono na largada, que não é corrida completa.
   const kart = career(
@@ -763,6 +776,8 @@ describe('eventos nos agregados (Fase 5)', () => {
     races: [],
     freshRivalries: 0,
     events: sample,
+    goals: [],
+    awards: [],
   });
   const career = (seed: number, seasons: SeasonSample[], texts: TextRepeatSample): CareerSample => ({
     seed,
@@ -771,6 +786,7 @@ describe('eventos nos agregados (Fase 5)', () => {
     ended: 'completed',
     seasons,
     texts,
+    progress: NO_PROGRESS,
   });
   // A: duas temporadas. Na estreia, etapas com 1, 2, 0 e 4 cartões; na segunda, com 3 e 1, e 2 no começo do ano.
   // Começa uma cadeia do catálogo (e a conclui) e uma que o catálogo não tem; recebe o mesmo perfil de patrocínio duas vezes.
@@ -1219,6 +1235,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
     seasons: [],
     ended: 'completed',
     texts: NO_REPEATS,
+    progress: NO_PROGRESS,
     dynasty,
   });
   // A: a 2ª geração vai mais longe, até o topo, com dois títulos (um pela equipe da família), largando numa equipe da frente.
@@ -1726,9 +1743,10 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
-    // Semente 2, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
-    // alcança, e a 2ª geração corre algumas temporadas por ela.
-    const sample = simulateCareer(2, { seasons: 15, talent: 0, generations: 2 });
+    // Semente 5, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // alcança, e a 2ª geração corre algumas temporadas por ela. (Até a Fase 6 era a semente 2; as metas
+    // da etapa e os prêmios da Fase 7 mudaram o caminho dela.)
+    const sample = simulateCareer(5, { seasons: 15, talent: 0, generations: 2 });
     const gen2 = sample.dynasty?.gen2?.seasons ?? [];
     expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);

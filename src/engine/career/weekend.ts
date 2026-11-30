@@ -29,6 +29,7 @@ import { isUnavailable } from './condition';
 import { moveInvestment, type InvestmentMove } from './economy';
 import { closeSeason } from './offseason';
 import { applyRoundEffects } from './roundEffects';
+import { evaluateRoundGoals, roundGoalsFor } from '../goals/roundGoals';
 import { driverMap, getPlayer, getTeam, teamMap } from './selectors';
 
 function requireWeekend(career: CareerState, phase: WeekendState['phase']) {
@@ -94,7 +95,9 @@ export function startWeekend(career: CareerState, options: { rest?: boolean } = 
       }
     }
   }
-  return { ...career, weekend: { round: event.round, phase: 'practice', practice: null, qualifying: null, entrants, playerParticipates } };
+  // Fase 7: as metas da etapa ficam gravadas no fim de semana (só quando o jogador corre).
+  const goals = playerParticipates ? roundGoalsFor(career) : [];
+  return { ...career, weekend: { round: event.round, phase: 'practice', practice: null, qualifying: null, entrants, playerParticipates, goals } };
 }
 
 /**
@@ -206,6 +209,7 @@ export function completeWeekend(career: CareerState, race: RaceSimState): Career
   const { practice, qualifying } = weekend;
   if (!practice || !qualifying) throw new Error('Fim de semana incompleto.');
 
+  const result = finalizeRace(race, category);
   const record: RoundRecord = {
     season: career.season,
     round: weekend.round,
@@ -213,7 +217,9 @@ export function completeWeekend(career: CareerState, race: RaceSimState): Career
     date: event.date,
     practice,
     qualifying,
-    race: finalizeRace(race, category),
+    race: result,
+    // Fase 7: as metas gravadas na abertura do fim de semana, já com o que foi cumprido.
+    goals: evaluateRoundGoals(weekend.goals, result, career.playerDriverId),
   };
   const withResult: CareerState = { ...career, rounds: [...career.rounds, record], weekend: null, nextRoundIndex: career.nextRoundIndex + 1 };
   const drops = gridDropsFromRace(race);

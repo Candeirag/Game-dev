@@ -25,6 +25,9 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 | `fase-6.txt` | `npm run sim -- --seeds 50 --seasons 15`, com a dinastia: duas gerações por padrão (linha "Dinastia:" no cabeçalho e seção 11 nova: gerações lado a lado, comparação pela semente, herança, vaga do herdeiro, filhos e testes no kart, parentes, ano de transição, equipe da família). As seções 1 a 10 continuam medindo as 15 temporadas da 1ª geração e só diferem das da Fase 5 pelos filhos que nascem por cartões de vida pessoal |
 | `fase-6-talento-4.txt` | o mesmo, com `--talent 4` |
 | `fase-6-talento-8.txt` | o mesmo, com `--talent 8` |
+| `fase-7.txt` | `npm run sim -- --seeds 50 --seasons 15`, com as metas da etapa e os prêmios de fim de temporada (seção 12 nova: metas oferecidas e cumpridas por tipo, prêmios do jogador, momentos marcantes, entradas no Hall da Fama e em quantas carreiras cada uma das 40 conquistas saiu, nas 15 temporadas e com a dinastia) |
+| `fase-7-talento-4.txt` | o mesmo, com `--talent 4` |
+| `fase-7-talento-8.txt` | o mesmo, com `--talent 8` |
 
 ## Como usar numa fase
 

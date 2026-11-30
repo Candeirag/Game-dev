@@ -108,7 +108,7 @@ os mesmos argumentos e o mesmo código, sai sempre igual.
 - **Identificadores.** Os ids das categorias (`f4`, `f3`, `f2`, `f1`, `kart-…`) e das equipes
   estão nos saves e entram nas sementes. O nome exibido pode mudar; o id, não
   (`tests/names.test.ts` trava a lista).
-- **Saves.** Os de `tests/fixtures/` (versões 1 a 10) têm de continuar abrindo e jogáveis. Os
+- **Saves.** Os de `tests/fixtures/` (versões 1 a 11) têm de continuar abrindo e jogáveis. Os
   das versões antigas são registros e nunca são regravados.
 - **Telas.** `e2e/telas.spec.ts` abre todas as telas principais em 844×390 (a referência),
   390×844, 1180×820 e 1366×768, tira um print de cada (em `test-results/telas/`) e falha se uma
@@ -188,6 +188,29 @@ simulador, que só usam a API pública do motor).
   sorteio novo tem nome próprio (lista em ARCHITECTURE.md). Testes: `tests/heritage.test.ts`,
   `tests/dynasty.test.ts`, `tests/transition.test.ts`, `tests/surname.test.ts` e a seção 11 do
   simulador (duas gerações; a 2ª tem de chegar mais longe em média sem ganhar tudo).
+- Metas, conquistas, prêmios e Hall da Fama (Fase 7): metas da etapa em `src/engine/goals/roundGoals.ts`
+  (a da equipe sempre; o rival, o olheiro de uma equipe de cima e o patrocinador, sorteados na abertura
+  do fim de semana pelo sorteio `round-goals` e gravados nele; o olheiro cumprido pesa no interesse das
+  propostas até o fechamento, em `scoutInterest`); o painel de três tempos (etapa, temporada, longo
+  prazo) em `goals/board.ts` (`careerGoals`, só leitura, sempre com pelo menos uma meta por tempo);
+  prêmios de fim de temporada (piloto do ano, revelação, ultrapassagem do ano, equipe do ano) em
+  `src/engine/awards` (nota sem sorteio; os do jogador rendem reputação e interesse nas propostas do
+  fechamento); momentos marcantes (um por personagem e tipo, com `seen`) em `src/engine/milestones`;
+  critérios puros das 40 conquistas em `src/engine/achievements/criteria.ts` e do Hall da Fama em
+  `src/engine/hallOfFame`; o que merece aviso em `src/engine/reminders.ts`. Números em `balance.ts`
+  (`ROUND_GOALS`, `AWARDS`, `HALL_OF_FAME`, `ACHIEVEMENT_RULES`); textos em `src/data/achievements.ts`,
+  `awards.ts` e `cosmetics.ts` (capacetes, cores de pintura). Vão para o save (v11) as metas da etapa
+  (`weekend.goals`, `round.goals`), os prêmios (`offseason.awards`, `SeasonSummary.awards`) e os
+  momentos (`milestones`). Conquistas, capacete escolhido e Hall da Fama ficam FORA do save, no
+  aparelho (`src/persistence/progress.ts`, chave própria do armazenamento que `deleteSave` não toca),
+  gravados pela store depois de cada passo. Camada das lojas (Game Center, Play Games) em
+  `src/platform/gameServices.ts`, atrás da flag `storeAchievements`; avisos locais em
+  `src/platform/notifications.ts` e `src/ui/notifications` (pedem permissão por um cartão antes; um
+  aviso só, ao ir para o fundo). Regras que não podem quebrar: metas sempre preenchidas nos três
+  tempos; o sorteio das metas não mexe em nenhum outro; Hall da Fama e conquistas nunca saem do
+  aparelho por causa de um save apagado; nenhuma recompensa por abrir o jogo; textos sem gênero para
+  "você". Testes: `tests/goals.test.ts`, `tests/awards.test.ts`, `tests/achievements.test.ts` (um por
+  conquista), `tests/hallOfFame.test.ts` e a seção 12 do simulador.
 - Toda aleatoriedade vem de `src/engine/rng.ts`, com semente (regra 4).
 - Dinheiro só por `src/domain/money.ts` (motor: `money(career, valor)`; interface:
   `formatMoney`). Plurais por `src/domain/text.ts`. Nome de categoria em frase só por

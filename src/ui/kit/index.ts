@@ -27,3 +27,7 @@ export { REVEAL_STEP_MS, RevealItem, useRevealSequence, type RevealSequence } fr
 export { LockedCard, SecretCard } from './Secret';
 export { EVENT_CATEGORY_ICONS, StoryCard, StoryOutcome, type StoryChoice, type StoryCounter } from './StoryCard';
 export { EffectList, EffectRow, effectRowProps, type EffectRowProps } from './EffectList';
+export { GoalColumn, GoalRow, type GoalRowStatus } from './Goal';
+export { AwardCard } from './Award';
+export { AchievementBadge, HelmetSwatch } from './Achievement';
+export { CelebrationCard } from './Celebration';

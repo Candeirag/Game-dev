@@ -9,6 +9,7 @@
  */
 import {
   MOMENT_KINDS,
+  type AwardKind,
   type CareerState,
   type CategoryId,
   type EventChoice,
@@ -28,6 +29,8 @@ import { SPONSOR_PROFILES, STORY_CHAINS, STORY_EVENT_CATALOG } from '@/data/even
 import type { PlayerBackground } from '@/data/rules';
 import * as engine from '@/engine';
 import { continueDynasty, dynastyStats, type DynastySample, type DynastyStats } from './dynasty';
+import { progressSample, progressStats, watchAchievements, type GoalSample, type ProgressSample, type ProgressStats } from './progress';
+import { ACHIEVEMENT_IDS } from '@/data/achievements';
 import { botOffseason, botTraining, playRound, resolvePending, withTalent, type BotDoor, type Choices, type MomentPolicy, type RaceWatch } from './policy';
 
 /** Data fixa de criação das carreiras: o relógio não entra na simulação. */
@@ -138,6 +141,10 @@ export interface SeasonSample {
   freshRivalries: number;
   /** Eventos (Fase 5): os cartões que apareceram na temporada, contados antes da resposta do robô. */
   events: EventSample;
+  /** Metas da etapa (Fase 7): uma linha por meta oferecida nas etapas disputadas, e se foi cumprida. */
+  goals: GoalSample[];
+  /** Prêmios de fim de temporada do jogador neste fechamento (Fase 7). */
+  awards: AwardKind[];
 }
 
 /** Uma escolha que existe por causa de um traço de nascença ou de uma aptidão. */
@@ -219,6 +226,8 @@ export interface CareerSample {
   texts: TextRepeatSample;
   /** A dinastia (Fase 6): só com `generations: 2`, a continuação da carreira até a 2ª geração. */
   dynasty?: DynastySample;
+  /** Metas, conquistas e Hall da Fama (Fase 7). */
+  progress: ProgressSample;
 }
 
 /** Um texto que apareceu mais de uma vez na mesma carreira. */
@@ -455,6 +464,8 @@ function sampleSeason(
     races,
     freshRivalries: career.relations.rivalryLog.filter((r) => r.season === career.season && r.fresh).length,
     events,
+    goals: career.rounds.flatMap((r) => r.goals.map((g) => ({ kind: g.kind, met: g.met }))),
+    awards: engine.playerAwardKinds(offseason.awards, player.id, player.teamId),
   };
 }
 
@@ -483,7 +494,15 @@ export function simulateCareer(
   const { sample, career } = playSampleSeasons(seed, options, choices);
   if ((options.generations ?? 1) < 2) return sample;
   const from = { firstSeasons: sample.seasons, startAge: sample.profile.age, choices, talent: options.talent };
-  return { ...sample, dynasty: continueDynasty(seed, career, from, onDynastyStep) };
+  // As conquistas seguem pela dinastia (a vida de dirigente e a 2ª geração), olhadas a cada fechamento
+  // de temporada (com as etapas do ano ainda à vista) e na sucessão.
+  const achieved = watchAchievements();
+  const dynasty = continueDynasty(seed, career, from, (step) => {
+    if (step.offseason || step.executiveOffseason || step.succession) achieved.look(step);
+    onDynastyStep?.(step);
+  });
+  const ids = [...new Set([...sample.progress.achievements, ...achieved.ids()])];
+  return { ...sample, dynasty, progress: { ...sample.progress, dynastyAchievements: ACHIEVEMENT_IDS.filter((id) => ids.includes(id)) } };
 }
 
 /** As temporadas pedidas de uma carreira: a amostra e a carreira como ficou no fim dela (para a dinastia continuar). */
@@ -501,6 +520,12 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
     // Os cartões são lidos antes de cada resposta do robô (o `resolvePending` do começo de cada etapa
     // e o do fechamento do ano); ler não muda a carreira.
     const events = watchEvents();
+    // Conquistas (Fase 7): olhadas no fechamento de cada temporada, com as etapas do ano ainda à vista.
+    const achieved = watchAchievements();
+    const done = (c: CareerState, ended: CareerSample['ended']): { sample: CareerSample; career: CareerState } => ({
+      sample: { seed, profile, birth: birth as BirthSample, seasons, ended, texts: events.texts(), progress: progressSample(c, achieved.ids(), null) },
+      career: c,
+    });
     for (; index <= options.seasons; index++) {
       career = botTraining(career);
       const races: RaceSample[] = [];
@@ -510,23 +535,24 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
         career = playRound(career, choices, watch);
       }
       // Um acidente fatal no meio do ano encerra a amostra sem contar a temporada incompleta.
-      if (!career.offseason) return { sample: { seed, profile, birth, seasons, ended: 'succession', texts: events.texts() }, career };
+      if (!career.offseason) return done(career, 'succession');
       // As decisões que a última etapa deixou pendentes são resolvidas aqui, depois do fechamento
       // do ano (que acontece ao concluir a última etapa) e antes de medir o caixa e de escolher a
       // proposta, como faz o jogador.
       events.look(career);
       if (!career.succession) career = resolvePending(career, choices.eventChoice);
       seasons.push(sampleSeason(career, index, seat, cause, door, races, events.closeSeason(career)));
+      achieved.look(career);
       // Quem jogou todas as temporadas pedidas completou a carreira, mesmo que a sucessão venha no último fechamento.
       if (index === options.seasons) break;
-      if (career.succession) return { sample: { seed, profile, birth, seasons, ended: 'succession', texts: events.texts() }, career };
+      if (career.succession) return done(career, 'succession');
       const next = botOffseason(career);
       seat = career.offseason?.offers.find((o) => o.id === next.offerId)?.kind ?? 'fallback';
       cause = seat === 'fallback' ? seatMarket(career).cause : null;
       door = next.door;
       career = engine.startNextSeason(next.career, next.offerId);
     }
-    return { sample: { seed, profile, birth, seasons, ended: 'completed', texts: events.texts() }, career };
+    return done(career, 'completed');
   } catch (error) {
     // Uma carreira que quebra tem de dizer qual foi: é com a semente que se reproduz o defeito.
     throw new Error(`A carreira da semente ${seed} falhou na temporada ${index}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
@@ -638,6 +664,8 @@ export interface SimSummary {
   events: EventStats;
   /** A dinastia (Fase 6): só com `generations: 2`; senão, null. */
   dynasty: DynastyStats | null;
+  /** Metas, prêmios, conquistas e Hall da Fama (Fase 7). */
+  progress: ProgressStats;
 }
 
 /** Cartões da Fase 5 por etapa disputada e no começo da temporada (a regra é de 1 a 3 por etapa). */
@@ -1293,6 +1321,7 @@ export function summarize(samples: readonly CareerSample[], options: SimOptions)
     moments: momentStats(samples),
     events: eventStats(samples, options.seasons),
     dynasty: (options.generations ?? 1) >= 2 ? dynastyStats(samples.flatMap((c) => c.dynasty ?? [])) : null,
+    progress: progressStats(samples),
   };
 }
 

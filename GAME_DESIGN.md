@@ -634,6 +634,24 @@ Algumas escolhas só aparecem com um traço de nascença **já revelado** ou com
 
 Os eventos de família (no começo de cada temporada) e os de gestão (depois das etapas, no modo dirigente) estão descritos nas seções deles. Todo evento altera estado de jogo: nenhum é só texto. Os números (cartões por etapa, pesos, tamanho de cada efeito, chances, prazos, faixas) estão em `STORY_EVENTS` e `SPONSOR_PROFILE_RULES` (`src/config/balance.ts`).
 
+## Metas, prêmios e conquistas (Fase 7)
+
+O jogador sempre sabe o que está em jogo: o Painel mostra as metas em três tempos.
+
+- **Esta etapa.** A equipe espera um resultado (a posição que ela pede no campeonato). Às vezes há mais: o rival com quem a rivalidade é forte (terminar à frente dele levanta a moral e a confiança; ficar atrás, derruba a moral), um olheiro de uma equipe do degrau de cima (umas três vezes por temporada; quem impressiona ganha o interesse daquela equipe nas propostas do fim do ano) e um patrocinador pedindo pódio ou pontos (a satisfação sobe ou cai um pouco). No máximo três metas por etapa. Os efeitos são pequenos de propósito: uma meta cumprida ajuda, mas não decide a temporada.
+- **Esta temporada.** A meta da equipe, a licença e os requisitos do degrau de cima, o patrocinador mais exigente (que rompe se a meta não vier), o contrato no último ano, a academia. Tudo já existia; agora fica num lugar só.
+- **Longo prazo.** Chegar ao topo, o título (o primeiro, depois o do Grand Prix Mundial), comprar uma equipe e o placar da dinastia. O dirigente tem as dele.
+
+**Prêmios do ano.** Em cada temporada, na categoria disputada: piloto do ano (não é só o campeão: pesa o que o piloto tirou acima do carro), revelação (o melhor entre os seis mais jovens), ultrapassagem do ano (a corrida de recuperação mais bonita, com bônus para a chuva e o pódio) e equipe do ano. A cerimônia é curta (os quatro prêmios aparecem em sequência, em menos de um segundo) e, por decisão do dono, não tem botão de pular. Ganhar entra no currículo, dá reputação (de 1 a 3 pontos) e interesse das equipes nas propostas do mesmo fechamento.
+
+**Momentos marcantes.** A primeira vitória, o primeiro título, a estreia, a primeira vitória e o título no Grand Prix Mundial, e o primeiro título da equipe do dirigente ganham uma tela própria, uma vez por personagem, que pode ser salva como imagem e compartilhada. Enquanto o momento está na tela, os avisos passageiros (save importado, conquistas, Hall da Fama) esperam: aparecem quando o jogador o fecha, sem cobrir o card.
+
+**Conquistas.** São 40: carreira, superação (chegar ao topo nascendo pobre, vencer com o pior equipamento do grid, ganhar na chuva saindo do fundo), dinastia (pais e filhos campeões, três gerações no topo), dirigente (levar uma equipe fundada ao título, revelar um campeão) e cinco secretas. Ficam no aparelho, não no save: valem para todas as carreiras. Seis delas liberam capacetes, pintados no carro do piloto do jogador. Há uma camada pronta para Game Center e Google Play Games, desligada.
+
+**Hall da Fama.** Os pilotos lendários do mundo do jogo, inclusive os da família, entram por títulos, vitórias e prêmios (um título do Grand Prix Mundial basta; só o kart não leva ninguém). Também fica no aparelho, visível entre carreiras, e sobrevive a apagar um save.
+
+**Ritmo.** O jogo salva a cada passo e "Continuar" volta à tela em que o jogador estava. No aplicativo, um aviso local só quando algo importante espera uma decisão (uma proposta, a sucessão), e só depois de o jogador permitir. Não há recompensa por abrir o jogo.
+
 ## Equilíbrio
 
 `npm run calibrate` simula 12 carreiras de 14 temporadas com um robô que joga de forma simples. O "talento" soma pontos aos atributos e representa um jogador que decide melhor:
@@ -727,6 +745,21 @@ Aqui a 1ª geração conta a vida de piloto inteira (até os 36 anos), não só 
 - **Com o robô excelente, a 2ª geração domina.** Ela chega ao topo aos 22 anos, em média, e fica lá umas 14 temporadas (a 1ª, umas 9), com teto e equipe à altura: 28% das temporadas com título e até 16 títulos numa carreira. Os freios do pedido (imposto, maus investimentos, imprensa) pesam no dinheiro e na reputação, não no topo. É um ponto para o dono decidir na calibragem da Fase 8.
 - **A 1ª geração mudou pouco** (seções 1 a 10, contra a Fase 5): os filhos que nascem por cartões de vida pessoal custam dinheiro (formação no kart) e mudam os sorteios dos cartões: títulos de 11 para 8, sem vaga de 25 para 23 temporadas, a chegada ao topo igual (16%). Com talento 4, 54% chegam ao topo (Fase 5: 46%); com talento 8, 74% (72%).
 
+### Fase 7: metas da etapa e prêmios
+
+Duas regras novas mexem no jogo, com efeito pequeno de propósito: as metas da etapa (rival, patrocinador e olheiro) e os prêmios de fim de temporada (reputação e interesse nas propostas do fechamento). A seção 12 nova do relatório mede as metas, os prêmios, os momentos, as conquistas e o Hall da Fama. Os relatórios completos estão em `docs/simulador/fase-7*.txt`.
+
+| Robô                  | Chegam ao topo (Fase 6 → 7) | Títulos por carreira (6 → 7) | Sem vaga por carreira (6 → 7) | Carreiras com prêmio | Piloto do ano / ultrapassagem do ano (carreiras) | Conquistas por carreira (com a dinastia) | Família no Hall da Fama |
+| --------------------- | --------------------------- | ---------------------------- | ----------------------------- | -------------------- | ------------------------------------------------ | ---------------------------------------- | ----------------------- |
+| Mediano (talento 0)   | 16% → 24%                   | 0,16 → 0,24                  | 0,46 → 0,40                   | 82%                  | 36% / 72%                                        | 9,8 (18,8)                               | 2 de 50                 |
+| Bom (talento 4)       | 54% → 54%                   | 0,54 → 0,60                  | 0,42 → 0,42                   | 88%                  | 56% / 80%                                        | 11,5 (21,8)                              | 10 de 50                |
+| Excelente (talento 8) | 74% → 78%                   | 1,14 → 1,26                  | 0,14 → 0,26                   | 100%                 | 70% / 90%                                        | 13,8 (24,8)                              | 23 de 50                |
+
+- **As metas da etapa:** a da equipe é cumprida em 67% das etapas (robô mediano); o olheiro, em 56%; o patrocinador, em 56%; o rival, em 50%. Saem 1,65 metas por etapa.
+- **Calibragem dos prêmios.** Na primeira medição, o peso de "acima do carro" no piloto do ano era 0,8 e o robô mediano levava o prêmio em 70% das carreiras: quem sobrava no meio do grid com um carro fraco passava o campeão. Com 0,4, o robô leva em 36% das carreiras (3% das temporadas, abaixo da parte justa de um grid de 20). A ultrapassagem do ano passou a valer só para escaladas até o pódio, mas continua frequente para o jogador (72% das carreiras, 10% das temporadas): os lances decisivos da Fase 4 dão ao piloto do jogador as ultrapassagens que decidem as corridas. **Pendência da Fase 8** (decisão do dono): calibrar a ultrapassagem do ano, que o jogador ganha em cerca de 72% das carreiras (`AWARDS`).
+- **O olheiro vem do caminho principal.** Na primeira medição ele vinha de qualquer degrau de cima ao alcance; do Brasileiro, metade das vezes do kart internacional, e mais carreiras ficavam presas na Itália (três sem chegar à Fórmula Júnior). Agora vem do degrau mais alto ao alcance (do Brasileiro, a Fórmula Júnior); ainda há duas carreiras do robô mediano que não chegam à Fórmula Júnior em 15 temporadas (na Fase 6, nenhuma).
+- **A dinastia continua igual no essencial:** a 2ª geração vai mais longe que a 1ª nos três robôs (degrau 6,10 → 6,42 com o mediano; títulos 0,44 → 0,84) e não ganha tudo (5% das temporadas com título, com o mediano).
+
 ## Limitações conhecidas e próximos passos
 
 - Só uma categoria é simulada por vez: a do jogador ou a da equipe que ele dirige. As outras existem como equipes, propostas e participações.
@@ -744,7 +777,7 @@ Aqui a 1ª geração conta a vida de piloto inteira (até os 36 anos), não só 
 - O jogador não pode assinar como piloto reserva de uma categoria superior.
 - Não há mudanças no meio da temporada (troca de equipe, demissão imediata, contratação de pilotos).
 - Corridas sprint, pontuação pela metade e retardatários não são simulados.
-- Áudio, retratos, garagens, paddock e conquistas ficam para uma fase futura.
+- Áudio, retratos, garagens e paddock ficam para uma fase futura. Conquistas e Hall da Fama (Fase 7) ficam no aparelho, sem nuvem; a integração com Game Center e Google Play Games é só a camada, desligada; os prêmios saem só na categoria que o jogador disputa (as outras não são simuladas).
 - Só a origem humilde está aberta; as origens da versão premium têm só os textos (vantagens e custos) e o cadeado. Herdeiros não sorteiam nascimento: o filho e o parente jovem que herdam ganham um nascimento próprio, com os traços que herdaram (Fase 6).
 - Dinastia (Fase 6): o parceiro, os filhos e os parentes não morrem (só o personagem e quem passou o comando em vida); a morte de quem passou o comando não guarda o ano, então a árvore não diz quando foi; quando o parceiro ou um parente herda, os filhos de quem saiu aparecem na geração atual da árvore; os nomes dos traços de personalidade dos filhos ("Determinado", "Frio") estão no masculino; o placar conta a carreira de piloto de cada geração a partir de quando ela assumiu a família (a carreira própria do herdeiro antes disso aparece na linha dele na Família); a equipe fundada pela família só aparece num grid gerado da mesma categoria do campeonato acompanhado; o legado dos comentários na TV vale só nas propostas do fechamento do ano de transição; pai e filho não correm um contra o outro com os dois controlados pelo jogador; os traços de nascença de um filho que corre na equipe do pai dirigente agem na evolução, mas não na corrida (passam a agir quando ele herda a carreira).
 - O plano de escala (centenas de pilotos, várias categorias simuladas ao mesmo tempo, saves em partes) está em `docs/PLANO_ARQUITETURA_FASE3.md` e não foi executado.

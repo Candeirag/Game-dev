@@ -6,7 +6,7 @@
  * Layout pensado para a tela deitada (844×390): duas colunas a partir de `md:` e abas
  * guardadas no endereço (`?tab=`) onde o conteúdo passa de duas alturas de tela.
  */
-import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -45,6 +45,8 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { CircuitMap } from '../components/CircuitMap';
 import { EventsPanel } from '../components/EventsPanel';
+import { GoalsPanel } from '../components/GoalsPanel';
+import { NotificationPrompt } from '../components/NotificationPrompt';
 import { RaceResultTable } from '../components/RaceResultTable';
 import {
   Button,
@@ -114,6 +116,8 @@ export function ExecutiveDashboardScreen() {
       </PageHeader>
 
       {tutorialActive(career) && <TutorialCard />}
+      <GoalsPanel />
+      <NotificationPrompt />
       {/* O botão de avançar (na barra do pé da tela) rola até aqui quando há decisões pendentes. */}
       <div id="decisoes" className="scroll-mt-16 empty:hidden">
         <EventsPanel />
@@ -131,6 +135,12 @@ export function ExecutiveDashboardScreen() {
                   ? 'Decida o rumo da próxima temporada: o ano de transição, as propostas de cargo e as equipes à venda.'
                   : 'Decida o rumo da próxima temporada: pilotos, patrocinadores, propostas de cargo e equipes à venda.'}
               </p>
+              {(career.executiveOffseason?.summary.awards.length ?? 0) > 0 && (
+                <Button className="mt-4" onClick={() => navigate('/premios')}>
+                  <Trophy size={16} aria-hidden className="text-gold-400" />
+                  Cerimônia de premiação
+                </Button>
+              )}
               {/* No formato largo, o botão de avançar (na barra do pé da tela) já leva à tela Carreira. */}
               {!wide && (
                 <Button variant="primary" className="mt-4" onClick={() => navigate('/career')}>
@@ -221,6 +231,12 @@ export function ExecutiveDashboardScreen() {
                 Você acabou de parar de correr. Antes da próxima etapa, dá para começar o ano de transição: mentoria de um jovem piloto, comentários na TV ou a
                 imagem de uma marca, com cachê por etapa e um legado. Se a próxima etapa passar sem um papel, ele fica para o fechamento.
               </p>
+              {(career.executiveOffseason?.summary.awards.length ?? 0) > 0 && (
+                <Button className="mt-4" onClick={() => navigate('/premios')}>
+                  <Trophy size={16} aria-hidden className="text-gold-400" />
+                  Cerimônia de premiação
+                </Button>
+              )}
               {/* No formato largo, o botão de avançar (na barra do pé da tela) já leva à tela Carreira. */}
               {!wide && (
                 <Button variant="primary" className="mt-4" onClick={() => navigate('/career')}>

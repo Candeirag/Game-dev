@@ -207,6 +207,16 @@ export function validateCareerIntegrity(career: CareerState): string[] {
     if (!Number.isFinite(value)) problems.push('Valor numérico inválido nas finanças ou na reputação.');
   }
 
+  // Metas, prêmios e momentos (Fase 7).
+  if (career.weekend && !career.weekend.playerParticipates && career.weekend.goals.length > 0)
+    problems.push('Metas da etapa para um fim de semana em que o jogador não corre.');
+  for (const goal of career.weekend?.goals ?? [])
+    if ((goal.kind === 'team') !== (goal.targetId === null)) problems.push(`Meta da etapa (${goal.kind}) sem alvo coerente.`);
+  if (new Set(career.milestones.map((m) => m.id)).size !== career.milestones.length) problems.push('Momento marcante repetido.');
+  for (const m of career.milestones) if (m.id !== `${m.kind}:${m.driverId}`) problems.push(`Momento marcante com id incoerente: ${m.id}.`);
+  for (const awards of [career.offseason?.awards ?? [], ...career.history.map((h) => h.awards)])
+    if (new Set(awards.map((a) => a.kind)).size !== awards.length) problems.push('Prêmio de fim de temporada repetido no mesmo ano.');
+
   career.history.forEach((h, i) => {
     if (h.season !== i + 1) problems.push(`Histórico de temporadas fora de ordem: ${h.season}.`);
   });

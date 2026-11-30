@@ -14,6 +14,7 @@ import { overallRating } from '../simulation/performance';
 import { generateDriver, rankTeams } from '../world/generation';
 import { driverStandings, fullName, getPlayer, teamKey } from './selectors';
 import { familyContactsInterest } from '../dynasty/surname';
+import { scoutInterest } from '../goals/scoutInterest';
 
 const clamp = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, v));
 
@@ -55,10 +56,18 @@ export function reachableCategories(career: CareerState): CategoryDefinition[] {
  * - 30% nível: nota geral comparada ao nível dos pilotos daquela equipe;
  * - 15% reputação e 10% juventude.
  * Somam-se a academia, a vitrine do polo e, da segunda geração em diante, os contatos da família
- * (sobrenome e parentes nos boxes, Fase 6). A equipe atual pondera também a confiança que tem no
- * piloto.
+ * (sobrenome e parentes nos boxes, Fase 6). Da Fase 7, os olheiros desta temporada que viram uma meta
+ * cumprida e, no fechamento, os prêmios do ano (`recognition`). A equipe atual pondera também a
+ * confiança que tem no piloto.
  */
-export function targetInterest(career: CareerState, category: CategoryDefinition, team: Team, rank: number, reputation = career.reputation): number {
+export function targetInterest(
+  career: CareerState,
+  category: CategoryDefinition,
+  team: Team,
+  rank: number,
+  reputation = career.reputation,
+  recognition = 0,
+): number {
   const player = getPlayer(career);
   const current = getCategory(career.categoryId);
   const me = driverStandings(career).find((s) => s.driverId === player.id);
@@ -76,6 +85,8 @@ export function targetInterest(career: CareerState, category: CategoryDefinition
   // Fase 6: o sobrenome e os parentes nos boxes abrem portas (zero na primeira geração).
   const contacts = familyContactsInterest(career);
   if (contacts > 0) value += contacts;
+  // Fase 7: o olheiro que gostou do que viu nesta temporada e os prêmios do fechamento (`recognition`).
+  value += scoutInterest(career, teamKey(category.id, team.id)) + recognition;
   if (category.id === career.categoryId && team.id === player.teamId) value = 0.6 * value + 0.4 * career.relations.teamTrust;
   return clamp(value);
 }

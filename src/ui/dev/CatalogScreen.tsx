@@ -4,15 +4,22 @@
  * a rota não é registrada no build de produção e este arquivo não entra no pacote.
 
  */
-import { ArrowLeft, CircleCheck, Flag, Headset, Play, Trash2, TriangleAlert, Trophy, UserRound } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Eye, Flag, Headset, Mountain, Play, Trash2, TriangleAlert, Trophy, UserRound, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { EVENT_CATEGORY_LABELS } from '@/domain/labels';
 import { EVENT_CATEGORIES, type EventCategory, TYRE_COMPOUNDS } from '@/domain/schemas';
 import type { StoryEffectView } from '@/engine';
 import {
+  AchievementBadge,
   advanceButtonClass,
+  AwardCard,
   Button,
+  CelebrationCard,
+  GoalColumn,
+  GoalRow,
+  HelmetSwatch,
   Card,
   ChanceOption,
   Check,
@@ -580,6 +587,86 @@ export default function CatalogScreen() {
             A revelação entra item por item (cada um em 300 ms, só o atraso cresce); com menos movimento, tudo aparece de uma vez. O segredo escondido mostra só
             o "?"; revelado, talento e defeito vêm com ícone e palavra, nunca só com a cor.
           </p>
+        </Section>
+
+        <Section title="Metas em três tempos" wide>
+          <div className="grid gap-4 md:grid-cols-3">
+            <GoalColumn title="Esta etapa">
+              <GoalRow
+                icon={<Users size={14} />}
+                title="A equipe quer você entre os 8 primeiros"
+                detail="Meta da equipe para a corrida."
+                status="open"
+                progress={null}
+              />
+              <GoalRow
+                icon={<Eye size={14} />}
+                title="Um olheiro da Vórtice (Itália) está assistindo"
+                detail="Para impressionar: terminar até o 6º lugar."
+                status="met"
+                progress={null}
+              />
+            </GoalColumn>
+            <GoalColumn title="Esta temporada">
+              <GoalRow icon={<Users size={14} />} title="Meta da equipe: entre os 8 primeiros" detail="11º no campeonato." status="open" progress={0.7} />
+            </GoalColumn>
+            <GoalColumn title="Longo prazo">
+              <GoalRow
+                icon={<Mountain size={14} />}
+                title={`Chegar ${categoryRef(TOP_CATEGORY_ID, 'a')}`}
+                detail="Degrau 2 de 7."
+                status="open"
+                progress={2 / 7}
+              />
+              <GoalRow icon={<Trophy size={14} />} title="Renovar com a Padaria Central" detail="A meta era o 5º lugar." status="missed" progress={null} />
+            </GoalColumn>
+          </div>
+        </Section>
+
+        <Section title="Prêmios, conquistas e capacetes" wide>
+          <div className="grid gap-4 md:grid-cols-2">
+            <AwardCard
+              award="Piloto do ano"
+              winner="Rita Duarte"
+              team="Equipe Vórtice"
+              teamColor="#2f6fd0"
+              detail="Título com 5 vitórias, com o 4º carro do grid"
+              mine
+            />
+            <AwardCard award="Revelação" winner="Caio Lemos" team="Cerrado Kart" teamColor="#d4a72c" detail="17 anos, 3º no campeonato" />
+            <AchievementBadge
+              title="Primeiro título"
+              description="Vença um campeonato."
+              unlocked
+              meta="12/03/2027 · Família Duarte"
+              reward="Libera: capacete dourado"
+            />
+            <AchievementBadge
+              title="Pais e filhos"
+              description="Tenha títulos em duas gerações seguidas."
+              unlocked={false}
+              reward="Libera: capacete da família"
+            />
+            <AchievementBadge title="Por um ponto" description="Termine um campeonato em 2º, a um ponto do título." unlocked={false} secret />
+            <div className="flex items-center gap-2">
+              <HelmetSwatch shell="#d9a821" stripe="#1b1f27" pattern="stripe" />
+              <HelmetSwatch shell="#14171c" stripe="#e3b23c" pattern="star" />
+              <HelmetSwatch shell="#2a6fd6" stripe="#eef3fb" pattern="drops" />
+              <HelmetSwatch shell="#7d1f2e" stripe="#f1f2f4" pattern="chevron" />
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Momento marcante" wide>
+          <CelebrationCard
+            eyebrow="Momento marcante"
+            title="Primeira vitória"
+            name="Rita Duarte"
+            team="Equipe Vórtice"
+            teamColor="#2f6fd0"
+            detail="Largou em 4º e venceu em Interlagos"
+            meta={`2027 · ${CATEGORY_NAMES[FIRST_CATEGORY_ID].name} · Kartódromo`}
+          />
         </Section>
 
         <Section title="Árvore da família" wide>

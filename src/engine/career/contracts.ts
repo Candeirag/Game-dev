@@ -144,7 +144,14 @@ function familyOffer(career: CareerState, category: CategoryDefinition, team: Te
  *   uma fração da vaga mais barata do campeonato (`FALLBACK_SEAT_SHARE`) e
  *   pode ser paga a crédito: terminar mal custa dinheiro, mas não a carreira.
  */
-export function generateOffers(career: CareerState, reputation: number, contractStatus: 'active' | 'expired' | 'terminated', finalPosition = 99): Offer[] {
+/** `recognition`: interesse extra de todas as equipes pelos prêmios do ano (Fase 7, no fechamento). */
+export function generateOffers(
+  career: CareerState,
+  reputation: number,
+  contractStatus: 'active' | 'expired' | 'terminated',
+  finalPosition = 99,
+  recognition = 0,
+): Offer[] {
   const player = getPlayer(career);
   const current = getCategory(career.categoryId);
   const offers: Offer[] = [];
@@ -167,7 +174,7 @@ export function generateOffers(career: CareerState, reputation: number, contract
         (isCurrentTeam ? own : family).push(familyOffer(career, category, team, rank, isCurrentTeam ? 'renewal' : kind));
         return;
       }
-      const interest = targetInterest(career, category, team, rank, reputation);
+      const interest = targetInterest(career, category, team, rank, reputation, recognition);
       if (isCurrentTeam) {
         if (contractStatus === 'active') {
           const c = career.contract;

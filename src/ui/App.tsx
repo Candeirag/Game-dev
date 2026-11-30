@@ -3,6 +3,11 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useGameStore } from '@/store/gameStore';
 import { careerCurrency } from '@/engine';
 import { setDisplayCurrency } from './format';
+import { setPlayerHelmet } from './race/liveries';
+import { useReminderScheduling } from './notifications/reminders';
+import { AchievementsScreen, MenuAchievementsScreen } from './screens/AchievementsScreen';
+import { AwardsScreen } from './screens/AwardsScreen';
+import { HallOfFameScreen, MenuHallOfFameScreen } from './screens/HallOfFameScreen';
 import { CareerLayout } from './layout/CareerLayout';
 import { BirthScreen } from './screens/BirthScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -32,6 +37,11 @@ const syncCurrency = (career: ReturnType<typeof useGameStore.getState>['career']
 syncCurrency(useGameStore.getState().career);
 useGameStore.subscribe((state) => syncCurrency(state.career));
 
+// O capacete escolhido nas conquistas (Fase 7) vai no carro do piloto do jogador.
+const syncHelmet = (state: ReturnType<typeof useGameStore.getState>) => setPlayerHelmet(state.career?.playerDriverId ?? null, state.progress.helmet);
+syncHelmet(useGameStore.getState());
+useGameStore.subscribe(syncHelmet);
+
 /**
  * Catálogo dos componentes: só existe no servidor de desenvolvimento (`npm run dev`, em
  * `#/dev/catalogo`). No build de produção a condição é falsa, a rota não é registrada e o
@@ -50,6 +60,8 @@ export function App() {
   useEffect(() => {
     void initStorage();
   }, [initStorage]);
+  // Avisos do aplicativo (Fase 7): agendados ao sair, cancelados na volta.
+  useReminderScheduling();
 
   return (
     <HashRouter>
@@ -58,6 +70,8 @@ export function App() {
         <Route path="/new" element={<BirthScreen />} />
         <Route path="/new/piloto" element={<NewCareerScreen />} />
         <Route path="/ajustes" element={<MenuSettingsScreen />} />
+        <Route path="/menu/conquistas" element={<MenuAchievementsScreen />} />
+        <Route path="/menu/hall-da-fama" element={<MenuHallOfFameScreen />} />
         {Catalog && (
           <Route
             path="/dev/catalogo"
@@ -83,6 +97,9 @@ export function App() {
           <Route path="/calendar" element={<CalendarScreen />} />
           <Route path="/standings" element={<StandingsScreen />} />
           <Route path="/history" element={<HistoryScreen />} />
+          <Route path="/premios" element={<AwardsScreen />} />
+          <Route path="/conquistas" element={<AchievementsScreen />} />
+          <Route path="/hall-da-fama" element={<HallOfFameScreen />} />
           <Route path="/saves" element={<SavesScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
         </Route>

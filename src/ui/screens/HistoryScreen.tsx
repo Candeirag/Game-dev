@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AWARD_INFO } from '@/data/awards';
 import type { RoundRecord } from '@/domain/schemas';
 import { DNF_LABELS } from '@/domain/labels';
 import { getCategory } from '@/data/categories';
 import { getTrack } from '@/data/tracks';
-import { computeCareerStats, driverRoundResults, fullName } from '@/engine';
+import { computeCareerStats, driverRoundResults, familyAwards, fullName } from '@/engine';
 import { RaceResultTable } from '../components/RaceResultTable';
 import { Card, cx, EmptyState, PageHeader, PositionBadge, Stat, Tabs, WeatherBadge } from '@/ui/kit';
 import { formatDate } from '../format';
@@ -96,7 +98,7 @@ export function HistoryScreen() {
             <select
               value={selected}
               onChange={(e) => pickSeason(e.target.value)}
-              className="min-h-11 border border-ink-500 bg-ink-800 px-3 text-sm font-semibold text-ink-100 focus:border-apex-500 focus:outline-none"
+              className="min-h-11 border border-ink-500 bg-ink-800 px-4 text-sm font-semibold text-ink-100 focus:border-apex-500 focus:outline-none"
             >
               {[...seasons].reverse().map((s) => (
                 <option key={s.season} value={String(s.season)}>
@@ -108,8 +110,8 @@ export function HistoryScreen() {
         )}
       </PageHeader>
 
-      <Card title="Resumo da carreira" bodyClassName="grid items-center gap-x-6 gap-y-3 p-3 md:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6">
+      <Card title="Resumo da carreira" bodyClassName="grid items-center gap-x-6 gap-y-2 p-4 md:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-2 sm:grid-cols-6">
           <Stat label="Temporadas" value={career.history.length + 1} />
           <Stat label="Corridas" value={stats.starts} />
           <Stat label="Vitórias" value={stats.wins} accent />
@@ -128,7 +130,7 @@ export function HistoryScreen() {
                 />
               ))}
             </div>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-2xs leading-tight text-ink-400">
+            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-2xs leading-tight text-ink-400">
               {SEQUENCE.map((s) => (
                 <span key={s.key} className="inline-flex items-end gap-1">
                   <span aria-hidden className={cx('w-1.5', s.color)} />
@@ -140,13 +142,15 @@ export function HistoryScreen() {
         )}
       </Card>
 
+      <AwardsResume />
+
       <Card
         title={`Temporada ${current.year} · ${getCategory(current.categoryId).name}`}
         action={current.rounds.length > 0 ? <span className="hidden text-xs text-ink-400 sm:inline">Toque numa etapa para ver o resultado</span> : undefined}
         padded={false}
       >
         {current.summary && (
-          <div className="border-b border-ink-700 p-3">
+          <div className="border-b border-ink-700 p-4">
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
               <Stat
                 label="Campeão"
@@ -160,6 +164,16 @@ export function HistoryScreen() {
               <Stat label={current.summary.mode === 'executive' ? 'Pontos da equipe' : 'Seus pontos'} value={current.summary.playerPoints} />
               <Stat label="Meta" value={`${current.summary.objectiveTarget}º`} hint={current.summary.objectiveMet ? 'Cumprida' : 'Não cumprida'} />
             </div>
+            {current.summary.awards.length > 0 && (
+              <Link
+                to={`/premios?temporada=${current.summary.season}`}
+                className="mt-2 inline-flex min-h-11 items-center gap-2 pr-2 text-sm font-semibold text-ink-200 hover:text-ink-100"
+              >
+                <Trophy size={16} aria-hidden className="text-gold-400" />
+                Prêmios do ano
+                <ChevronRight size={14} aria-hidden />
+              </Link>
+            )}
             <div className="mt-2 text-xs text-ink-400">
               {current.summary.mode === 'executive' ? 'Temporada como dirigente' : 'Temporada como piloto'} · Equipe: {current.summary.playerTeamName}
               {current.rounds.some((r) => r.race.entries.length < 10)
@@ -169,7 +183,7 @@ export function HistoryScreen() {
           </div>
         )}
         {current.rounds.length === 0 ? (
-          <div className="p-3">
+          <div className="p-4">
             <EmptyState title="Nenhuma etapa disputada">Os resultados aparecem aqui depois de cada corrida.</EmptyState>
           </div>
         ) : (
@@ -250,7 +264,7 @@ function RoundResult({
       }
       padded={false}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-2 text-xs text-ink-400">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 pt-2 text-xs text-ink-400">
         <span>
           {formatDate(record.date)} ·{' '}
           {mine
@@ -263,6 +277,34 @@ function RoundResult({
       <div className="px-4 pb-2">
         <RaceResultTable result={record.race} names={names} colors={colors} />
       </div>
+    </Card>
+  );
+}
+
+/** Currículo de prêmios (Fase 7): os prêmios de fim de temporada da família, do mais recente ao mais antigo. */
+function AwardsResume() {
+  const { career } = useCareerView();
+  const won = familyAwards(career);
+  return (
+    <Card title={`Prêmios · ${won.length}`} bodyClassName="p-4">
+      {won.length === 0 ? (
+        <p className="text-sm text-ink-400">
+          Nenhum prêmio ainda. No fim de cada temporada saem o piloto do ano, a revelação, a ultrapassagem do ano e a equipe do ano.
+        </p>
+      ) : (
+        <ul className="divide-y divide-ink-700/70">
+          {won.map((a) => (
+            <li key={`${a.season}-${a.kind}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-sm">
+              <Trophy size={14} aria-hidden className="shrink-0 self-center text-gold-400" />
+              <span className="font-semibold text-ink-100">{AWARD_INFO[a.kind].name}</span>
+              <span className="text-ink-300">
+                {a.year} · {getCategory(a.categoryId).shortName} · {a.name}
+              </span>
+              <span className="w-full text-xs text-ink-400">{a.detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
