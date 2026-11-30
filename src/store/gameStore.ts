@@ -21,6 +21,7 @@ import type {
   SupportLevel,
   TrainingFocus,
   TrainingIntensity,
+  TransitionRole,
   TyreCompound,
 } from '@/domain/schemas';
 import * as engine from '@/engine';
@@ -184,6 +185,8 @@ export interface GameStore {
   negotiateOffer(offerId: string, demand: NegotiationDemand): void;
   startNextSeason(offerId: string): void;
   retire(): void;
+  /** Logo depois de parar de correr no meio do ano: começa o ano de transição no papel escolhido (vale pelo resto da temporada). */
+  beginTransition(role: TransitionRole): void;
 
   /* Patrimônio pessoal */
   buyStock(stockId: string, shares: number): void;
@@ -205,7 +208,8 @@ export interface GameStore {
   setChildSupport(childId: string, support: SupportLevel): void;
   beginHandover(): void;
   cancelHandover(): void;
-  resolveSuccession(heirId: string, path: 'driver' | 'executive'): void;
+  /** Escolhe quem assume a família e por qual caminho; pelas pistas, `seat` é a vaga da primeira temporada (padrão: a equipe em que já corria). */
+  resolveSuccession(heirId: string, path: 'driver' | 'executive', seat?: engine.HeirSeat): void;
 
   /* Gestão de equipe */
   hireStaff(staffId: string): void;
@@ -720,6 +724,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     retire() {
       apply(engine.retireFromDriving, { save: true });
     },
+    beginTransition: action(engine.beginTransition),
 
     buyStock: action(engine.buyStock),
     sellStock: action(engine.sellStock),
@@ -739,8 +744,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     setChildSupport: action(engine.setChildSupport),
     beginHandover: action(engine.beginHandover),
     cancelHandover: action(engine.cancelHandover),
-    resolveSuccession(heirId, path) {
-      apply((c) => engine.resolveSuccession(c, heirId, path), { save: true });
+    resolveSuccession(heirId, path, seat) {
+      apply((c) => engine.resolveSuccession(c, heirId, path, seat), { save: true });
       if (!get().notice) set({ ...RACE_RESET, lastOutcome: null });
     },
 

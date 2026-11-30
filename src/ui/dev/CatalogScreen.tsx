@@ -24,6 +24,7 @@ import {
   EmptyState,
   EVENT_CATEGORY_ICONS,
   Gauge,
+  GenerationTree,
   LockedCard,
   LowerThird,
   Meter,
@@ -48,6 +49,9 @@ import {
   th,
   Tower,
   type TowerRow,
+  TreeBranch,
+  TreeBranches,
+  TreeGeneration,
   TyreBadge,
   TyreGauge,
   TyreLegend,
@@ -249,7 +253,7 @@ function StoryDemo() {
       body="Depois da quebra no treino, Marta chama você no caminhão: ou a família ajuda a pagar as peças novas, ou o kart corre com o motor velho até o fim do ano."
       choices={[
         { id: 'pagar', label: 'Pagar as peças' },
-        { id: 'brigar', label: 'Cobrar a equipe pela quebra', unlock: { kind: 'trait', name: 'Esquentado' }, uncertain: true },
+        { id: 'brigar', label: 'Cobrar a equipe pela quebra', unlock: { kind: 'trait', name: 'Pavio curto' }, uncertain: true },
         { id: 'charme', label: 'Convencer um patrocinador a pagar', unlock: { kind: 'aptitude', name: 'Carisma' } },
         { id: 'antigo', label: 'Correr com o motor velho', description: 'Sem gastar agora; o kart perde rendimento.', uncertain: true },
       ]}
@@ -556,25 +560,67 @@ export default function CatalogScreen() {
               hidden={false}
               kind="talent"
               title="Gênio na chuva"
-              description="Mais rápido e mais seguro com a pista molhada."
+              description="Ganha tempo e erra menos com a pista molhada."
               meta="Temporada 1, etapa 4"
             />
             <SecretCard
               hidden={false}
               kind="defect"
-              title="Esquentado"
+              title="Pavio curto"
               description="Ataca com vontade demais: mais toques nas disputas."
               meta="Temporada 2, etapa 1"
             />
           </div>
           <div className="grid gap-2 md:grid-cols-2">
-            <LockedCard title="Filho de ex-piloto" summary="O sobrenome abre portas no paddock.">
+            <LockedCard title="Família de piloto" summary="O sobrenome abre portas no paddock.">
               <span className="text-xs text-ink-300">O que a opção daria, sem botão de compra.</span>
             </LockedCard>
           </div>
           <p className="text-xs text-ink-400">
             A revelação entra item por item (cada um em 300 ms, só o atraso cresce); com menos movimento, tudo aparece de uma vez. O segredo escondido mostra só
             o "?"; revelado, talento e defeito vêm com ícone e palavra, nunca só com a cor.
+          </p>
+        </Section>
+
+        <Section title="Árvore da família" wide>
+          <GenerationTree label="Gerações da família Duarte">
+            <TreeGeneration marker="1ª" markerLabel="1ª geração">
+              <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+                <div>
+                  <div className="font-display text-xl font-bold uppercase leading-tight text-ink-100">Rita Duarte</div>
+                  <p className="text-sm text-ink-300">1998 a 2049 · À frente da família de 2014 a 2049</p>
+                </div>
+                <TreeBranches title="Seguiram outro caminho" label="Parentes da 1ª geração que seguiram outro caminho">
+                  <TreeBranch>
+                    <span className="text-sm font-semibold text-ink-100">Caio Duarte</span>
+                    <span className="block text-xs text-ink-300">Engenharia · nível no ofício: 64</span>
+                  </TreeBranch>
+                  <TreeBranch>
+                    <span className="text-sm font-semibold text-ink-100">Lia Duarte</span>
+                    <span className="block text-xs text-ink-300">Negócios · nunca correu</span>
+                  </TreeBranch>
+                </TreeBranches>
+              </div>
+            </TreeGeneration>
+            <TreeGeneration marker="2ª" markerLabel="2ª geração" current>
+              <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+                <div>
+                  <div className="font-display text-xl font-bold uppercase leading-tight text-ink-100">Téo Duarte</div>
+                  <p className="text-sm text-ink-300">Nascimento em 2027 · 22 anos</p>
+                </div>
+                <TreeBranches title="Próxima geração" label="Próxima geração da família Duarte">
+                  <TreeBranch>
+                    <span className="text-sm font-semibold text-ink-100">Nina Duarte</span>
+                    <span className="block text-xs text-ink-300">3 anos · Criança</span>
+                  </TreeBranch>
+                </TreeBranches>
+              </div>
+            </TreeGeneration>
+          </GenerationTree>
+          <p className="text-xs text-ink-400">
+            O tronco (2 px, na cor de contorno, com 3:1 sobre as chapas) desce do marcador de uma geração até o da seguinte; os ramos (1 px, na mesma cor)
+            prendem filhos e parentes no desenho de "├─" e "└─". A geração atual tem o marcador vermelho e a palavra "Atual" embaixo. São listas aninhadas (`ol`
+            das gerações, `ul` dos ramos), sem nada clicável dentro; o conteúdo de cada geração é livre.
           </p>
         </Section>
 

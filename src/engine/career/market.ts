@@ -13,6 +13,7 @@ import { hashSeed } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { generateDriver, rankTeams } from '../world/generation';
 import { driverStandings, fullName, getPlayer, teamKey } from './selectors';
+import { familyContactsInterest } from '../dynasty/surname';
 
 const clamp = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, v));
 
@@ -53,7 +54,9 @@ export function reachableCategories(career: CareerState): CategoryDefinition[] {
  *   duas posições abaixo da meta vale 50%; cada posição soma ou tira 10%);
  * - 30% nível: nota geral comparada ao nível dos pilotos daquela equipe;
  * - 15% reputação e 10% juventude.
- * A equipe atual pondera também a confiança que tem no piloto.
+ * Somam-se a academia, a vitrine do polo e, da segunda geração em diante, os contatos da família
+ * (sobrenome e parentes nos boxes, Fase 6). A equipe atual pondera também a confiança que tem no
+ * piloto.
  */
 export function targetInterest(career: CareerState, category: CategoryDefinition, team: Team, rank: number, reputation = career.reputation): number {
   const player = getPlayer(career);
@@ -70,6 +73,9 @@ export function targetInterest(career: CareerState, category: CategoryDefinition
   if (career.academy && team.affiliation === career.academy.f1TeamId) value += MARKET.ACADEMY_BONUS;
   // Quem mora num polo de fora aparece para as equipes dos campeonatos dali.
   if (getHub(career.hub.id).foreign && CATEGORY_HUB[category.id] === career.hub.id) value += HUB_RULES.VISIBILITY_INTEREST;
+  // Fase 6: o sobrenome e os parentes nos boxes abrem portas (zero na primeira geração).
+  const contacts = familyContactsInterest(career);
+  if (contacts > 0) value += contacts;
   if (category.id === career.categoryId && team.id === player.teamId) value = 0.6 * value + 0.4 * career.relations.teamTrust;
   return clamp(value);
 }
@@ -96,6 +102,36 @@ export interface MarketResult {
   drivers: Driver[];
   /** Movimentações mais relevantes, para o noticiário. */
   news: string[];
+}
+
+/**
+ * Quem deixa a categoria na virada do ano (o passo 1 de `runAiMarket`), na ordem das notícias:
+ * os três melhores da IA no campeonato sobem de categoria, se terminaram até o 5º (exceto no Grand
+ * Prix Mundial); depois, quem passou da idade da categoria sai e, no Grand Prix Mundial, aposenta-se
+ * quem tem 38 anos ou mais, ou 34 e nível abaixo do grid. `position` só vem para quem sobe. `ai` são
+ * os pilotos da IA que entram no mercado; a classificação é a da temporada que termina.
+ */
+export function aiDepartures(career: CareerState, ai: readonly Driver[]): { driver: Driver; position: number | null }[] {
+  const category = getCategory(career.categoryId);
+  const standings = computeDriverStandings(career.rounds, career.drivers, career.adjustments);
+  const departures: { driver: Driver; position: number | null }[] = [];
+  const leaving = new Set<string>();
+  if (category.tier < 7) {
+    for (const s of standings.filter((x) => x.driverId !== career.playerDriverId).slice(0, 3)) {
+      const d = ai.find((x) => x.id === s.driverId);
+      if (d?.teamId && s.position <= 5) {
+        leaving.add(d.id);
+        departures.push({ driver: d, position: s.position });
+      }
+    }
+  }
+  for (const d of ai) {
+    if (leaving.has(d.id)) continue;
+    const tooOld =
+      category.tier < 7 ? d.age > category.field.maxAge + 1 : d.age >= 38 || (d.age >= 34 && overallRating(d.attributes) < category.field.driverLevel - 5);
+    if (tooOld) departures.push({ driver: d, position: null });
+  }
+  return departures;
 }
 
 /**
@@ -133,24 +169,11 @@ export function runAiMarket(
   const capacity = (teamId: string | null) => (teamId === reserved?.teamId ? 0 : teamId === player.teamId ? 1 : 2);
 
   // 1. Saídas.
-  const leaving = new Set<string>();
-  if (category.tier < 7) {
-    for (const s of standings.filter((x) => x.driverId !== career.playerDriverId).slice(0, 3)) {
-      const d = ai.find((x) => x.id === s.driverId);
-      if (d?.teamId && s.position <= 5) {
-        leaving.add(d.id);
-        news.push(`${fullName(d)} (${s.position}º) sobe de categoria.`);
-      }
-    }
-  }
-  for (const d of ai) {
-    if (leaving.has(d.id)) continue;
-    const tooOld =
-      category.tier < 7 ? d.age > category.field.maxAge + 1 : d.age >= 38 || (d.age >= 34 && overallRating(d.attributes) < category.field.driverLevel - 5);
-    if (tooOld) {
-      leaving.add(d.id);
-      if (d.role !== 'reserve' && d.teamId) news.push(category.tier < 7 ? `${fullName(d)} deixa a categoria.` : `${fullName(d)} anuncia a aposentadoria.`);
-    }
+  const departures = aiDepartures(career, ai);
+  const leaving = new Set(departures.map((x) => x.driver.id));
+  for (const { driver: d, position } of departures) {
+    if (position !== null) news.push(`${fullName(d)} (${position}º) sobe de categoria.`);
+    else if (d.role !== 'reserve' && d.teamId) news.push(category.tier < 7 ? `${fullName(d)} deixa a categoria.` : `${fullName(d)} anuncia a aposentadoria.`);
   }
   const staying = ai.filter((d) => !leaving.has(d.id));
 

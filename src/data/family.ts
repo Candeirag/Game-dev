@@ -11,6 +11,8 @@ import type { ChildTrait, SupportLevel } from '@/domain/schemas';
 export interface TraitDefinition {
   id: ChildTrait;
   name: string;
+  /** O traço como substantivo, para as frases sem gênero ("Perfil: sangue-frio e carisma"). */
+  quality: string;
   description: string;
   /** Multiplicador da evolução por temporada. */
   development: number;
@@ -29,6 +31,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'determined',
     name: 'Determinado',
+    quality: 'determinação',
     description: 'Treina mais que os outros e não desiste.',
     development: 1.15,
     talent: 0,
@@ -40,6 +43,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'gifted',
     name: 'Talentoso',
+    quality: 'talento natural',
     description: 'Nasceu com um teto mais alto.',
     development: 1,
     talent: 4,
@@ -51,6 +55,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'calm',
     name: 'Frio',
+    quality: 'sangue-frio',
     description: 'Erra pouco sob pressão; resultados regulares.',
     development: 1,
     talent: 0,
@@ -62,6 +67,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'aggressive',
     name: 'Agressivo',
+    quality: 'agressividade',
     description: 'Ataca sempre: alterna vitórias e acidentes.',
     development: 1.03,
     talent: 1,
@@ -73,6 +79,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'charismatic',
     name: 'Carismático',
+    quality: 'carisma',
     description: 'Atrai patrocinadores com facilidade.',
     development: 1,
     talent: 0,
@@ -84,6 +91,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'rebel',
     name: 'Rebelde',
+    quality: 'rebeldia',
     description: 'Bate de frente com a família e pode largar tudo.',
     development: 0.95,
     talent: 2,
@@ -95,6 +103,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'studious',
     name: 'Estudioso',
+    quality: 'método',
     description: 'Entende o carro e aprende com método.',
     development: 1.08,
     talent: 0,
@@ -106,6 +115,7 @@ export const TRAITS: readonly TraitDefinition[] = [
   {
     id: 'intuitive',
     name: 'Intuitivo',
+    quality: 'intuição',
     description: 'Sente a pista; brilha em condições difíceis.',
     development: 1,
     talent: 2,
@@ -130,12 +140,26 @@ export const FAMILY = {
   MARRIAGE_RELATIONSHIP: 65,
   /** Custo do casamento, em custos de vida anuais da categoria. */
   WEDDING_COST: 0.8,
-  /** Filhos: chance anual de o assunto surgir, idade-limite do casal e máximo de filhos. */
+  /**
+   * Filhos: chance anual de o assunto surgir, idade-limite do personagem e do parceiro, relação
+   * mínima do casal para o assunto surgir (no começo do ano e nos cartões de vida pessoal) e máximo
+   * de filhos. Os dois números do meio estavam soltos no evento de família; a Fase 6 (filhos que
+   * nascem por cartões de vida pessoal) os trouxe para cá, sem mudar os valores.
+   */
   CHILD_CHANCE: 0.4,
   CHILD_MAX_PARENT_AGE: 48,
+  PARTNER_MAX_CHILD_AGE: 45,
+  CHILD_RELATIONSHIP: 55,
   MAX_CHILDREN: 4,
   /** Abaixo disto, a relação entra em crise. */
   CRISIS_RELATIONSHIP: 35,
+  /**
+   * Um filho rebelde que corre por fora, com a relação abaixo de 25, larga as pistas no fechamento com
+   * 40% de chance. Estavam soltos no fechamento do ano da família; a Fase 6 mexeu nessa condição (quem
+   * a família mantém correndo fica) e os trouxe para cá, sem mudar os valores.
+   */
+  REBEL_QUIT_BOND: 25,
+  REBEL_QUIT_CHANCE: 0.4,
   /** Parte do patrimônio líquido que fica com o ex-cônjuge em um divórcio. */
   DIVORCE_SHARE: 0.3,
   /** Desgaste anual da relação por temporada de calendário longo (mais de 12 etapas) e por treino intenso. */
@@ -145,11 +169,16 @@ export const FAMILY = {
   HAPPY_MORALE: 0.3,
   CRISIS_MORALE: -0.6,
 
-  /** Herança de talento: pesos do jogador, do parceiro e do acaso, e desvio individual. */
-  TALENT_PARENT: 0.5,
+  /**
+   * Herança de talento: pesos do jogador, do parceiro e do acaso (média e desvio), e desvio individual.
+   * Fase 6: eram 0,5 / 0,2 / 0,3 com média 72. Quem cresce numa família de pilotos (kart desde os 8
+   * anos, boxes em casa) puxa mais do pai ou da mãe e menos da média: com o pai de teto 89, a média dos
+   * filhos sobe de 79,5 para 82. Sem isso, no simulador, a 2ª geração ia menos longe que a 1ª.
+   */
+  TALENT_PARENT: 0.55,
   TALENT_PARTNER: 0.2,
-  TALENT_CHANCE: 0.3,
-  TALENT_CHANCE_MEAN: 72,
+  TALENT_CHANCE: 0.25,
+  TALENT_CHANCE_MEAN: 78,
   TALENT_CHANCE_SD: 9,
   TALENT_NOISE_SD: 4,
 
@@ -196,7 +225,7 @@ export const FAMILY = {
   /** Idade mínima para assumir os negócios da família. */
   ADULT_AGE: 18,
   /** Parte da melhor reputação da família que o herdeiro carrega no sobrenome. */
-  NAME_PRESTIGE: 0.2,
+  NAME_PRESTIGE: 0.35,
 } as const;
 
 export const PARTNER_FIRST_NAMES = [

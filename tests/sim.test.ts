@@ -2,16 +2,51 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { CATEGORIES } from '@/data/categories';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CATEGORIES, getCategory } from '@/data/categories';
 import { SPONSOR_PROFILES, STORY_CHAINS } from '@/data/events';
 import { PLAYER_BACKGROUNDS, PLAYER_MAX_AGE, PLAYER_MIN_AGE } from '@/data/rules';
 import { ROOKIE_TEAM_IDS } from '@/data/teams';
 import { validateCareerIntegrity } from '@/persistence/integrity';
-import type { MomentRecord, PendingEvent } from '@/domain/schemas';
-import type { RaceMoment } from '@/engine';
-import { HELP, parseArgs, runCli } from '../sim/cli';
-import { playRound } from '../sim/policy';
+import { formatMoney } from '@/domain/money';
+import { type CareerState, CareerStateSchema, type MomentRecord, type PendingEvent, type Relative, type TeamStake } from '@/domain/schemas';
+import {
+  type HeirOutlook,
+  type RaceMoment,
+  canAcceptOffer,
+  childScoutReport,
+  getPlayer,
+  heirOutlook,
+  heirSeatOptions,
+  isFamilyTeamOffer,
+  resolveSuccession,
+} from '@/engine';
+import { HELP, MAX_DYNASTY_SEASONS, parseArgs, runCli } from '../sim/cli';
+import {
+  type AfterDrivingSample,
+  type DynastySample,
+  type DynastySeason,
+  type GenerationEnd,
+  type GenerationSample,
+  type HeirSample,
+  SIM_DYNASTY,
+  type SuccessionSample,
+  continueDynasty,
+  dynastyPolicy,
+  heirTakesOver,
+} from '../sim/dynasty';
+import {
+  BOT_HEIR_SCORE,
+  BOT_HEIR_SEAT_ORDER,
+  botChildProspect,
+  botChooseHeir,
+  botHeirScore,
+  botSuccession,
+  botWantsHandover,
+  pickBestOffer,
+  playRound,
+  resolvePending,
+} from '../sim/policy';
 import { formatReport } from '../sim/report';
 import {
   type CareerSample,
@@ -36,32 +71,55 @@ import {
   watchEvents,
 } from '../sim/run';
 
-const SMALL = { seeds: 4, seasons: 3, firstSeed: 11, talent: 0 };
+// Os testes rápidos medem só a 1ª geração; a dinastia (Fase 6) tem testes próprios, mais demorados.
+const SMALL = { seeds: 4, seasons: 3, firstSeed: 11, talent: 0, generations: 1 } as const;
 const small: SimResult = runSimulation(SMALL);
 /** Carreira montada à mão sem nenhum texto repetido. */
 const NO_REPEATS: TextRepeatSample = { story: 0, all: 0, repeated: [] };
 const total = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
 
 describe('argumentos da linha de comando', () => {
-  it('sem argumentos, vale o padrão: 50 carreiras de 15 temporadas', () => {
-    expect(parseArgs([])).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', json: false, out: null, help: false });
-    expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style' });
+  it('sem argumentos, vale o padrão: 50 carreiras de 15 temporadas, com a dinastia até a 2ª geração', () => {
+    expect(parseArgs([])).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2, json: false, out: null, help: false });
+    expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2 });
   });
 
   it('lê cada opção, com espaço ou com sinal de igual', () => {
     expect(
-      parseArgs(['--seeds', '8', '--seasons', '20', '--first-seed', '100', '--talent', '4', '--moments', 'bold', '--json', '--out', 'relatorio.txt']),
+      parseArgs([
+        '--seeds',
+        '8',
+        '--seasons',
+        '20',
+        '--first-seed',
+        '100',
+        '--talent',
+        '4',
+        '--moments',
+        'bold',
+        '--generations',
+        '1',
+        '--json',
+        '--out',
+        'relatorio.txt',
+      ]),
     ).toEqual({
       seeds: 8,
       seasons: 20,
       firstSeed: 100,
       talent: 4,
       moments: 'bold',
+      generations: 1,
       json: true,
       out: 'relatorio.txt',
       help: false,
     });
-    expect(parseArgs(['--seeds=3', '--seasons=2', '--moments=safe'])).toMatchObject({ seeds: 3, seasons: 2, moments: 'safe' });
+    expect(parseArgs(['--seeds=3', '--seasons=2', '--moments=safe', '--generations=2'])).toMatchObject({
+      seeds: 3,
+      seasons: 2,
+      moments: 'safe',
+      generations: 2,
+    });
     expect(parseArgs(['--help']).help).toBe(true);
   });
 
@@ -74,7 +132,18 @@ describe('argumentos da linha de comando', () => {
     expect(() => parseArgs(['--talent', '99'])).toThrow(/de 0 a 12/);
     expect(() => parseArgs(['--moments', 'ousado'])).toThrow(/--moments precisa ser style, safe ou bold \(veio "ousado"\)/);
     expect(() => parseArgs(['--moments'])).toThrow(/Falta o valor de --moments/);
+    expect(() => parseArgs(['--generations', '3'])).toThrow(/--generations precisa ser 1 ou 2 \(veio "3"\)/);
+    expect(() => parseArgs(['--generations', 'duas'])).toThrow(/--generations precisa ser 1 ou 2/);
+    expect(() => parseArgs(['--generations'])).toThrow(/Falta o valor de --generations/);
     expect(() => parseArgs(['--first-seed', '4294967295', '--seeds', '2'])).toThrow(/32 bits/);
+    // Com duas gerações (o padrão), a 1ª para aos 36: quem estreia aos 17 chega lá na 20ª temporada.
+    expect(MAX_DYNASTY_SEASONS).toBe(20);
+    expect(() => parseArgs(['--seasons', '21'])).toThrow(/Com duas gerações, --seasons vai até 20/);
+    expect(() => parseArgs(['--generations', '2', '--seasons', '21'])).toThrow(/use --generations 1/);
+    expect(parseArgs(['--seasons', '20']).seasons).toBe(20);
+    // Com uma geração, a amostra pode ser longa, em qualquer ordem das opções.
+    expect(parseArgs(['--seasons', '80', '--generations', '1'])).toMatchObject({ seasons: 80, generations: 1 });
+    expect(parseArgs(['--generations', '1', '--seasons', '21'])).toMatchObject({ seasons: 21, generations: 1 });
   });
 
   it('não adivinha valores estranhos: número só com algarismos, valor vazio e opção no lugar do valor são recusados', () => {
@@ -993,6 +1062,9 @@ describe('relatório', () => {
     expect(report).toContain('Campeonato Regional de Kart');
     expect(report).toContain('Chegaram ao Grand Prix Mundial: 0 de 4 carreiras (0%).');
     expect(report).not.toMatch(/NaN|undefined|Infinity/);
+    // Com uma geração, nada da dinastia: nem a seção 11, nem a linha do cabeçalho.
+    expect(report).not.toContain('11. DINASTIA');
+    expect(report).not.toContain('Dinastia:');
   });
 
   it('é idêntico em duas execuções com os mesmos argumentos (sem data nem duração)', () => {
@@ -1010,6 +1082,7 @@ describe('linha de comando', () => {
 
   it('--help mostra a ajuda e não simula nada', () => {
     expect(run(['--help'])).toEqual({ code: 0, out: HELP, err: '' });
+    expect(HELP).toContain('--generations N');
   });
 
   it('uma falha do motor sai com código 1 e a mensagem com a semente, sem relatório', () => {
@@ -1030,7 +1103,7 @@ describe('linha de comando', () => {
   });
 
   it('o relatório vai para a saída padrão; o progresso e o tempo, para a saída de erro', () => {
-    const result = run(['--seeds', '4', '--seasons', '3', '--first-seed', '11']);
+    const result = run(['--seeds', '4', '--seasons', '3', '--first-seed', '11', '--generations', '1']);
     expect(result.code).toBe(0);
     expect(result.out).toBe(formatReport(small.summary));
     expect(result.err).toMatch(/4\/4 carreiras/);
@@ -1040,14 +1113,16 @@ describe('linha de comando', () => {
   });
 
   it('--moments troca a política de lances do robô e aparece na linha da política; o padrão não muda de texto', () => {
-    const bold = run(['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--moments', 'bold']);
+    // Só a 1ª geração: o que se confere aqui é a política de lances.
+    const quick = ['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--generations', '1'];
+    const bold = run([...quick, '--moments', 'bold']);
     expect(bold.code).toBe(0);
     expect(bold.out).toContain('melhor proposta aceitável) · talento 0 · lances: sempre a opção mais arriscada\n');
     expect(bold.out).toContain('Nesta execução o robô responde a todos, sempre com a opção mais arriscada');
-    const safe = run(['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--moments=safe']);
+    const safe = run([...quick, '--moments=safe']);
     expect(safe.out).toContain('· talento 0 · lances: sempre a opção mais segura\n');
-    const standard = run(['--seeds', '1', '--seasons', '1', '--first-seed', '11']);
-    expect(run(['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--moments', 'style']).out).toBe(standard.out);
+    const standard = run(quick);
+    expect(run([...quick, '--moments', 'style']).out).toBe(standard.out);
     expect(standard.out).toContain('melhor proposta aceitável) · talento 0\n');
     expect(standard.out).toContain('O robô não responde a nenhum: quem escolhe a opção é o estilo do piloto');
     expect(new Set([standard.out, bold.out, safe.out]).size).toBe(3);
@@ -1070,13 +1145,636 @@ describe('linha de comando', () => {
 
   it('--json escreve os dados completos e --out grava a saída num arquivo', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'sim-')), 'dados.json');
-    const result = run(['--seeds', '2', '--seasons', '2', '--json', '--out', file]);
+    const result = run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
     const data = JSON.parse(result.out) as SimResult;
     expect(data.samples).toHaveLength(2);
-    expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style' });
+    expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style', generations: 1 });
+    // Com uma geração, nem as carreiras nem o resumo trazem a dinastia.
+    expect(data.summary.dynasty).toBeNull();
+    expect(data.samples.every((sample) => sample.dynasty === undefined)).toBe(true);
     // Os dados completos trazem os lances de cada corrida, com a chance mostrada.
     expect(data.samples[0]?.seasons[0]?.races[0]?.moments[0]).toMatchObject({ kind: 'start', chance: expect.any(Number) });
     expect(readFileSync(file, 'utf8')).toBe(result.out);
     expect(result.err).toContain(`gravado em ${file}`);
+  });
+});
+
+describe('dinastia nos agregados (Fase 6)', () => {
+  const run = (age: number, tier: number, extra: Partial<DynastySeason> = {}): DynastySeason => ({
+    age,
+    tier,
+    position: 10,
+    wins: 0,
+    title: false,
+    familyTeam: false,
+    ...extra,
+  });
+  const generation = (startAge: number, seasons: DynastySeason[], end: GenerationEnd = 'retired'): GenerationSample => ({
+    startAge,
+    startTier: seasons[0]?.tier ?? 1,
+    seasons,
+    end,
+  });
+  const heir = (extra: Partial<HeirSample> = {}): HeirSample => ({
+    kind: 'child',
+    age: 16,
+    tier: 2,
+    ownSeasons: 2,
+    revealed: 2,
+    hidden: 1,
+    kartTest: 'promising',
+    score: 30,
+    seat: 'current',
+    seats: ['current'],
+    ...extra,
+  });
+  const succession = (extra: Partial<SuccessionSample> = {}): SuccessionSample => ({
+    cause: 'handover',
+    formerAge: 44,
+    estate: 1_000_000,
+    tax: 100_000,
+    siblingsShare: 270_000,
+    inherited: 630_000,
+    children: 3,
+    racingChildren: 2,
+    kartTests: 2,
+    childTraitsRevealed: 4,
+    childTraits: 9,
+    heir: heir(),
+    relatives: { engineer: 1, business: 0, sportingDirector: 1 },
+    ...extra,
+  });
+  const offTrack = (extra: Partial<AfterDrivingSample> = {}): AfterDrivingSample => ({
+    transition: 'commentator',
+    transitionSeasons: 1,
+    owner: 4,
+    principal: 0,
+    none: 1,
+    ...extra,
+  });
+  const career = (seed: number, dynasty: DynastySample): CareerSample => ({
+    seed,
+    profile: { background: 'natural', age: dynasty.gen1.startAge, teamId: 'horizonte' },
+    birth: { score: 50, region: 'capital', traitBalance: 1 },
+    seasons: [],
+    ended: 'completed',
+    texts: NO_REPEATS,
+    dynasty,
+  });
+  // A: a 2ª geração vai mais longe, até o topo, com dois títulos (um pela equipe da família), largando numa equipe da frente.
+  const a = career(1, {
+    gen1: generation(16, [run(16, 1, { position: 1, title: true, wins: 5 }), run(17, 2), run(18, 4, { wins: 1 })]),
+    gen2: generation(16, [run(16, 2), run(17, 4), run(18, 7, { title: true, wins: 6, familyTeam: true }), run(19, 7, { title: true, wins: 4 })]),
+    succession: succession({ heir: heir({ seat: 'top', seats: ['current', 'top'] }) }),
+    afterDriving: offTrack(),
+  });
+  // B: morre aos 61, sem filhos; o parente jovem herda e para no mesmo degrau.
+  const b = career(2, {
+    gen1: generation(15, [run(15, 1), run(16, 3, { wins: 2 }), run(17, 3)]),
+    gen2: generation(15, [run(15, 1), run(16, 3)], 'limit'),
+    succession: succession({
+      cause: 'death',
+      formerAge: 61,
+      estate: 200_000,
+      tax: 0,
+      siblingsShare: 0,
+      inherited: 200_000,
+      children: 0,
+      racingChildren: 0,
+      kartTests: 0,
+      childTraitsRevealed: 0,
+      childTraits: 0,
+      heir: heir({ kind: 'relative', age: 15, tier: 1, ownSeasons: 0, revealed: 0, hidden: 3, kartTest: null }),
+      relatives: { engineer: 0, business: 0, sportingDirector: 0 },
+    }),
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20 }),
+  });
+  // C: não chega à 2ª geração (a amostra acabou antes).
+  const c = career(3, {
+    gen1: generation(14, [run(14, 1)], 'accident'),
+    gen2: null,
+    succession: null,
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 }),
+  });
+  // D: a 2ª geração, pela equipe da família, vai menos longe e morre num acidente.
+  const d = career(4, {
+    gen1: generation(16, [run(16, 1), run(17, 5)]),
+    gen2: generation(17, [run(17, 2)], 'accident'),
+    succession: succession({
+      estate: 500_000,
+      tax: 50_000,
+      siblingsShare: 90_000,
+      inherited: 360_000,
+      heir: heir({ seat: 'family', seats: ['current', 'family'] }),
+      relatives: { engineer: 1, business: 0, sportingDirector: 1 },
+    }),
+    afterDriving: offTrack(),
+  });
+  const summary = summarize([a, b, c, d], { seeds: 4, seasons: 3, firstSeed: 1, talent: 0, generations: 2 });
+  const dynasty = summary.dynasty;
+
+  it('cada geração: degrau mais alto, monopostos, topo, títulos, vitórias, estreia e temporadas com título', () => {
+    expect(dynasty).not.toBeNull();
+    expect(dynasty?.gen1).toMatchObject({
+      careers: 4,
+      seasonsPerCareer: 9 / 4,
+      averageStartAge: 61 / 4,
+      averageStartTier: 1,
+      averageHighestTier: 13 / 4,
+      highestTier: [1, 0, 1, 1, 1, 0, 0],
+      formulaShare: 0.5,
+      topShare: 0,
+      titlesPerCareer: 0.25,
+      winsPerCareer: 2,
+      maxTitles: 1,
+      titleSeasonShare: 1 / 9,
+    });
+    // A 2ª geração só conta as carreiras que chegaram a ela; o degrau da estreia entra no "mais alto".
+    expect(dynasty?.gen2).toMatchObject({
+      careers: 3,
+      seasonsPerCareer: 7 / 3,
+      averageStartAge: 16,
+      averageStartTier: 5 / 3,
+      averageHighestTier: 4,
+      highestTier: [0, 1, 1, 0, 0, 0, 1],
+      titlesPerCareer: 2 / 3,
+      winsPerCareer: 10 / 3,
+      maxTitles: 2,
+      titleSeasonShare: 2 / 7,
+    });
+    expect(dynasty?.gen2.formulaShare).toBeCloseTo(1 / 3);
+    expect(dynasty?.gen2.topShare).toBeCloseTo(1 / 3);
+  });
+
+  it('a 2ª geração separada por quem herdou: um filho que já corria ou o parente jovem', () => {
+    expect(dynasty?.gen2ByHeir.child).toMatchObject({
+      careers: 2,
+      seasonsPerCareer: 2.5,
+      averageStartAge: 16.5,
+      averageStartTier: 2,
+      averageHighestTier: 4.5,
+      highestTier: [0, 1, 0, 0, 0, 0, 1],
+      formulaShare: 0.5,
+      topShare: 0.5,
+      titlesPerCareer: 1,
+      winsPerCareer: 5,
+      maxTitles: 2,
+      titleSeasonShare: 2 / 5,
+    });
+    expect(dynasty?.gen2ByHeir.relative).toMatchObject({
+      careers: 1,
+      seasonsPerCareer: 2,
+      averageHighestTier: 3,
+      highestTier: [0, 0, 1, 0, 0, 0, 0],
+      titlesPerCareer: 0,
+    });
+  });
+
+  it('comparação pela semente, herdeiros, causas e herança', () => {
+    expect(dynasty).toMatchObject({
+      careers: 4,
+      reached: 3,
+      childHeir: 2,
+      relativeHeir: 1,
+      relativeOverRacingChild: 0,
+      causes: { handover: 2, death: 1, accident: 0 },
+      // A: mais longe em tudo; B (parente): mesmo degrau, sem título, menos vitórias; D: menos longe, o resto empata.
+      paired: {
+        tier: { more: 1, same: 1, less: 1 },
+        titles: { more: 1, same: 2, less: 0 },
+        wins: { more: 1, same: 1, less: 1 },
+        topSeasons: { more: 1, same: 2, less: 0 },
+      },
+      // Só A e D (um filho herdou).
+      pairedChild: {
+        tier: { more: 1, same: 0, less: 1 },
+        titles: { more: 1, same: 1, less: 0 },
+        wins: { more: 1, same: 1, less: 0 },
+        topSeasons: { more: 1, same: 1, less: 0 },
+      },
+      // Medianas por quem herdou: duas sucessões de filho (A e D, fica a menor) e uma de parente (B).
+      inheritance: {
+        child: { successions: 2, estate: 500_000, tax: 50_000, siblingsShare: 90_000, inherited: 360_000 },
+        relative: { successions: 1, estate: 200_000, tax: 0, siblingsShare: 0, inherited: 200_000 },
+      },
+      seats: { current: 1, top: 1, family: 1, relativeCurrent: 1, topAvailable: 1, familyAvailable: 1 },
+      // O herdeiro na escolha: só os filhos (A e D).
+      heir: { heirs: 2, age: 16, tier: 2, ownSeasons: 2, revealed: 2, hidden: 1, kartTested: 2 },
+      family: { childrenPerFamily: 2, childless: 1, children: 6, kartTests: 4, traitsRevealed: 8, traits: 18 },
+      relatives: { engineer: 2, business: 0, sportingDirector: 2 },
+      transition: { commentator: 2, ambassador: 0, mentor: 0, none: 2 },
+      afterDriving: { transition: 0.5, owner: 2, principal: 0.5, none: 5.5 },
+      familyTeam: { seasons: 1, careers: 1 },
+    });
+    expect(dynasty?.averageFormerAge).toBeCloseTo(149 / 3);
+  });
+
+  it('conta o parente jovem que herdou com um filho piloto na família (a política do robô não deixa)', () => {
+    const passedOver = career(5, {
+      ...(b.dynasty as DynastySample),
+      succession: succession({ heir: heir({ kind: 'relative', age: 15, tier: 1, ownSeasons: 0, revealed: 0, hidden: 3, kartTest: null }), racingChildren: 1 }),
+    });
+    const stats = summarize([a, passedOver], { seeds: 2, seasons: 3, firstSeed: 1, talent: 0, generations: 2 }).dynasty;
+    expect(stats?.relativeOverRacingChild).toBe(1);
+    expect(formatReport(summarize([a, passedOver], { seeds: 2, seasons: 3, firstSeed: 1, talent: 0, generations: 2 }))).toContain(
+      'sem filho piloto, o parente jovem em 1 (com um filho piloto preterido: 1).',
+    );
+  });
+
+  it('a seção 11 mostra esses números', () => {
+    const text = formatReport(summary);
+    const section = text.split('11. DINASTIA')[1] ?? '';
+    expect(text).toContain('Dinastia: depois das 3 temporadas, cada carreira segue até a 2ª geração (seção 11)');
+    expect(section).toContain(
+      'Chegaram à 2ª geração: 3 de 4 carreiras. Herdeiro piloto: um filho ou uma filha que já corria em 2; sem filho piloto, o parente jovem em 1.',
+    );
+    expect(section).toContain('em vida, 2 · por morte, 1 · por acidente, 0 (aos 49,7 anos, em média).');
+    expect(section).toMatch(/1ª geração +4 +2,3 +15,3 +1,0 +3,25 +50% +0% +0,25 +2,0 +1 +11%/);
+    expect(section).toMatch(/2ª geração +3 +2,3 +16,0 +1,7 +4,00 +33% +33% +0,67 +3,3 +2 +29%/);
+    expect(section).toMatch(/2ª: filho herdeiro +2 +2,5 +16,5 +2,0 +4,50 +50% +50% +1,00 +5,0 +2 +40%/);
+    expect(section).toMatch(/2ª: parente jovem +1 +2,0 +15,0 +1,0 +3,00 +0% +0% +0,00 +0,0 +0 +0%/);
+    expect(section).toContain('Degrau mais alto, 2ª geração: 1º 0 · 2º 1 · 3º 1 · 4º 0 · 5º 0 · 6º 0 · 7º 1.');
+    // A comparação pela semente: todas as carreiras com as duas gerações e, nas três últimas colunas, só as de filho herdeiro.
+    expect(section).toMatch(/Pela semente \(2ª contra a 1ª\) +Mais +Igual +Menos +Filho herdeiro: mais +Igual +Menos/);
+    expect(section).toMatch(/Degrau mais alto +1 +1 +1 +1 +0 +1\n/);
+    expect(section).toMatch(/Títulos +1 +2 +0 +1 +1 +0\n/);
+    expect(section).toMatch(/Vitórias +1 +1 +1 +1 +1 +0\n/);
+    expect(section).toMatch(/Temporadas no topo +1 +2 +0 +1 +1 +0\n/);
+    expect(section).toContain('Não ganha tudo: a 2ª geração foi campeã em 29% das temporadas; o máximo numa carreira foi 2 títulos.');
+    expect(section).toContain(
+      `Herança (medianas), filho herdeiro (2 sucessões): patrimônio deixado ${formatMoney(500_000, 'BRL', { compact: true })} · imposto ${formatMoney(50_000, 'BRL', { compact: true })} · parte dos irmãos ${formatMoney(90_000, 'BRL', { compact: true })} · com o herdeiro ${formatMoney(360_000, 'BRL', { compact: true })}.`,
+    );
+    expect(section).toContain('Herança (medianas), parente jovem (1 sucessão): patrimônio deixado');
+    expect(section).toContain('(os filhos não recebem parte quando o parente herda)');
+    expect(section).toContain(
+      'Vaga do herdeiro: a equipe em que já corria em 0 · uma equipe do kart regional (o parente jovem, que não corria) em 1 · uma equipe da frente, paga pela família, em 1 · a equipe da família em 1.',
+    );
+    expect(section).toContain('A da frente estava ao alcance em 1 sucessão; a da família, em 1.');
+    expect(section).toContain(
+      'Filho herdeiro na escolha (médias): 16,0 anos, degrau 2,0, 2,0 temporadas de carreira própria; 2,0 traços de nascença revelados e 1,0 ocultos. Fez o teste no kart: 2 de 2.',
+    );
+    expect(section).toContain('Engenharia: 2 · Negócios: 0 · Direção esportiva: 2.');
+    expect(section).toContain('Comentários na TV: 2 · Imagem de uma marca: 0 · Mentoria: 0 · sem ano de transição: 2.');
+    expect(section).toContain('Equipe da família: a 2ª geração correu por ela em 1 temporada, em 1 de 3 carreiras.');
+    // O parágrafo final descreve a política do robô de agora: espera o filho mais promissor e escolhe pela avaliação.
+    const prose = section.replace(/\s+/g, ' ');
+    expect(prose).toContain(
+      `chega aos ${SIM_DYNASTY.HEIR_RACING_AGE} anos, mas espera enquanto um filho mais novo, que já corre ou quer correr, parecer mais promissor`,
+    );
+    expect(prose).toContain(`Aos ${SIM_DYNASTY.HANDOVER_AGE} anos, a espera acaba: passa o comando ao filho piloto ou, sem filho piloto, ao parente jovem.`);
+    expect(prose).toContain('sobretudo pela avaliação dos treinadores e pelo teste no kart');
+    expect(section).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  it('o resumo vazio não tem número quebrado', () => {
+    const empty = summarize([], { ...SMALL, generations: 2 });
+    expect(empty.dynasty).toMatchObject({
+      careers: 0,
+      reached: 0,
+      averageFormerAge: 0,
+      gen1: { careers: 0, averageHighestTier: 0, formulaShare: 0, topShare: 0, titlesPerCareer: 0, maxTitles: 0, titleSeasonShare: 0 },
+      gen2: { careers: 0, highestTier: [0, 0, 0, 0, 0, 0, 0] },
+      paired: { tier: { more: 0, same: 0, less: 0 }, wins: { more: 0, same: 0, less: 0 } },
+      pairedChild: { titles: { more: 0, same: 0, less: 0 } },
+      inheritance: {
+        child: { successions: 0, estate: 0, tax: 0, siblingsShare: 0, inherited: 0 },
+        relative: { successions: 0, estate: 0, tax: 0, siblingsShare: 0, inherited: 0 },
+      },
+      heir: { heirs: 0, age: 0, kartTested: 0 },
+      family: { childrenPerFamily: 0, children: 0 },
+    });
+    const section = formatReport(empty).split('11. DINASTIA')[1] ?? '';
+    expect(section).toContain('Chegaram à 2ª geração: 0 de 0 carreiras.');
+    expect(section).toContain('por acidente, 0.');
+    expect(section).toMatch(/2ª geração +0 +- +- +- +- +- +- +0,00 +0,0 +0 +0%/);
+    expect(section).toMatch(/2ª: filho herdeiro +0 +- +- +- +- +- +- +0,00 +0,0 +0 +0%/);
+    expect(section).toContain('Herança (medianas), filho herdeiro: nenhuma sucessão.');
+    expect(section).toContain('Herança (medianas), parente jovem: nenhuma sucessão.');
+    expect(section).toContain('Fez o teste no kart: 0 de 0.');
+    expect(section).not.toMatch(/NaN|undefined|Infinity/);
+    // Sem dinastia pedida, o resumo não traz nada dela.
+    expect(summarize([], SMALL).dynasty).toBeNull();
+  });
+});
+
+describe('o robô na sucessão (Fase 6)', () => {
+  const outlook = (extra: Partial<HeirOutlook> = {}): HeirOutlook => ({
+    heirId: 'h',
+    age: 16,
+    revealed: [],
+    hidden: 3,
+    kartTest: null,
+    scout: null,
+    categoryId: null,
+    tier: null,
+    teamName: null,
+    ...extra,
+  });
+
+  it('pontua o que se vê: degrau, teste no kart, avaliação, talentos menos defeitos e idade', () => {
+    expect(botHeirScore(outlook())).toBe(0);
+    expect(botHeirScore(outlook({ categoryId: 'kart-national', tier: 2 }))).toBe(2 * BOT_HEIR_SCORE.TIER);
+    expect(botHeirScore(outlook({ kartTest: { depth: 'full', gap: 0.1, verdict: 'outstanding' } }))).toBe(BOT_HEIR_SCORE.KART_TEST.outstanding);
+    expect(botHeirScore(outlook({ kartTest: { depth: 'quick', gap: 1.2, verdict: 'limited' } }))).toBeLessThan(0);
+    expect(botHeirScore(outlook({ scout: 'veryPromising' }))).toBe(BOT_HEIR_SCORE.SCOUT.veryPromising);
+    const traits = outlook({
+      revealed: [
+        { id: 'rainMaster', kind: 'talent' },
+        { id: 'bornStarter', kind: 'talent' },
+        { id: 'fragile', kind: 'defect' },
+      ],
+    });
+    expect(botHeirScore(traits)).toBe(BOT_HEIR_SCORE.TRAIT);
+    // Até YOUTH_AGE a idade não pesa; depois, cada ano tira um pouco.
+    expect(botHeirScore(outlook({ age: BOT_HEIR_SCORE.YOUTH_AGE }))).toBe(0);
+    expect(botHeirScore(outlook({ age: BOT_HEIR_SCORE.YOUTH_AGE + 7 }))).toBe(-7 * BOT_HEIR_SCORE.AGE);
+  });
+
+  it('espera passar o comando enquanto um irmão mais novo, que quer correr, parece mais promissor que os filhos prontos', async () => {
+    const { newCareer, playSeason } = await import('./helpers');
+    const { retireFromDriving, startChildCareer } = await import('@/engine');
+    const closed = resolvePending(playSeason(newCareer(9)));
+    const exec = retireFromDriving({ ...closed, finance: { ...closed.finance, cash: 5_000_000 } });
+    const kid = (id: string, patch: Partial<CareerState['family']['children'][number]>) => ({
+      id,
+      firstName: id,
+      lastName: 'Teste',
+      nationality: 'BR',
+      age: 10,
+      traits: ['calm' as const],
+      talent: 75,
+      interest: 80,
+      bond: 70,
+      stage: 'child' as const,
+      kartFunding: 'none' as const,
+      kartYears: 0,
+      support: 'none' as const,
+      driver: null,
+      racing: null,
+      birthTraits: [],
+      kartTest: null,
+      ...patch,
+    });
+    // O mais velho (teto 76, "Sem destaque") corre e tem 18 anos; o mais novo (teto 92, "Fora de série") faz kart.
+    let c: CareerState = {
+      ...exec,
+      family: {
+        ...exec.family,
+        children: [kid('velho', { age: 18, talent: 76, kartYears: 4 }), kid('novo', { age: 11, talent: 92, kartYears: 2, stage: 'karting' })],
+      },
+    };
+    c = startChildCareer(c, 'velho', 'full');
+    const [velho, novo] = c.family.children;
+    expect(childScoutReport(velho!)).toBe('average');
+    expect(childScoutReport(novo!)).toBe('outstanding');
+    expect(botChildProspect(novo!)).toBeGreaterThan(botChildProspect(velho!));
+    const policy = { handoverHeirAge: 18, handoverAge: 60 };
+    // Pelo primeiro filho pronto, passa já; pelo que se vê, espera o mais novo.
+    expect(botWantsHandover(c, policy)).toBe(true);
+    expect(botWantsHandover(c, { ...policy, heirChoice: 'outlook' })).toBe(false);
+    // Se o mais novo não quer correr, não há o que esperar.
+    const unwilling: CareerState = { ...c, family: { ...c.family, children: c.family.children.map((k) => (k.id === 'novo' ? { ...k, interest: 10 } : k)) } };
+    expect(botWantsHandover(unwilling, { ...policy, heirChoice: 'outlook' })).toBe(true);
+    // A idade-limite do pai encerra a espera.
+    const old: CareerState = { ...c, drivers: c.drivers.map((d) => (d.isPlayer ? { ...d, age: 60 } : d)) };
+    expect(botWantsHandover(old, { ...policy, heirChoice: 'outlook' })).toBe(true);
+  });
+});
+
+describe('dinastia em carreiras de verdade (Fase 6)', () => {
+  // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra).
+  const SEEDS = [7, 16] as const;
+  const OPTIONS = { seasons: 15, talent: 0, generations: 2 } as const;
+  const steps: { seed: number; season: number; generation: number; problems: string[]; valid: boolean }[] = [];
+  const opened: CareerState[] = [];
+  let samples: CareerSample[] = [];
+
+  beforeAll(() => {
+    samples = SEEDS.map((seed) =>
+      simulateCareer(seed, OPTIONS, (career) => {
+        steps.push({
+          seed,
+          season: career.season,
+          generation: career.dynasty.generation,
+          problems: validateCareerIntegrity(career),
+          valid: CareerStateSchema.safeParse(career).success,
+        });
+        if (career.succession) opened.push(career);
+      }),
+    );
+  }, 120_000);
+
+  it('as duas gerações vão até o fim, com a carreira íntegra e no formato do save em cada passo', () => {
+    for (const [i, sample] of samples.entries()) {
+      const seed = SEEDS[i];
+      const dynasty = sample.dynasty;
+      expect(dynasty, `semente ${seed}`).toBeDefined();
+      if (!dynasty) continue;
+      // A 1ª geração começa pelas temporadas da amostra e corre até pendurar o capacete.
+      expect(dynasty.gen1.seasons.slice(0, 15)).toEqual(
+        sample.seasons.map((s) => ({ age: s.age, tier: s.tier, position: s.position, wins: s.wins, title: s.title, familyTeam: false })),
+      );
+      expect(dynasty.gen1.end).toBe('retired');
+      expect(dynasty.gen1.seasons.at(-1)?.age).toBe(SIM_DYNASTY.RETIRE_AGE);
+      expect(dynasty.afterDriving.transition, `semente ${seed}`).not.toBeNull();
+      // A 2ª geração começa na sucessão e vai até os 36 anos ou o limite de temporadas (ou até um
+      // acidente fatal ou a morte, que também encerram a amostra).
+      const end = dynasty.gen2?.end;
+      expect(end, `semente ${seed}`).toMatch(/^(retired|limit|accident|death)$/);
+      const gen2 = dynasty.gen2?.seasons ?? [];
+      expect(gen2.length).toBeGreaterThan(0);
+      expect(gen2.length).toBeLessThanOrEqual(SIM_DYNASTY.GEN2_MAX_SEASONS);
+      if (end === 'retired' || end === 'limit')
+        expect(gen2.length === SIM_DYNASTY.GEN2_MAX_SEASONS || (gen2.at(-1)?.age ?? 0) >= SIM_DYNASTY.RETIRE_AGE).toBe(true);
+      expect(gen2.map((s) => s.age)).toEqual(gen2.map((_, n) => (dynasty.gen2?.startAge ?? 0) + n));
+      // Cada passo: integridade e formato do save; a 1ª e a 2ª geração passam por ele.
+      const mine = steps.filter((step) => step.seed === seed);
+      expect(mine.filter((step) => step.problems.length > 0 || !step.valid)).toEqual([]);
+      expect(new Set(mine.map((step) => step.generation))).toEqual(new Set([1, 2]));
+      expect(mine.map((step) => step.season)).toEqual([...mine.map((step) => step.season)].sort((x, y) => x - y));
+    }
+  });
+
+  it('a sucessão guarda o que a família tinha e o que o herdeiro recebeu', () => {
+    for (const sample of samples) {
+      const s = sample.dynasty?.succession;
+      expect(s, `semente ${sample.seed}`).toBeTruthy();
+      if (!s) continue;
+      expect(Math.abs(s.estate - s.tax - s.siblingsShare - s.inherited)).toBeLessThanOrEqual(1);
+      expect(s.heir.seats).toContain('current');
+      expect(s.heir.seats).toContain(s.heir.seat);
+      // A vaga é a primeira da ordem do robô entre as que estavam ao alcance.
+      expect(s.heir.seat).toBe(BOT_HEIR_SEAT_ORDER.find((seat) => s.heir.seats.includes(seat)));
+      expect(s.kartTests).toBeLessThanOrEqual(s.children);
+      expect(s.racingChildren).toBeLessThanOrEqual(s.children);
+      expect(s.childTraitsRevealed).toBeLessThanOrEqual(s.childTraits);
+      // O parente jovem só herda sem filho piloto na família.
+      if (s.heir.kind === 'relative') expect(s.racingChildren, `semente ${sample.seed}`).toBe(0);
+      else expect(s.racingChildren).toBeGreaterThan(0);
+      // Quando um filho herda, os outros viram parentes com caminho próprio.
+      const relatives = s.relatives.engineer + s.relatives.business + s.relatives.sportingDirector;
+      expect(relatives).toBe(s.heir.kind === 'child' ? s.children - 1 : 0);
+      if (s.cause === 'handover') expect(s.formerAge).toBeGreaterThanOrEqual(SIM_DYNASTY.RETIRE_AGE);
+      expect(s.formerAge).toBeLessThanOrEqual(SIM_DYNASTY.HANDOVER_AGE);
+    }
+  });
+
+  it('o robô escolhe o herdeiro de maior pontuação e a vaga pela ordem da política; sem a opção nova, vale a escolha de sempre', () => {
+    const state = opened[0];
+    expect(state?.succession).toBeTruthy();
+    if (!state?.succession) return;
+    const drivers = state.succession.heirs.filter((h) => h.canDrive);
+    // Com filho piloto, a escolha fica entre os filhos (o parente jovem só herda sem nenhum).
+    const racingChildren = drivers.filter((h) => h.kind === 'child');
+    expect(racingChildren.length).toBeGreaterThan(0);
+    const choice = botChooseHeir(state);
+    const chosen = racingChildren.find((h) => h.id === choice?.heirId);
+    expect(chosen).toBeDefined();
+    if (!choice || !chosen) return;
+    const score = botHeirScore(heirOutlook(state, chosen));
+    for (const heir of racingChildren) expect(botHeirScore(heirOutlook(state, heir))).toBeLessThanOrEqual(score);
+    const available = heirSeatOptions(state, chosen.id).filter((o) => o.available);
+    expect(choice.seat).toBe(BOT_HEIR_SEAT_ORDER.find((seat) => available.some((o) => o.id === seat)));
+    expect(botSuccession(state, { heirChoice: 'outlook' })).toEqual(resolveSuccession(state, choice.heirId, 'driver', choice.seat));
+    // A escolha de sempre (testes e receitas dos saves de exemplo): o primeiro filho que corre, na equipe em que já corria.
+    const first = state.succession.heirs.find((h) => h.kind === 'child' && h.canDrive) ?? drivers[0];
+    if (first) expect(botSuccession(state)).toEqual(resolveSuccession(state, first.id, 'driver'));
+    // Toda avaliação que os treinadores podem dar tem pontuação no robô.
+    const child = state.family.children[0];
+    if (child) {
+      const labels = new Set(Array.from({ length: 60 }, (_, n) => childScoutReport({ ...child, stage: 'racing', talent: 40 + n })));
+      for (const label of labels) expect(label === null || label in BOT_HEIR_SCORE.SCOUT, String(label)).toBe(true);
+    }
+  });
+
+  it('o parente jovem não ganha de um filho piloto, nem com a pontuação maior; sem filho piloto, é ele quem herda', () => {
+    const state = opened[0];
+    if (!state?.succession) throw new Error('Nenhuma sucessão aberta na amostra.');
+    const racing = state.family.children.find((k) => k.stage === 'racing' && k.driver !== null && k.racing !== null);
+    if (!racing?.racing) throw new Error('A sucessão da amostra não tem filho piloto.');
+    // Um filho de quem só se sabe o pior: kart regional, teste e avaliação "limitados", nenhum traço revelado.
+    const weak = {
+      ...racing,
+      talent: 0,
+      kartTest: { season: state.season, depth: 'full' as const, gap: 9.999, revealed: [] },
+      birthTraits: racing.birthTraits.map((t) => ({ ...t, revealedSeason: null, revealedRound: null })),
+      racing: { ...racing.racing, categoryId: 'kart-regional' as const },
+    };
+    const heirs = state.succession.heirs.filter((h) => h.childId === racing.id || h.id === 'relative-driver');
+    const worse: CareerState = {
+      ...state,
+      family: { ...state.family, children: [weak] },
+      succession: { ...state.succession, heirs },
+    };
+    const child = heirs.find((h) => h.childId === racing.id);
+    const relative = heirs.find((h) => h.id === 'relative-driver');
+    if (!child || !relative) throw new Error('Herdeiros da amostra não encontrados.');
+    expect(botHeirScore(heirOutlook(worse, relative))).toBeGreaterThan(botHeirScore(heirOutlook(worse, child)));
+    expect(botChooseHeir(worse)?.heirId).toBe(child.id);
+    // Sem nenhum filho que corra, o parente jovem herda.
+    const noRacer: CareerState = {
+      ...worse,
+      succession: { ...worse.succession!, heirs: heirs.map((h) => (h.kind === 'child' ? { ...h, canDrive: false } : h)) },
+    };
+    expect(botChooseHeir(noRacer)?.heirId).toBe('relative-driver');
+  });
+
+  it('a 2ª geração prefere a equipe da família quando ela está no degrau mais alto ao alcance; sem a preferência, a mais forte', () => {
+    // Uma das sucessões da amostra em que, no primeiro fechamento do herdeiro, há outra proposta
+    // aceitável na categoria da escolhida (o cenário do teste).
+    const scenario = opened
+      .map((state) => {
+        // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas.
+        let c = heirTakesOver(state, dynastyPolicy(SIM_CHOICES), 0);
+        while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playRound(c, SIM_CHOICES);
+        c = resolvePending(c);
+        const off = c.offseason;
+        const plain = off?.offers.find((o) => o.id === pickBestOffer(c));
+        // Outra equipe da mesma categoria, com proposta aceitável, passa a ser da família (participação de 100%).
+        const rival = plain
+          ? off?.offers.find((o) => o.id !== plain.id && o.categoryId === plain.categoryId && o.kind !== 'fallback' && canAcceptOffer(c, o))
+          : undefined;
+        return off && plain && rival ? { c, off, plain, rival } : null;
+      })
+      .find((x) => x !== null);
+    if (!scenario) throw new Error('Nenhuma sucessão da amostra com outra proposta aceitável na mesma categoria.');
+    const { c, off, plain, rival } = scenario;
+    const stake: TeamStake = {
+      id: 'participacao-familia',
+      teamId: rival.teamId,
+      teamName: rival.teamName,
+      categoryId: rival.categoryId,
+      share: 1,
+      cost: 0,
+      value: 0,
+      lastPosition: 1,
+      lastDividend: 0,
+    };
+    const owned: CareerState = { ...c, finance: { ...c.finance, stakes: [...c.finance.stakes, stake] } };
+    expect(isFamilyTeamOffer(owned, rival)).toBe(true);
+    expect(pickBestOffer(owned)).toBe(plain.id);
+    expect(pickBestOffer(owned, { familyTeam: true })).toBe(rival.id);
+    // Uma equipe da família que o robô não pode aceitar (ou num degrau abaixo do melhor) não muda nada.
+    const out = off.offers.find((o) => !canAcceptOffer(c, o) || getCategory(o.categoryId).tier < getCategory(plain.categoryId).tier);
+    if (out) {
+      const other: CareerState = {
+        ...c,
+        finance: { ...c.finance, stakes: [...c.finance.stakes, { ...stake, teamId: out.teamId, categoryId: out.categoryId }] },
+      };
+      expect(pickBestOffer(other, { familyTeam: true })).toBe(plain.id);
+    }
+  });
+
+  it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
+    // Semente 2, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // alcança, e a 2ª geração corre algumas temporadas por ela.
+    const sample = simulateCareer(2, { seasons: 15, talent: 0, generations: 2 });
+    const gen2 = sample.dynasty?.gen2?.seasons ?? [];
+    expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
+    expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);
+  }, 120_000);
+
+  it('o bônus de talento do simulador vale também para o herdeiro, ao assumir o carro', () => {
+    const state = opened[0];
+    if (!state) throw new Error('Nenhuma sucessão aberta na amostra.');
+    const policy = dynastyPolicy(SIM_CHOICES);
+    const plain = getPlayer(heirTakesOver(state, policy, 0));
+    const gifted = getPlayer(heirTakesOver(state, policy, 4));
+    expect(gifted.id).toBe(plain.id);
+    expect(gifted.attributes.pace).toBe(Math.min(99, plain.attributes.pace + 4));
+    expect(gifted.potential).toBe(Math.min(99, plain.potential + 2));
+  });
+
+  it('é determinística: a mesma semente dá a mesma dinastia', () => {
+    expect(simulateCareer(SEEDS[0], OPTIONS)).toEqual(samples[0]);
+  }, 60_000);
+
+  it('o relatório ganha a seção 11, sem número quebrado', () => {
+    const text = formatReport(summarize(samples, { seeds: 2, seasons: 15, firstSeed: SEEDS[0], talent: 0, generations: 2 }));
+    expect(text).toContain('11. DINASTIA');
+    expect(text).toContain('Chegaram à 2ª geração: 2 de 2 carreiras.');
+    expect(text).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  it('um estado inválido no meio da dinastia para a simulação com a semente e a temporada', () => {
+    const state = opened[0];
+    if (!state) throw new Error('Nenhuma sucessão aberta na amostra.');
+    const twin: Relative = {
+      id: 'parente-repetido',
+      firstName: 'Alex',
+      lastName: 'Repetido',
+      generation: 1,
+      bornYear: state.year - 20,
+      path: 'engineer',
+      skill: 50,
+      traits: ['studious'],
+      bond: 50,
+      racedTo: null,
+      sinceSeason: state.season,
+    };
+    const broken: CareerState = { ...state, dynasty: { ...state.dynasty, relatives: [...state.dynasty.relatives, twin, twin] } };
+    expect(() => continueDynasty(99, broken, { firstSeasons: [], startAge: 16, choices: SIM_CHOICES, talent: 0 })).toThrow(
+      /^A dinastia da semente 99 falhou na temporada \d+ \(2ª geração\): estado inválido: Parentes com id duplicado/,
+    );
   });
 });

@@ -55,6 +55,7 @@ export const EVENT_CATEGORY_ICONS: Readonly<Record<EventCategory, LucideIcon>> =
   unexpected: Zap,
   family: House,
   management: Building2,
+  transition: Mic,
   track: Flag,
   career: Briefcase,
   money: Wallet,
@@ -67,7 +68,7 @@ export interface StoryChoice {
   label: string;
   /** Explicação curta: os cartões antigos e o aviso de quem sai na proposta de patrocínio. Os cartões da Fase 5 não têm. */
   description?: string;
-  /** Traço de nascença ou aptidão que libera a escolha, já com o nome ("Esquentado", "Carisma"). */
+  /** Traço de nascença ou aptidão que libera a escolha, já com o nome ("Pavio curto", "Carisma"). */
   unlock?: { kind: 'trait' | 'aptitude'; name: string };
   /** A escolha tem mais de um desfecho possível. */
   uncertain?: boolean;

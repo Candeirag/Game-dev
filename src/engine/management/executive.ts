@@ -27,11 +27,14 @@ import type {
   StaffMember,
   Team,
   TeamListing,
+  Transition,
+  TransitionRole,
 } from '@/domain/schemas';
 import { ASSET_RULES, LIFESTYLE_RULES } from '@/data/assets';
 import { CATEGORIES, getCategory, type CategoryDefinition } from '@/data/categories';
 import { MANAGEMENT, TEAM_ECONOMY, teamValue } from '@/data/management';
 import { TEAM_TARGETS } from '@/data/teams';
+import { RELATIVES } from '@/config/balance';
 import { computeDriverStandings, computeTeamStandings } from '../championship/standings';
 import { conditionAfterRace, recoverInjury, rollInjury } from '../career/condition';
 import { buildCalendar } from '../career/createCareer';
@@ -52,8 +55,23 @@ import {
 } from '../career/offseason';
 import { familyDriverIds, formerCharacterIds, fullName, getPlayer } from '../career/selectors';
 import { closeFamilyYear, planChildSeason } from '../dynasty/family';
+import { familyTrainingFactors } from '../dynasty/heritage';
 import { beginSeasonFamily } from '../dynasty/familyEvents';
-import { checkMortality } from '../dynasty/succession';
+import { isWorkingAge, refreshElders } from '../dynasty/relatives';
+import { checkMortality, touchLineage } from '../dynasty/succession';
+import { favoritismExecutiveRound, favoritismExecutiveSeason } from '../dynasty/surname';
+import {
+  activeTransition,
+  addTransitionEvent,
+  closeTransitionYear,
+  confirmProtege,
+  mentorLoyalty,
+  requireTransitionOffer,
+  transitionFromOffer,
+  transitionPrestige,
+  transitionRound,
+  transitionStartText,
+} from '../dynasty/transition';
 import { closeAssetsYear, liquidateAssets, settleAssetsRound } from '../economy/assets';
 import { createRng, gaussian, hashSeed } from '../rng';
 import { overallRating } from '../simulation/performance';
@@ -74,6 +92,9 @@ import {
   settleTeamRound,
   staffRating,
   syncManagedTeam,
+  withFamilyStaff,
+  familyStaffRelativeId,
+  isFamilyStaff,
 } from './team';
 import { money } from '../career/selectors';
 import { categoryRef } from '@/domain/categoryNames';
@@ -143,9 +164,11 @@ export function retireFromDriving(career: CareerState): CareerState {
     date: seasonDate(career),
     category: 'season',
     title: 'Aposentadoria das pistas',
-    body: `${fullName(player)} pendurou o capacete aos ${player.age} anos. A carreira continua fora do carro: você pode investir, aceitar o comando de uma equipe, comprar ou fundar a sua e acompanhar a carreira dos filhos.`,
+    body: `${fullName(player)} pendurou o capacete aos ${player.age} anos. A carreira continua fora do carro: você pode investir, aceitar o comando de uma equipe, comprar ou fundar a sua e acompanhar a carreira dos filhos. O primeiro ano fora do carro pode ser de transição: mentoria de um jovem piloto, comentários na TV ou a imagem de uma marca.`,
   };
-  const state = convertToExecutive(career);
+  // A temporada da aposentadoria abre a janela do ano de transição (Fase 6). No meio do ano, a linhagem
+  // registra antes o degrau em que o personagem corria (no fechamento, closeSeason já registrou).
+  const state = { ...convertToExecutive(touchLineage(career)), retiredSeason: career.season };
   return { ...state, inbox: pushMessages(state.inbox, [message]) };
 }
 
@@ -238,8 +261,10 @@ export function applyExecutiveRoundEffects(input: CareerState, record: RoundReco
   });
   career = { ...career, drivers, gridPenalties: { ...gridDrops } };
 
-  /* 3. Evolução dos pilotos. Os da equipe do jogador ganham com o simulador, o engenheiro-chefe e o comando. */
-  career = { ...career, drivers: developAfterRound(career.drivers, career.seed, season, round, 1).drivers };
+  /* 3. Evolução dos pilotos. Os da equipe do jogador ganham com o simulador, o engenheiro-chefe e o comando.
+     Os filhos no grid aprendem rápido ou devagar pelos traços de nascença (Fase 6). */
+  const childFactors = familyTrainingFactors(career);
+  career = { ...career, drivers: developAfterRound(career.drivers, career.seed, season, round, 1, childFactors).drivers };
   const m1 = career.management;
   if (m1) {
     const confidence = (staffRating(m1, 'chiefEngineer') - 60) / 40;
@@ -250,7 +275,12 @@ export function applyExecutiveRoundEffects(input: CareerState, record: RoundReco
         if (d.teamId !== m1.teamId) return d;
         const trained =
           m1.facilities.simulator > 0
-            ? developDriver(d, hashSeed(career.seed, season, round, 'simulator', d.id), 1, m1.facilities.simulator * MANAGEMENT.SIMULATOR_DRIVER_DEV).driver
+            ? developDriver(
+                d,
+                hashSeed(career.seed, season, round, 'simulator', d.id),
+                1,
+                m1.facilities.simulator * MANAGEMENT.SIMULATOR_DRIVER_DEV * (childFactors[d.id] ?? 1),
+              ).driver
             : d;
         return {
           ...trained,
@@ -270,6 +300,10 @@ export function applyExecutiveRoundEffects(input: CareerState, record: RoundReco
     const result = settleTeamRound(career, record);
     career = { ...career, management: result.management, teams: result.teams };
     for (const item of result.messages) msg(item.id, item.category, item.title, item.body);
+    // Fase 6: filho na própria equipe atrás do companheiro rende conversa de favorecimento.
+    const favoritism = favoritismExecutiveRound(career, record);
+    if (favoritism.teamReputation !== 0)
+      career = { ...career, management: { ...result.management, reputation: clamp(result.management.reputation + favoritism.teamReputation) } };
     const team = managedTeam(career);
     const mine = record.race.entries.filter((e) => e.teamId === result.management.teamId);
     const position = computeTeamStandings(career.rounds, career.teams, career.adjustments).find((s) => s.teamId === result.management.teamId)?.position ?? 10;
@@ -283,15 +317,19 @@ export function applyExecutiveRoundEffects(input: CareerState, record: RoundReco
       `Etapa ${round}: resultado da ${team?.name ?? 'equipe'}`,
       `${lines.join('. ')}. Vencedor: ${winner ? fullName(winner) : '-'}. A equipe é a ${position}ª no campeonato (meta: ${result.management.boardTarget}ª). Caixa: ${money(career, result.management.budget)}.`,
     );
+    messages.push(...favoritism.messages);
   } else {
-    msg('race', 'race', `Etapa ${round}`, `Vencedor: ${winner ? fullName(winner) : '-'}. Você acompanha o campeonato de fora.`);
+    // No ano de transição (Fase 6), o papel paga o cachê da etapa e a mensagem é a dele.
+    const transition = transitionRound(career, record);
+    career = transition.career;
+    msg('race', 'race', `Etapa ${round}`, transition.body ?? `Vencedor: ${winner ? fullName(winner) : '-'}. Você acompanha o campeonato de fora.`);
   }
   career = { ...career, inbox: pushMessages(career.inbox, messages) };
 
-  /* 5. Eventos de gestão. */
+  /* 5. Eventos de gestão (com equipe) ou do ano de transição (sem ela). */
   const event = managementRoundEvent(career, record);
   if (event) career = { ...career, pendingEvents: [...career.pendingEvents, event] };
-  return career;
+  return addTransitionEvent(career, record);
 }
 
 /* ------------------------------------------------------------------ */
@@ -324,10 +362,13 @@ export function executiveSummary(career: CareerState): SeasonSummary {
   };
 }
 
-/** Prestígio do dirigente no mercado: reputação mais o retrospecto das três últimas temporadas no comando. */
+/**
+ * Prestígio do dirigente no mercado: reputação mais o retrospecto das três últimas temporadas no
+ * comando, mais o legado de um ano de transição nos comentários na TV (Fase 6).
+ */
 export function executiveStanding(career: CareerState): number {
   const record = career.executiveLog.slice(-3).reduce((sum, l) => sum + (l.position <= l.target ? 4 : -3), 0);
-  return career.reputation + record;
+  return career.reputation + record + transitionPrestige(career);
 }
 
 /**
@@ -421,7 +462,11 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
     const t = driverTerms(m.categoryId, rank, driver, grid);
     const family = origin === 'child';
     const age = driver.age + (inWorld ? 1 : 0);
-    const willing = !tooOld(age) && (family || origin === 'rookie' || attractiveness + (origin === 'current' ? 18 : 8) >= t.ambition);
+    // Quem o personagem acompanhou na mentoria do ano de transição aceita a equipe dele mais facilmente (Fase 6).
+    const loyalty = mentorLoyalty(career, driver.id);
+    const willing =
+      !tooOld(age) &&
+      (family || origin === 'rookie' || attractiveness + MANAGEMENT.CANDIDATE_ATTRACTION[origin === 'current' ? 'current' : 'other'] + loyalty >= t.ambition);
     return {
       driverId: driver.id,
       name: fullName(driver),
@@ -519,10 +564,25 @@ export function buildExecutiveOffseason(career: CareerState, summary: SeasonSumm
   };
 }
 
-/** Equipe técnica na virada do ano: a experiência muda as notas, e contratos vencidos são renovados ou perdidos. */
+/**
+ * Equipe técnica na virada do ano: a experiência muda as notas, e contratos vencidos são renovados ou
+ * perdidos. Um parente (Fase 6) fica com a nota do ofício dele (o nível do parente, que não muda) e
+ * renova sempre, com o desconto de família, enquanto estiver entre os parentes e em idade de trabalho
+ * (RELATIVES.WORK_UNTIL_AGE) no ano que vem; senão, sai, e a função fica vaga.
+ */
 function staffYearEnd(career: CareerState, m: ManagedTeam, notes: string[]): StaffMember[] {
   const staff: StaffMember[] = [];
   for (const person of m.staff) {
+    if (isFamilyStaff(person)) {
+      const relative = career.dynasty.relatives.find((r) => r.id === familyStaffRelativeId(person));
+      const rating = relative?.skill ?? person.rating;
+      if (person.contractEnd > career.season) staff.push({ ...person, rating });
+      else if (relative && isWorkingAge(relative, career.year + 1)) {
+        const salary = Math.round((staffSalary(m.categoryId, rating, person.role) * RELATIVES.STAFF_SALARY_SHARE) / 100) * 100;
+        staff.push({ ...person, rating, contractEnd: career.season + RELATIVES.STAFF_CONTRACT_SEASONS, salary });
+      } else notes.push(`${person.name} ${relative ? 'se aposentou e deixou' : 'deixou'} a equipe. A função fica vaga até você contratar alguém.`);
+      continue;
+    }
     const rng = createRng(hashSeed(career.seed, career.season, 'staff-year', person.id));
     const rating = Math.round(clamp(person.rating + gaussian(rng) * 1.5, 30, 97));
     if (person.contractEnd <= career.season) {
@@ -627,21 +687,25 @@ export function closeExecutiveSeason(career: CareerState): CareerState {
     // Reputação do dirigente: mesma escala do piloto, com a posição da equipe convertida para a escala de 20 carros.
     const prestige = (REPUTATION.TIER_BASE[category.tier] ?? 0) + positionPrestige(position * 2 - 1);
     reputation = Math.round(clamp(reputation + (prestige - reputation) * 0.3));
+    // Fase 6: filho na própria equipe, comparado com o companheiro no campeonato.
+    const favoritism = favoritismExecutiveSeason(career, driverStandings);
+    reputation = clamp(reputation + favoritism.personal);
+    notes.push(...favoritism.notes);
     management = {
       ...management,
       budget,
       prize,
       strikes,
-      reputation: teamReputation,
+      reputation: clamp(teamReputation + favoritism.team),
       sponsors,
       staff: staffYearEnd(career, management, notes),
       previousPosition: position,
     };
     executiveLog = [...executiveLog, { season, categoryId: management.categoryId, teamName: team?.name ?? '', position, target, profit }].slice(-40);
     Object.assign(evaluation, { teamPosition: position, target, objectiveMet: met, prize, profit });
-  } else {
-    // Fora dos holofotes, a fama diminui devagar.
-    reputation = Math.max(0, reputation - 1);
+  } else if (!activeTransition(career)) {
+    // Fora dos holofotes, a fama diminui devagar. No ano de transição, o papel mantém o nome em evidência.
+    reputation = Math.max(0, reputation - MANAGEMENT.IDLE_REPUTATION_DECAY);
   }
   if (career.family.partner?.background === 'media') reputation = Math.min(100, reputation + 1);
 
@@ -690,8 +754,18 @@ export function closeExecutiveSeason(career: CareerState): CareerState {
       };
   }
   const family = closeFamilyYear(career, worldResults, new Set(Object.keys(worldResults)));
+  // O fechamento do ano de transição (Fase 6): reputação do papel, a vida em viagem e o legado.
+  const transitionClosing = closeTransitionYear(career, family.family, driverStandings);
+  let transition: Transition | null = career.transition;
+  let familyState = family.family;
+  if (transitionClosing) {
+    reputation = clamp(reputation + transitionClosing.reputation);
+    transition = transitionClosing.transition;
+    familyState = transitionClosing.family;
+    notes.push(transitionClosing.note);
+  }
 
-  let state: CareerState = { ...career, teams, finance: personal, reputation, management, executiveLog, family: family.family };
+  let state: CareerState = { ...career, teams, finance: personal, reputation, management, executiveLog, family: familyState, transition };
   state = syncManagedTeam(state);
   const champion = career.drivers.find((d) => d.id === driverStandings[0]?.driverId);
   const messages: InboxMessage[] = [
@@ -794,6 +868,8 @@ export function leaveTeam(career: CareerState): CareerState {
 export type ExecutivePlan =
   | { kind: 'continue' }
   | { kind: 'spectate' }
+  /** Fase 6: o ano de transição, sem equipe, num dos três papéis (só no primeiro fechamento depois de parar). */
+  | { kind: 'transition'; role: TransitionRole }
   | { kind: 'job'; offerId: string }
   | { kind: 'buy'; listingId: string }
   | { kind: 'found'; categoryId: CategoryId; name: string; color: string };
@@ -867,6 +943,9 @@ export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): 
   if (plan.kind === 'continue' && !previous) throw new Error('Você não tem equipe para comandar.');
   if (plan.kind !== 'continue' && previous)
     throw new Error(previous.position === 'owner' ? 'Venda a sua equipe antes de mudar de rumo.' : 'Deixe o comando da equipe atual antes de mudar de rumo.');
+  // O ano de transição começa sem equipe, como quem só acompanha, com o papel escolhido.
+  const transition: Transition | null =
+    plan.kind === 'transition' ? transitionFromOffer(requireTransitionOffer(career, plan.role, 'closing'), nextSeason) : null;
 
   // Categoria e equipe de destino.
   let categoryId = career.categoryId;
@@ -1004,6 +1083,7 @@ export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): 
     management: null,
     history: trimHistory([...career.history, off.summary], familyDriverIds(career)),
     seasonTrend: recordSeasonTrend(career),
+    transition: career.transition,
   };
 
   // Gestão: continua (com a virada de ano), começa em outra equipe ou não existe.
@@ -1028,7 +1108,14 @@ export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): 
         fieldGains: {},
         ledger: {},
         deals,
-        staffMarket: buildStaffMarket(career.seed, nextSeason, previous.categoryId, previous.reputation),
+        // Os parentes em idade de trabalho entram no mercado depois dos outros (Fase 6).
+        staffMarket: withFamilyStaff(
+          state,
+          previous.categoryId,
+          previous.staff,
+          nextSeason,
+          buildStaffMarket(career.seed, nextSeason, previous.categoryId, previous.reputation),
+        ),
       },
     };
   } else if (options && targetTeamId) {
@@ -1060,6 +1147,10 @@ export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): 
   });
   state = { ...state, family: { ...state.family, children } };
 
+  // O ano de transição: o pupilo proposto no fechamento é conferido no grid novo, já com o mercado da
+  // IA e o plano dos filhos (quem subiu de categoria ou largou as pistas dá lugar a outro).
+  const confirmed = transition ? confirmProtege(state, transition) : null;
+  if (confirmed) state = { ...state, transition: confirmed.transition };
   const messages: InboxMessage[] = [
     {
       id: `s${nextSeason}-start`,
@@ -1068,11 +1159,14 @@ export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): 
       title: `Temporada ${nextYear}: ${category.shortName}`,
       body: managed
         ? `Você comanda a ${teamName} ${categoryRef(category.id, 'em')}. Meta: terminar entre as ${managed.boardTarget} primeiras equipes. Caixa da equipe: ${money(career, managed.budget)}.`
-        : `Você acompanha ${categoryRef(category.id, 'the')} sem cargo em nenhuma equipe. As propostas voltam a aparecer no fim da temporada.`,
+        : confirmed
+          ? `${confirmed.note ? `${confirmed.note} ` : ''}${transitionStartText(state, confirmed.transition)} No fim da temporada, as propostas para comandar uma equipe voltam a aparecer.`
+          : `Você acompanha ${categoryRef(category.id, 'the')} sem cargo em nenhuma equipe. As propostas voltam a aparecer no fim da temporada.`,
     },
   ];
   if (news.length > 0) messages.push({ id: `s${nextSeason}-market`, date, category: 'contract', title: 'Movimentações', body: news.join(' ') });
   if (childNotes.length > 0)
     messages.push({ id: `s${nextSeason}-children`, date, category: 'family', title: 'Carreira dos filhos', body: childNotes.join(' ') });
-  return beginSeasonFamily({ ...state, inbox: pushMessages(career.inbox, messages) });
+  // A compra pode ter absorvido a participação de que alguém que passou o comando cuidava (Fase 6).
+  return beginSeasonFamily(refreshElders({ ...state, inbox: pushMessages(career.inbox, messages) }));
 }

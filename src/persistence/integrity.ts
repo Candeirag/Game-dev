@@ -110,12 +110,65 @@ export function validateCareerIntegrity(career: CareerState): string[] {
   for (const child of career.family.children) {
     if (child.stage === 'racing' && (!child.driver || !child.racing)) problems.push(`Filho ${child.id} corre, mas não tem dados de piloto.`);
     if (child.driver?.isPlayer) problems.push(`Filho ${child.id} marcado como jogador.`);
+    // Herança (Fase 6): traços de nascença sem repetição nem par oposto; o teste no kart só revela
+    // traços que o filho tem, e eles ficam marcados como revelados.
+    const traitIds = child.birthTraits.map((t) => t.id);
+    if (new Set(traitIds).size !== traitIds.length) problems.push(`Filho ${child.id} com traço de nascença repetido.`);
+    if (traitIds.some((id) => traitIds.includes(BIRTH_TRAITS[id].opposite))) problems.push(`Filho ${child.id} com traços de nascença opostos.`);
+    for (const id of child.kartTest?.revealed ?? []) {
+      if (!child.birthTraits.some((t) => t.id === id && t.revealedSeason !== null))
+        problems.push(`Teste no kart de ${child.id} revelou um traço fora dos traços de nascença.`);
+    }
   }
   const lineage = career.dynasty.lineage;
   const current = lineage[lineage.length - 1];
   if (!current || current.driverId !== career.playerDriverId) problems.push('A linhagem não termina no personagem atual.');
   if (current && current.generation !== career.dynasty.generation) problems.push('Geração da dinastia incoerente com a linhagem.');
   if (career.succession && !career.succession.heirs.some((h) => h.canDrive || h.canManage)) problems.push('Sucessão sem herdeiro que possa assumir.');
+  // Dinastia (Fase 6): os parentes têm id único, diferente do de qualquer filho, e são de uma geração
+  // anterior à atual; cada um dos que passaram o comando em vida aparece uma vez só e é um personagem
+  // anterior da linhagem que saiu por uma passagem de comando (não morreu); os traços de nascença
+  // gravados na linhagem não se repetem nem trazem os dois lados de um par.
+  const relativeIds = career.dynasty.relatives.map((r) => r.id);
+  if (new Set(relativeIds).size !== relativeIds.length) problems.push('Parentes com id duplicado.');
+  if (relativeIds.some((id) => childIds.has(id))) problems.push('Parente com o mesmo id de um filho.');
+  for (const relative of career.dynasty.relatives)
+    if (relative.generation >= career.dynasty.generation) problems.push(`Parente ${relative.id} de geração igual ou maior que a atual.`);
+  const elderIds = career.dynasty.elders.map((e) => e.driverId);
+  if (new Set(elderIds).size !== elderIds.length) problems.push('Quem passou o comando em vida aparece duas vezes.');
+  for (const elder of career.dynasty.elders) {
+    if (elder.generation >= career.dynasty.generation)
+      problems.push(`Quem passou o comando em vida (${elder.driverId}) é de geração igual ou maior que a atual.`);
+    const entry = lineage.find((l) => l.driverId === elder.driverId);
+    if (elder.driverId === career.playerDriverId || !entry)
+      problems.push(`Quem passou o comando em vida (${elder.driverId}) não é um personagem anterior da linhagem.`);
+    else if (entry.endReason !== 'handover') problems.push(`Quem passou o comando em vida (${elder.driverId}) não saiu por uma passagem de comando.`);
+  }
+  for (const entry of lineage) {
+    const ids = entry.traits.map((t) => t.id);
+    if (new Set(ids).size !== ids.length) problems.push(`Traço de nascença repetido na linhagem (${entry.driverId}).`);
+    if (ids.some((id) => ids.includes(BIRTH_TRAITS[id].opposite))) problems.push(`Traços de nascença opostos na linhagem (${entry.driverId}).`);
+  }
+
+  // Ano de transição (Fase 6): só de quem parou de correr, na temporada da aposentadoria ou na
+  // seguinte; em andamento, só na temporada dele, fora das pistas, sem equipe e antes do fechamento;
+  // a mentoria tem quem acompanhar e a imagem de marca tem a marca; os eventos vistos não se repetem.
+  // Os ids dos eventos não são conferidos contra o catálogo: o registro fica no save pelo resto da vida
+  // do personagem, e um evento renomeado em `src/data/transition.ts` não pode impedir um save de abrir.
+  if (career.retiredSeason !== null && career.mode === 'driver') problems.push('Piloto em atividade com temporada de aposentadoria.');
+  if (career.retiredSeason !== null && career.retiredSeason > career.season) problems.push('Aposentadoria numa temporada futura.');
+  const transition = career.transition;
+  if (transition) {
+    if (career.retiredSeason === null || (transition.season !== career.retiredSeason && transition.season !== career.retiredSeason + 1))
+      problems.push('Ano de transição fora da temporada da aposentadoria e da seguinte.');
+    if (transition.season > career.season) problems.push('Ano de transição numa temporada futura.');
+    if (!transition.done && (transition.season !== career.season || career.mode !== 'executive' || career.management || career.executiveOffseason))
+      problems.push('Ano de transição em andamento fora da temporada dele ou com equipe.');
+    if ((transition.role === 'mentor') !== (transition.protegeId !== null)) problems.push('Ano de transição: só a mentoria tem pupilo, e ela precisa de um.');
+    if ((transition.role === 'ambassador') !== (transition.brand !== null))
+      problems.push('Ano de transição: só a imagem de marca tem marca, e ela precisa de uma.');
+    if (new Set(transition.seen).size !== transition.seen.length) problems.push('Evento do ano de transição visto duas vezes.');
+  }
 
   // Nascimento: de um personagem da linhagem, com traços sem repetição e sem os dois lados de um par.
   if (career.birth) {

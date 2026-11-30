@@ -22,6 +22,9 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 | `fase-5.txt` | `npm run sim -- --seeds 50 --seasons 15`, com os eventos encadeados (seção 10 nova: cartões por etapa e por temporada, categorias, cadeias começadas e concluídas, escolhas de traço e aptidão, propostas de patrocínio e textos repetidos por carreira) |
 | `fase-5-talento-4.txt` | o mesmo, com `--talent 4` |
 | `fase-5-talento-8.txt` | o mesmo, com `--talent 8` |
+| `fase-6.txt` | `npm run sim -- --seeds 50 --seasons 15`, com a dinastia: duas gerações por padrão (linha "Dinastia:" no cabeçalho e seção 11 nova: gerações lado a lado, comparação pela semente, herança, vaga do herdeiro, filhos e testes no kart, parentes, ano de transição, equipe da família). As seções 1 a 10 continuam medindo as 15 temporadas da 1ª geração e só diferem das da Fase 5 pelos filhos que nascem por cartões de vida pessoal |
+| `fase-6-talento-4.txt` | o mesmo, com `--talent 4` |
+| `fase-6-talento-8.txt` | o mesmo, com `--talent 8` |
 
 ## Como usar numa fase
 
@@ -30,6 +33,19 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
    ```
    npm run sim --silent > /tmp/agora.txt && diff docs/simulador/fase-0.txt /tmp/agora.txt
    ```
+
+   Desde a Fase 6, o comando joga duas gerações por padrão, e o relatório ganha a linha "Dinastia:"
+   no cabeçalho e a seção 11; a comparação de uma fase nova é com `fase-6.txt`, no comando padrão.
+   Para comparar com os relatórios da Fase 0 à Fase 5, que têm uma geração só, rode com
+   `--generations 1` (sai idêntico ao formato antigo e leva uns 30 s, contra 2 a 3 minutos das duas
+   gerações):
+
+   ```
+   npm run sim --silent -- --generations 1 > /tmp/agora.txt && diff docs/simulador/fase-5.txt /tmp/agora.txt
+   ```
+
+   As seções 1 a 10 do comando padrão saem iguais às de `--generations 1`: a 2ª geração só entra
+   na seção 11.
 
 2. Depois da mudança, gere o relatório da fase (`--out docs/simulador/fase-N.txt`) e cole no PR
    o que mudou em relação ao anterior. Mudança que afeta as categorias de cima aparece melhor
@@ -85,3 +101,43 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
     têm de crescer. "Saldo" é lances vencidos menos perdidos por corrida; o registro do lance não
     diz quantas posições ele valeu, e o relatório não estima;
   - "rivalidade nova" é o toque num lance com um piloto que ainda não era rival.
+- A seção 11 (Fase 6) mede a dinastia. Desde a Fase 6, a linha de comando joga duas gerações por
+  padrão (`--generations 2`): depois das temporadas pedidas, cada carreira continua com o mesmo
+  robô. A 1ª geração corre até os 36 anos, faz o ano de transição, vira dirigente (compra uma
+  equipe se o caixa permitir, aceita um cargo ou acompanha de fora) e passa o comando em vida quando
+  um filho com carreira de piloto chega aos 18 anos, mas espera enquanto um filho mais novo, que já
+  corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e
+  pelos talentos e defeitos revelados). Aos 60 anos, a espera acaba: passa o comando ao filho piloto
+  ou, sem filho piloto, ao parente jovem (morrer antes também abre a sucessão). O robô escolhe o
+  herdeiro entre os filhos que já correm, sobretudo pela avaliação dos treinadores e pelo teste no
+  kart (o degrau em que corre, os talentos e defeitos revelados e a idade também contam); o parente
+  jovem só herda quando nenhum filho corre. A vaga: uma equipe da
+  frente, se o patrimônio cobrir; senão, a da família; senão, a equipe em que já corria. A 2ª
+  geração corre até os 36 anos ou 22 temporadas e, no fim de cada uma, fica com a proposta da
+  equipe da família quando ela está no degrau mais alto ao alcance (senão, a equipe mais forte,
+  como o robô de sempre). O bônus de talento (`--talent`) vale para o piloto de cada geração: o
+  herdeiro o recebe ao assumir o carro, como o piloto da semente na criação. As seções 1 a 10
+  continuam medindo só as temporadas pedidas da 1ª geração: com `--generations 1`, o relatório
+  traz só as seções 1 a 10, como até a Fase 5, e leva uns 30 s; com as duas gerações, cerca de
+  2 min (quase 3 com `--talent 8`, em que as carreiras vão mais longe). Com as duas gerações,
+  `--seasons` vai até 20: a 1ª geração corre todas as temporadas pedidas e quem estreia aos 17 chega
+  aos 36 na 20ª; mais que isso, ela correria depois dos 36 e a comparação deixaria de ser justa
+  (para amostras mais longas, `--generations 1`).
+  O que conferir:
+  - na tabela das gerações, a 1ª conta a vida de piloto inteira (até parar), e não só as
+    temporadas da amostra; o critério da fase é a 2ª geração chegar mais longe em média ("degrau
+    mais alto", "monopostos", "topo" e a comparação pela semente) sem ganhar tudo ("não ganha
+    tudo": a parcela das temporadas da 2ª geração com título e o máximo numa carreira);
+  - as linhas "2ª: filho herdeiro" e "2ª: parente jovem" separam a 2ª geração por quem herdou. O
+    parente jovem nasce na sucessão, com potencial próprio, sem herança de traços nem teste no
+    kart: são os filhos herdeiros que medem as regras da dinastia;
+  - a comparação pela semente é uma tabela de quatro medidas (degrau mais alto, títulos, vitórias
+    e temporadas no topo), com todas as carreiras e só as de filho herdeiro. Com `--talent 8`,
+    quase toda carreira chega ao topo e o degrau mais alto empata: aí valem as outras medidas;
+  - a herança por quem herdou (patrimônio deixado, imposto, parte dos irmãos e o que ficou com o
+    herdeiro; quando o parente herda, os filhos não recebem parte), a vaga do herdeiro, o que se
+    sabia do filho herdeiro na escolha, os filhos por família, os testes no kart, os traços
+    revelados antes da escolha, os parentes por caminho, o papel do ano de transição e as
+    temporadas pela equipe da família;
+  - em cada fechamento da dinastia o simulador confere a integridade da carreira e o formato do
+    save: um estado inválido para o comando com a semente e a temporada.

@@ -31,6 +31,12 @@ export const DEVELOPMENT = {
   FULL_GAIN_GAP: 20,
   EXPERIENCE_PER_ROUND: 1.6,
   VARIATION: [0.75, 1.25] as const,
+  /**
+   * A evolução das etapas cai para metade no reserva e para 30% com lesão grave. Estavam soltos em
+   * `developAfterRound`; a Fase 6 mexeu nessa conta (os traços dos filhos) e os trouxe para cá.
+   */
+  RESERVE_FACTOR: 0.5,
+  SERIOUS_INJURY_FACTOR: 0.3,
 } as const;
 
 export function ageFactor(age: number): number {
@@ -87,7 +93,9 @@ export function moraleTrainingFactor(morale: number): number {
 /**
  * Desenvolve todos os pilotos com vaga após uma etapa. Reservas treinam, mas
  * rendem metade (não competem). `playerMultiplier` reúne a intensidade do
- * treino e o apoio da academia do jogador.
+ * treino e o apoio da academia do jogador. `factors` traz multiplicadores
+ * próprios por id de piloto (os filhos que aprendem rápido ou devagar,
+ * Fase 6); quem não está lá rende como sempre.
  */
 export function developAfterRound(
   drivers: readonly Driver[],
@@ -95,6 +103,7 @@ export function developAfterRound(
   season: number,
   round: number,
   playerMultiplier = 1,
+  factors: Readonly<Record<string, number>> = {},
 ): { drivers: Driver[]; deltas: Record<string, AttributeDelta> } {
   const deltas: Record<string, AttributeDelta> = {};
   const next = drivers.map((d) => {
@@ -102,8 +111,9 @@ export function developAfterRound(
     const multiplier =
       moraleTrainingFactor(d.condition.morale) *
       (d.isPlayer ? playerMultiplier : 1) *
-      (d.role === 'reserve' ? 0.5 : 1) *
-      (d.injury?.severity === 'serious' ? 0.3 : 1);
+      (d.role === 'reserve' ? DEVELOPMENT.RESERVE_FACTOR : 1) *
+      (d.injury?.severity === 'serious' ? DEVELOPMENT.SERIOUS_INJURY_FACTOR : 1) *
+      (factors[d.id] ?? 1);
     const result = developDriver(d, hashSeed(careerSeed, season, round, 'development', d.id), 1, multiplier);
     deltas[d.id] = result.delta;
     return result.driver;

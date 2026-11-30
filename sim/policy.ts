@@ -8,8 +8,11 @@
  * Mexer em qualquer decisão daqui muda os valores gravados em `tests/golden/simulation.json`
  * e a linha de base do simulador. Se for de propósito, regrave e explique no PR.
  */
-import type { CareerState, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
+import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
+import { BIRTH_TRAITS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
+import { FAMILY } from '@/data/family';
+import type { ScoutBand } from '@/data/heritage';
 import * as engine from '@/engine';
 
 export interface Choices {
@@ -114,12 +117,22 @@ export function playSeason(career: CareerState, choices: Choices = {}): CareerSt
   return c;
 }
 
+/** Preferências do robô na escolha da proposta (Fase 6). Sem nenhuma, vale a escolha de sempre. */
+export interface OfferPreference {
+  /**
+   * Fica com a proposta da equipe da família (`isFamilyTeamOffer`) quando ela está na categoria mais
+   * alta entre as que o robô aceitaria, no lugar da equipe mais forte dessa categoria. Só a dinastia
+   * do simulador usa: os testes, as receitas dos saves e o golden seguem com a escolha de sempre.
+   */
+  familyTeam?: boolean;
+}
+
 /**
  * Política do robô para o fim de temporada: aceita a melhor proposta que
  * consegue cumprir. Prefere a categoria mais alta e, dentro dela, a equipe
- * mais forte.
+ * mais forte (ou a da família, com `preference.familyTeam`).
  */
-export function pickBestOffer(career: CareerState): string {
+export function pickBestOffer(career: CareerState, preference: OfferPreference = {}): string {
   const offers = (career.offseason?.offers ?? []).filter((o) => engine.canAcceptOffer(career, o));
   if (offers.length === 0) throw new Error('Nenhuma proposta aceitável (a rede de segurança deveria existir).');
   const strength = (categoryId: CareerState['categoryId'], teamId: string) => {
@@ -132,10 +145,12 @@ export function pickBestOffer(career: CareerState): string {
   // Antes de tudo, as contas: o robô prefere uma vaga que não o deixe devendo no fim do ano
   // (ou o contrato que já tem) a uma melhor que o endivide.
   const sound = (o: (typeof offers)[number]) => (o.kind === 'continue' || engine.financeProjection(career, o).projected >= 0 ? 1 : 0);
+  const family = (o: (typeof offers)[number]) => (preference.familyTeam && engine.isFamilyTeamOffer(career, o) ? 1 : 0);
   offers.sort(
     (a, b) =>
       sound(b) - sound(a) ||
       getCategory(b.categoryId).tier - getCategory(a.categoryId).tier ||
+      family(b) - family(a) ||
       keen(b) - keen(a) ||
       (keen(a) ? strength(b.categoryId, b.teamId) - strength(a.categoryId, a.teamId) : b.interest - a.interest),
   );
@@ -149,14 +164,15 @@ export type BotDoor = engine.DoorKey | 'none';
  * Portas no fim do ano: o robô fica com a melhor proposta que consegue aceitar sozinho
  * (`pickBestOffer`), a não ser que uma porta paga (academia, vaquinha ou investidor, nesta ordem
  * de preço) abra uma vaga num degrau acima dela, ou qualquer vaga de verdade quando só sobrou a
- * de aluguel. Devolve a carreira com a porta já aberta e a proposta a assinar.
+ * de aluguel. Devolve a carreira com a porta já aberta e a proposta a assinar. `preference` vai para
+ * `pickBestOffer`.
  */
-export function botOffseason(career: CareerState): { career: CareerState; offerId: string; door: BotDoor } {
+export function botOffseason(career: CareerState, preference: OfferPreference = {}): { career: CareerState; offerId: string; door: BotDoor } {
   const strength = (categoryId: CareerState['categoryId'], teamId: string) => {
     const ranked = engine.rankTeams(engine.teamsOfCategory(career, categoryId));
     return ranked.length - ranked.findIndex((t) => t.id === teamId);
   };
-  const best = pickBestOffer(career);
+  const best = pickBestOffer(career, preference);
   const bestTier = getCategory(career.offseason?.offers.find((o) => o.id === best)?.categoryId ?? career.categoryId).tier;
   const fallbackOnly = career.offseason?.offers.find((o) => o.id === best)?.kind === 'fallback';
   // Só vale abrir uma porta paga por uma vaga melhor do que a que o robô já consegue sozinho: um
@@ -234,7 +250,137 @@ export interface LifePolicy {
   buyTeam?: boolean;
   /** Como dirigente, passa o comando em vida ao chegar a esta idade. */
   handoverAge?: number;
+  /**
+   * Como dirigente, passa o comando em vida assim que um filho com carreira de piloto chega a esta
+   * idade (Fase 6). Com `transitionFirst`, espera o ano de transição, enquanto ele estiver ao alcance.
+   */
+  handoverHeirAge?: number;
+  /**
+   * No primeiro fechamento depois de parar de correr, faz o ano de transição antes de pensar em
+   * comprar equipe ou aceitar cargo (Fase 6). Sem isto, o ano de transição só fica no lugar do ano
+   * sem cargo: quando não há equipe ao alcance nem proposta.
+   */
+  transitionFirst?: boolean;
+  /**
+   * Como o robô escolhe quem herda as pistas: 'first' (o padrão de sempre) fica com o primeiro filho
+   * que corre; 'outlook' (Fase 6) pontua quem pode correr pelo que se vê (`botChooseHeir`) e escolhe
+   * também a vaga do herdeiro. Vale só com `heir: 'driver'` (o padrão).
+   */
+  heirChoice?: 'first' | 'outlook';
+  /** No fim de cada temporada de piloto, prefere a equipe da família (`OfferPreference.familyTeam`). */
+  familyTeamFirst?: boolean;
   choices?: Choices;
+}
+
+/** A ordem em que o robô escolhe o papel do ano de transição (o primeiro disponível). */
+export const BOT_TRANSITION_ORDER = ['commentator', 'ambassador', 'mentor'] as const;
+
+/**
+ * Quanto o robô dá a cada coisa que se sabe de um herdeiro que pode correr (`heirOutlook`), na
+ * escolha pelo que se vê (`botChooseHeir`). É política do robô, não regra do jogo.
+ */
+export const BOT_HEIR_SCORE = {
+  /**
+   * Por degrau da categoria em que o herdeiro corre (quem não corre, nada). Pesa menos que a
+   * avaliação dos treinadores: o degrau de agora diz onde o filho está; a avaliação, até onde ele vai.
+   */
+  TIER: 4,
+  /** Pelo veredito do teste no kart (sem teste, nada). */
+  KART_TEST: { outstanding: 6, promising: 3, average: 0, limited: -4 },
+  /** Pela avaliação dos treinadores, a mesma que a tela mostra (sem avaliação, nada). */
+  SCOUT: { outstanding: 12, veryPromising: 8, promising: 4, average: 0, limited: -6 } satisfies Readonly<Record<ScoutBand, number>>,
+  /** Por talento revelado; cada defeito revelado tira o mesmo. */
+  TRAIT: 3,
+  /** Por ano de idade acima de YOUTH_AGE: quem é mais velho tem menos temporadas pela frente. */
+  AGE: 1,
+  YOUTH_AGE: 18,
+} as const;
+
+/** A ordem em que o robô escolhe a vaga do herdeiro piloto (a primeira disponível). */
+export const BOT_HEIR_SEAT_ORDER = ['top', 'family', 'current'] as const satisfies readonly engine.HeirSeat[];
+
+/** A pontuação que o robô dá a um herdeiro pelo que se sabe dele (`BOT_HEIR_SCORE`). */
+export function botHeirScore(outlook: engine.HeirOutlook): number {
+  const score = BOT_HEIR_SCORE;
+  const talents = outlook.revealed.filter((t) => t.kind === 'talent').length;
+  const defects = outlook.revealed.length - talents;
+  return (
+    (outlook.tier ?? 0) * score.TIER +
+    (outlook.kartTest ? score.KART_TEST[outlook.kartTest.verdict] : 0) +
+    (outlook.scout ? score.SCOUT[outlook.scout] : 0) +
+    (talents - defects) * score.TRAIT -
+    Math.max(0, outlook.age - score.YOUTH_AGE) * score.AGE
+  );
+}
+
+/**
+ * Escolha do herdeiro piloto pelo que se vê (Fase 6): entre os filhos que já correm, o de maior
+ * pontuação (`botHeirScore`; no empate, a ordem da sucessão), e a vaga pela ordem BOT_HEIR_SEAT_ORDER
+ * entre as disponíveis (`heirSeatOptions`). O parente jovem só herda quando nenhum filho pode correr:
+ * é a mesma condição da passagem de comando (`botWantsHandover`, que dispara quando um filho piloto
+ * cresce), e sem ela ele ganharia de todo filho com um defeito revelado, porque dele não se sabe nada.
+ * null se ninguém pode correr.
+ */
+export function botChooseHeir(career: CareerState): { heirId: string; seat: engine.HeirSeat } | null {
+  const drivers = (career.succession?.heirs ?? []).filter((heir) => heir.canDrive);
+  const children = drivers.filter((heir) => heir.kind === 'child');
+  const scored = (children.length > 0 ? children : drivers)
+    .map((heir, order) => ({ heir, order, score: botHeirScore(engine.heirOutlook(career, heir)) }))
+    .sort((a, b) => b.score - a.score || a.order - b.order);
+  const best = scored[0];
+  if (!best) return null;
+  const options = engine.heirSeatOptions(career, best.heir.id);
+  const seat = BOT_HEIR_SEAT_ORDER.find((id) => options.some((o) => o.id === id && o.available)) ?? 'current';
+  return { heirId: best.heir.id, seat };
+}
+
+/**
+ * O que se vê de um filho antes de ele correr, na escala de `botHeirScore` sem o degrau e a idade:
+ * a avaliação dos treinadores, o teste no kart e os talentos e defeitos já revelados.
+ */
+export function botChildProspect(child: Child): number {
+  const score = BOT_HEIR_SCORE;
+  const scout = engine.childScoutReport(child);
+  const verdict = child.kartTest ? engine.kartTestVerdict(child.kartTest.gap) : null;
+  const revealed = child.birthTraits.filter((t) => t.revealedSeason !== null);
+  const talents = revealed.filter((t) => BIRTH_TRAITS[t.id].kind === 'talent').length;
+  return (scout ? score.SCOUT[scout] : 0) + (verdict ? score.KART_TEST[verdict] : 0) + (talents - (revealed.length - talents)) * score.TRAIT;
+}
+
+/**
+ * O robô dirigente passa o comando em vida neste fechamento? Aos `handoverAge` anos ou, com
+ * `handoverHeirAge`, assim que um filho com carreira de piloto chega a essa idade. Com
+ * `transitionFirst`, espera o ano de transição enquanto algum papel estiver ao alcance. Com
+ * `heirChoice: 'outlook'`, espera também enquanto um irmão mais novo, que ainda não corre mas quer
+ * correr, parecer mais promissor que todos os filhos já prontos (como faria quem escolhe o herdeiro
+ * pelo que vê); a idade `handoverAge` encerra a espera.
+ */
+export function botWantsHandover(career: CareerState, policy: LifePolicy): boolean {
+  if (career.mode !== 'executive' || !career.executiveOffseason) return false;
+  if (policy.transitionFirst && engine.transitionOffers(career).some((o) => o.available)) return false;
+  if (policy.handoverAge !== undefined && engine.getPlayer(career).age >= policy.handoverAge) return true;
+  const heirAge = policy.handoverHeirAge;
+  if (heirAge === undefined) return false;
+  const children = career.family.children;
+  const ready = children.filter((k) => k.stage === 'racing' && k.driver !== null && k.racing !== null && k.age >= heirAge);
+  if (ready.length === 0) return false;
+  if (policy.heirChoice !== 'outlook') return true;
+  const best = Math.max(...ready.map(botChildProspect));
+  // Um irmão que corre mas ainda não tem a idade, ou que ainda vai começar (quer correr), e parece melhor.
+  const coming = children.some(
+    (k) =>
+      !ready.includes(k) &&
+      (k.stage === 'racing' || ((k.stage === 'child' || k.stage === 'karting') && k.interest >= FAMILY.CAREER_INTEREST)) &&
+      botChildProspect(k) > best,
+  );
+  return !coming;
+}
+
+/** O ano de transição no primeiro papel disponível na ordem do robô, ou null fora da janela. */
+function botTransition(career: CareerState): CareerState | null {
+  const offers = engine.transitionOffers(career);
+  const role = BOT_TRANSITION_ORDER.find((r) => offers.some((o) => o.role === r && o.available));
+  return role ? engine.startExecutiveSeason(career, { kind: 'transition', role }) : null;
 }
 
 /** Joga uma etapa no modo dirigente (o jogador não corre). */
@@ -255,19 +401,32 @@ export function botExecutiveOffseason(career: CareerState, policy: LifePolicy = 
     }
     return engine.startExecutiveSeason(c, { kind: 'continue' });
   }
+  if (policy.transitionFirst) {
+    const transition = botTransition(c);
+    if (transition) return transition;
+  }
   if (policy.buyTeam) {
     const affordable = off.listings.filter((l) => l.price <= c.finance.cash * 0.6).sort((a, b) => b.price - a.price)[0];
     if (affordable) return engine.startExecutiveSeason(c, { kind: 'buy', listingId: affordable.id });
   }
   const job = off.jobOffers[0];
   if (job) return engine.startExecutiveSeason(c, { kind: 'job', offerId: job.id });
-  return engine.startExecutiveSeason(c, { kind: 'spectate' });
+  // Sem equipe comprada nem cargo aceito: o ano de transição no lugar do ano sem cargo (Fase 6).
+  return botTransition(c) ?? engine.startExecutiveSeason(c, { kind: 'spectate' });
 }
 
-/** Escolha do robô em uma sucessão. */
+/**
+ * Escolha do robô em uma sucessão. Com `heirChoice: 'outlook'`, quem herda as pistas e a vaga dele
+ * saem de `botChooseHeir`; senão, vale a escolha de sempre (o primeiro filho que corre, na equipe em
+ * que já corria), que os testes e as receitas dos saves de exemplo usam.
+ */
 export function botSuccession(career: CareerState, policy: LifePolicy = {}): CareerState {
   const heirs = career.succession?.heirs ?? [];
   const preferDriver = (policy.heir ?? 'driver') === 'driver';
+  if (preferDriver && policy.heirChoice === 'outlook') {
+    const choice = botChooseHeir(career);
+    if (choice) return engine.resolveSuccession(career, choice.heirId, 'driver', choice.seat);
+  }
   const driver = heirs.find((h) => h.kind === 'child' && h.canDrive) ?? heirs.find((h) => h.canDrive);
   const manager = heirs.find((h) => h.kind === 'child' && h.canManage) ?? heirs.find((h) => h.kind === 'partner') ?? heirs.find((h) => h.canManage);
   const pick = preferDriver ? (driver ?? manager) : (manager ?? driver);
@@ -296,13 +455,13 @@ export function playLifeSeason(career: CareerState, policy: LifePolicy = {}, onS
     // dinheiro ou a reputação que a proposta escolhida antes exigia.
     const settled = resolvePending(c);
     if (engine.getPlayer(settled).age >= (policy.retireAge ?? 36)) return engine.retireFromDriving(settled);
-    const next = botOffseason(settled);
+    const next = botOffseason(settled, { familyTeam: policy.familyTeamFirst });
     return engine.startNextSeason(next.career, next.offerId);
   }
   while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playExecutiveRound(c, policy.choices);
   onSeasonEnd?.(c);
   if (c.succession) return botSuccession(c, policy);
-  if (policy.handoverAge !== undefined && engine.getPlayer(c).age >= policy.handoverAge) return botSuccession(engine.beginHandover(resolvePending(c)), policy);
+  if (botWantsHandover(c, policy)) return botSuccession(engine.beginHandover(resolvePending(c)), policy);
   return botExecutiveOffseason(c, policy);
 }
 

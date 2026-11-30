@@ -19,9 +19,11 @@ import type {
   DriverAttributes,
   Family,
   Partner,
+  PendingEvent,
   SupportLevel,
 } from '@/domain/schemas';
 import { CHILD_TRAITS, PARTNER_BACKGROUNDS } from '@/domain/schemas';
+import { HERITAGE } from '@/config/balance';
 import { LIFESTYLE_RULES } from '@/data/assets';
 import { LICENSE_WINDOW_SEASONS, categoryByTier, getCategory, type CategoryDefinition } from '@/data/categories';
 import { NEUTRAL_CONDITION } from '@/data/drivers';
@@ -35,6 +37,8 @@ import { reputationAfterSeason } from '../career/offseason';
 import { fullName, getPlayer } from '../career/selectors';
 import { TRAINABLE_ATTRIBUTES } from '../career/training';
 import { hasPersonalProperty } from '../economy/assets';
+import { childTrainingFactor, ensureHeritage, heritageTraitsFor, revealSeasonTrait } from './heritage';
+import { mentorChildFactor } from './transition';
 import { createRng, gaussian, hashSeed, type Rng } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { rankTeams } from '../world/generation';
@@ -105,8 +109,8 @@ export function partnerMoraleEffect(family: Family): number {
 
 /**
  * Um filho recém-nascido. O talento (teto de desenvolvimento) é herdado:
- * 50% do potencial do jogador, 20% da aptidão do parceiro e 30% de acaso
- * (média 72, desvio 9), mais um desvio individual de 4 pontos e o bônus dos
+ * 55% do potencial do jogador, 20% da aptidão do parceiro e 25% de acaso
+ * (média 78, desvio 9; os números estão em FAMILY), mais um desvio individual de 4 pontos e o bônus dos
  * traços de personalidade. O resultado é provável, não garantido: filhos de
  * campeões costumam ser bons, às vezes medianos e, raramente, melhores que os
  * pais.
@@ -128,8 +132,9 @@ export function generateChild(career: CareerState, seed: number): Child {
   const used = new Set(career.family.children.map((c) => c.firstName));
   let firstName = pick(rng, CHILD_FIRST_NAMES);
   for (let i = 0; i < 20 && used.has(firstName); i++) firstName = pick(rng, CHILD_FIRST_NAMES);
+  const id = `child-g${career.dynasty.generation}-s${career.season}-${career.family.children.length}`;
   return {
-    id: `child-g${career.dynasty.generation}-s${career.season}-${career.family.children.length}`,
+    id,
     firstName,
     lastName: player.lastName,
     nationality: player.nationality,
@@ -144,7 +149,38 @@ export function generateChild(career: CareerState, seed: number): Child {
     support: 'none',
     driver: null,
     racing: null,
+    // Fase 6: talentos e defeitos de nascença, parte herdada do nascimento ativo (sorteio próprio,
+    // que não mexe nos números acima).
+    birthTraits: heritageTraitsFor(career, { id, birthTraits: [] }),
+    kartTest: null,
   };
+}
+
+/**
+ * Há espaço para mais um filho agora: com parceiro e o casal bem (relação de pelo menos
+ * FAMILY.CHILD_RELATIONSHIP), dentro das idades-limite do casal (FAMILY.CHILD_MAX_PARENT_AGE e
+ * PARTNER_MAX_CHILD_AGE), abaixo de FAMILY.MAX_CHILDREN, sem filho nascido nesta temporada (todos
+ * com pelo menos um ano) e sem outro nascimento já à espera de resposta na fila de eventos. Vale para
+ * o evento de família do começo do ano e para os cartões de vida pessoal (Fase 6), que nunca disputam
+ * o mesmo bebê; numa mesma leva de cartões, sai no máximo um que faz nascer filho (`story/select.ts`).
+ */
+export function roomForChild(career: CareerState): boolean {
+  const { partner, children } = career.family;
+  if (!partner) return false;
+  const youngest = children.reduce((min, c) => Math.min(min, c.age), 99);
+  return (
+    partner.relationship >= FAMILY.CHILD_RELATIONSHIP &&
+    getPlayer(career).age <= FAMILY.CHILD_MAX_PARENT_AGE &&
+    partner.age <= FAMILY.PARTNER_MAX_CHILD_AGE &&
+    children.length < FAMILY.MAX_CHILDREN &&
+    youngest >= 1 &&
+    !career.pendingEvents.some(bringsBaby)
+  );
+}
+
+/** O evento faz nascer um filho em alguma escolha (o bebê já sorteado, à espera da resposta). */
+export function bringsBaby(event: Pick<PendingEvent, 'choices'>): boolean {
+  return event.choices.some((c) => c.outcomes.some((o) => o.effects.some((x) => x.type === 'child')));
 }
 
 const traitProduct = (child: Child, key: 'development') => child.traits.reduce((p, t) => p * getTrait(t)[key], 1);
@@ -328,10 +364,15 @@ export function closeChildSeason(
     const noise = gaussian(rng) * Math.max(1, FAMILY.SEASON_NOISE_SD + traitSum(child, 'volatility'));
     position = estimateSeasonPosition(competitiveRating(driver.attributes), category, racing.teamRank, noise);
     wins = winsFor(position, rng);
+    // Aprender rápido ou devagar (childTrainingFactor) vale também no campeonato do jogador: ali a
+    // evolução é a das etapas (familyTrainingFactors, em developAfterRound).
+    // A mentoria do ano de transição (Fase 6) acelera o filho acompanhado.
     const multiplier =
       traitProduct(child, 'development') *
-      (child.support === 'full' ? 1 : child.support === 'basic' ? 0.92 : 0.85) *
-      (racing.academy ? FAMILY.ACADEMY_DEVELOPMENT : 1);
+      HERITAGE.SUPPORT_DEVELOPMENT[child.support] *
+      (racing.academy ? FAMILY.ACADEMY_DEVELOPMENT : 1) *
+      childTrainingFactor(child) *
+      mentorChildFactor(career, child);
     // Uma temporada equivale às etapas da categoria mais a pré-temporada, em três blocos:
     // a cada bloco, o treinador revê o foco do treino.
     const cycles = (category.rounds + 2) / 3;
@@ -348,9 +389,11 @@ export function closeChildSeason(
   const reputation = reputationAfterSeason(racing.reputation, position, wins, category.tier);
   const season: ChildSeason = { season: career.season, year: career.year, categoryId: category.id, teamName, position, wins, inWorld: world !== null };
   const note = `${child.firstName} terminou ${categoryRef(category.id, 'the')} em ${position}º${wins > 0 ? `, com ${counted(wins, 'vitória', 'vitórias')}` : ''}.`;
+  // Fase 6: a temporada pode revelar mais um talento ou defeito de nascença.
+  const revealed = revealSeasonTrait(child, career);
   return {
     child: {
-      ...child,
+      ...revealed.child,
       driver,
       racing: {
         ...racing,
@@ -359,7 +402,7 @@ export function closeChildSeason(
         seasons: [...racing.seasons, season].slice(-30),
       },
     },
-    note,
+    note: revealed.note ? `${note} ${revealed.note}` : note,
   };
 }
 
@@ -467,16 +510,23 @@ export interface FamilyYearResult {
  * aniversários, formação no kart, vontade de correr, relação com o jogador e
  * plano da temporada seguinte. `worldResults` traz o resultado real dos filhos
  * que correram no campeonato do jogador.
+ *
+ * `keepRacing` (ids de filhos) vale só para o fechamento da sucessão no meio do ano: quem vai herdar
+ * a carreira nas pistas não sai delas ali. Fica de fora do sorteio do filho rebelde e, se o plano da
+ * temporada seguinte o tiraria das pistas (sem dinheiro, passou da idade), fica onde está. Cada
+ * sorteio aqui é do próprio filho: os outros fecham o ano como sempre.
  */
 export function closeFamilyYear(
   career: CareerState,
   worldResults: Readonly<Record<string, { position: number; wins: number; driver: Driver; teamName: string }>> = {},
   keepInWorld: ReadonlySet<string> = new Set(),
+  keepRacing: ReadonlySet<string> = new Set(),
 ): FamilyYearResult {
   const notes: string[] = [];
   const kartBoost = hasPersonalProperty(career.finance, 'kartodromo') ? 1.25 : 1;
   const lifestyleBond = LIFESTYLE_RULES[career.finance.lifestyle].relationship / 2;
-  const children = career.family.children.map((original) => {
+  // Filhos de saves antigos ganham os traços de nascença antes de a temporada poder revelar algum.
+  const children = ensureHeritage(career).family.children.map((original) => {
     let child = original;
     if (child.stage === 'racing') {
       const closed = closeChildSeason(child, career, child.driver ? (worldResults[child.driver.id] ?? null) : null);
@@ -500,20 +550,24 @@ export function closeFamilyYear(
     child = { ...child, bond: Math.round(clamp(child.bond + traitSum(child, 'bond') + lifestyleBond + supportBond + homeBond + (65 - child.bond) * 0.08)) };
     // Um filho rebelde e distante pode largar o automobilismo.
     const inWorld = child.driver !== null && keepInWorld.has(child.driver.id);
+    const staysRacing = keepRacing.has(child.id);
     if (
       child.stage === 'racing' &&
       !inWorld &&
+      !staysRacing &&
       child.traits.includes('rebel') &&
-      child.bond < 25 &&
-      createRng(hashSeed(career.seed, career.season, 'rebel', child.id)).next() < 0.4
+      child.bond < FAMILY.REBEL_QUIT_BOND &&
+      createRng(hashSeed(career.seed, career.season, 'rebel', child.id)).next() < FAMILY.REBEL_QUIT_CHANCE
     ) {
       notes.push(`${child.firstName} rompeu com a família e largou as pistas.`);
       child = { ...child, stage: 'other', racing: child.racing ? { ...child.racing, familyCost: 0 } : null };
     }
     if (child.stage === 'racing' && child.driver && !keepInWorld.has(child.driver.id)) {
       const planned = planChildSeason(child, career);
-      child = planned.child;
-      if (planned.note) notes.push(planned.note);
+      if (!staysRacing || planned.child.stage === 'racing') {
+        child = planned.child;
+        if (planned.note) notes.push(planned.note);
+      }
     }
     // Quem deixou as pistas não guarda mais os dados de piloto (o histórico da carreira fica em `racing`).
     if (child.stage === 'other' && child.driver) child = { ...child, driver: null };
@@ -528,26 +582,12 @@ export function closeFamilyYear(
   return { family: { ...career.family, partner, children }, notes };
 }
 
-/**
- * Avaliação dos treinadores sobre o teto de um filho. Só existe depois de
- * pelo menos um ano de kart (com investimento) ou com a carreira em andamento:
- * antes disso, ninguém viu a criança pilotar.
- */
-export function childScoutReport(child: Child): string | null {
-  if (child.stage !== 'racing' && child.kartYears < 0.5) return null;
-  if (child.talent >= 90) return 'Fora de série';
-  if (child.talent >= 86) return 'Muito promissor';
-  if (child.talent >= 82) return 'Promissor';
-  if (child.talent >= 76) return 'Mediano';
-  return 'Limitado';
-}
-
-/** Texto curto sobre a fase de um filho, para a interface e as mensagens. */
+/** Texto curto sobre a fase de um filho, para a interface e as mensagens (sem gênero: o jogo não sabe o de ninguém). */
 export function childSummary(child: Child): string {
   if (child.stage === 'racing' && child.racing) return `${getCategory(child.racing.categoryId).shortName}, ${child.racing.teamName}`;
   if (child.stage === 'karting') return 'Formação no kart';
   if (child.stage === 'other') return child.racing ? 'Encerrou a carreira de piloto' : 'Seguiu outro caminho';
-  return child.age < FAMILY.KART_START_AGE ? 'Ainda pequeno' : 'Fora das pistas';
+  return child.age < FAMILY.KART_START_AGE ? 'Ainda sem idade para o kart' : 'Fora das pistas';
 }
 
 export const childName = (child: Pick<Child, 'firstName' | 'lastName'>) => fullName(child);

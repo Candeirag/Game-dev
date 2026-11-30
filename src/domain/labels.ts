@@ -120,6 +120,7 @@ export const EVENT_CATEGORY_LABELS: Record<import('./schemas').EventCategory, st
   unexpected: 'Inesperado',
   family: 'Família',
   management: 'Gestão',
+  transition: 'Ano de transição',
   // Fase 5: as cinco categorias dos cartões encadeados.
   track: 'Pista',
   career: 'Carreira',
@@ -166,6 +167,7 @@ export const LEDGER_LABELS: Record<import('./schemas').LedgerKey, string> = {
   job: 'Trabalho paralelo',
   investor: 'Investidor',
   crowdfund: 'Vaquinha da cidade',
+  transition: 'Ano de transição',
 };
 
 export const ROLE_LABELS: Record<import('./schemas').DriverRole, string> = {

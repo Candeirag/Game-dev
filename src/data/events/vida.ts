@@ -45,7 +45,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Prova de matemática na sexta-feira',
-        body: 'A professora marcou a prova bimestral para o mesmo dia do treino livre. Sua mãe já avisou que, se a nota vier vermelha, o kart fica na garagem.',
+        body: 'A professora marcou a prova bimestral para o mesmo dia do treino livre. Em casa, já avisaram que, se a nota vier vermelha, o kart fica na garagem.',
         choices: {
           estudar: {
             label: 'Fazer a prova e chegar ao treino com atraso',
@@ -338,7 +338,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Vestibular no sábado da etapa',
-        body: 'A primeira fase do vestibular caiu no sábado da próxima etapa, bem na hora do treino livre. Seus pais pagaram a inscrição; a equipe conta com você na pista.',
+        body: 'A primeira fase do vestibular caiu no sábado da próxima etapa, bem na hora do treino livre. A família pagou a inscrição; a equipe conta com você na pista.',
         choices: {
           'fazer-prova': {
             label: 'Fazer a prova e chegar só para a classificação',
@@ -355,7 +355,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Cursinho ou pista?',
-        body: 'Seus pais querem matricular você no cursinho pré-vestibular, com aulas aos sábados. Isso significa menos dias de treino justamente na fase mais importante do campeonato.',
+        body: 'Em casa, querem matricular você no cursinho pré-vestibular, com aulas aos sábados. Isso significa menos dias de treino justamente na fase mais importante do campeonato.',
         choices: {
           'fazer-prova': {
             label: 'Topar o cursinho e encaixar os treinos no domingo',
@@ -366,7 +366,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
           },
           'adiar-estudos': {
             label: 'Pedir um ano só para a pista antes do cursinho',
-            outcomes: ['Os pais aceitam, a contragosto. Com mais horas de treino, até o chefe de equipe nota a diferença.'],
+            outcomes: ['A família aceita, a contragosto. Com mais horas de treino, até o chefe de equipe nota a diferença.'],
           },
         },
       },
@@ -489,9 +489,11 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     id: 'pais-brigam-por-dinheiro',
     category: 'personal',
     frequency: 'normal',
+    // Pais sem dinheiro e anônimos: não serve para quem herdou o sobrenome (Fase 6).
     when: [
       { c: 'age', to: 'young' },
       { c: 'cash', atMost: 'tight' },
+      { c: 'generation', max: 1 },
     ],
     choices: [
       {
@@ -578,7 +580,11 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     id: 'irmao-quer-correr',
     category: 'personal',
     frequency: 'normal',
-    when: [{ c: 'age', to: 'young' }],
+    // A família mal paga uma carreira: não serve para quem herdou o sobrenome (Fase 6).
+    when: [
+      { c: 'age', to: 'young' },
+      { c: 'generation', max: 1 },
+    ],
     choices: [
       {
         id: 'ensinar-o-cacula',
@@ -1497,7 +1503,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
         choices: {
           'ligar-para-casa': {
             label: 'Desabafar com a família por mensagem de voz',
-            outcomes: ['Sua mãe manda um áudio de seis minutos com conselho, reza e receita de bolo. Funciona melhor que qualquer curso.'],
+            outcomes: ['No grupo da família, chega um áudio de seis minutos com conselho, reza e receita de bolo. Funciona melhor que qualquer curso.'],
           },
           'visitar-o-brasil': {
             label: 'Tirar uns dias no Brasil para recarregar',
@@ -1603,7 +1609,7 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
           },
           'visitar-o-brasil': {
             label: 'Fazer surpresa e aparecer na festa',
-            outcomes: ['A porta abre e a festa para. Sua mãe derruba o copo, seu pai finge que não chorou. Nenhum dinheiro foi mais bem gasto.'],
+            outcomes: ['A porta abre e a festa para. Alguém derruba o copo, alguém finge que não chorou. Nenhum dinheiro foi mais bem gasto.'],
           },
           'mergulhar-no-trabalho': {
             label: 'Trabalhar o dia todo para não pensar na data',
@@ -1617,7 +1623,11 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     id: 'mudanca-de-casa',
     category: 'personal',
     frequency: 'normal',
-    when: [{ c: 'age', from: 'young' }],
+    // Os pais vendem a casa para um apartamento menor: não serve para quem herdou o sobrenome (Fase 6).
+    when: [
+      { c: 'age', from: 'young' },
+      { c: 'generation', max: 1 },
+    ],
     choices: [
       {
         id: 'encarar-a-mudanca',
@@ -1799,7 +1809,8 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
     id: 'bicho-de-estimacao',
     category: 'personal',
     frequency: 'normal',
-    when: [],
+    // Os pais não têm como pagar o veterinário: não serve para quem herdou o sobrenome (Fase 6).
+    when: [{ c: 'generation', max: 1 }],
     choices: [
       {
         id: 'cuidar-do-bicho',
@@ -1866,6 +1877,150 @@ export const PERSONAL_EVENTS: readonly StoryEventSpec[] = [
           'seguir-o-treino': {
             label: 'Fechar a porta do quarto e esconder o equipamento',
             outcomes: ['O equipamento fica a salvo, e a sua concentração também, apesar do miado indignado na porta toda noite.'],
+          },
+        },
+      },
+    ],
+  },
+  /* ---------------- Filhos que nascem pela vida pessoal (Fase 6) ---------------- */
+
+  {
+    id: 'conversa-sobre-um-filho',
+    category: 'personal',
+    frequency: 'rare',
+    when: [
+      { c: 'has', what: 'roomForChild' },
+      { c: 'age', from: 'young' },
+    ],
+    choices: [
+      {
+        id: 'aumentar-a-familia',
+        outcomes: [
+          {
+            odds: 'sure',
+            effects: [{ e: 'child' }, { e: 'relationship', size: 1 }, { e: 'stat', stat: 'morale', size: 2 }],
+          },
+        ],
+      },
+      { id: 'esperar-mais-um-pouco', outcomes: [{ odds: 'sure', effects: [{ e: 'relationship', size: -1 }] }] },
+    ],
+    variants: [
+      {
+        title: 'A conversa que faltava',
+        body: 'Numa noite sem treino nem viagem, a conversa em casa chega aonde vinha rondando faz tempo: um filho. A agenda da temporada está aberta em cima da mesa, e ninguém olha para ela.',
+        choices: {
+          'aumentar-a-familia': {
+            label: 'Dizer que sim, com o calendário e tudo',
+            outcomes: ['Meses depois, {bebe} chega ao mundo no meio de uma semana de corrida. O cansaço vem, e a alegria vem junto.'],
+          },
+          'esperar-mais-um-pouco': {
+            label: 'Pedir para esperar a temporada acabar',
+            outcomes: ['O assunto volta para a gaveta, mas deixa um silêncio estranho na mesa do jantar.'],
+          },
+        },
+      },
+      {
+        title: 'O quarto dos capacetes',
+        body: 'O quarto de hóspedes vive cheio de capacetes e caixas de peças. Hoje a pergunta veio meio de brincadeira, meio a sério: e se ele virasse um quarto de bebê?',
+        choices: {
+          'aumentar-a-familia': {
+            label: 'Começar a esvaziar o quarto naquele mesmo dia',
+            outcomes: ['{bebe} nasce num domingo de corrida, e o quarto dos capacetes ganha um berço. A coleção vai para a garagem sem reclamação.'],
+          },
+          'esperar-mais-um-pouco': {
+            label: 'Responder que ainda não é a hora',
+            outcomes: ['As caixas de peças continuam no quarto, e a conversa termina mais curta do que começou.'],
+          },
+        },
+      },
+      {
+        title: 'Contas que não são de corrida',
+        body: 'Entre uma viagem e outra, vocês passam uma tarde fazendo contas que não são de vaga nem de patrocínio: escola, pediatra, quem fica em casa nas semanas de corrida.',
+        choices: {
+          'aumentar-a-familia': {
+            label: 'Fechar as contas e decidir que vale a pena',
+            outcomes: ['As contas não fecham com perfeição, mas {bebe} chega e faz todas elas parecerem pequenas.'],
+          },
+          'esperar-mais-um-pouco': {
+            label: 'Deixar as contas para o ano que vem',
+            outcomes: ['As planilhas voltam para a pasta. O assunto fica, à espera de uma temporada mais calma.'],
+          },
+        },
+      },
+    ],
+  },
+  {
+    // A vontade de ter um filho aparece por um empurrão de fora; dá para deixar para depois.
+    id: 'a-familia-pode-crescer',
+    category: 'personal',
+    frequency: 'rare',
+    when: [
+      { c: 'has', what: 'roomForChild' },
+      { c: 'age', from: 'young' },
+    ],
+    choices: [
+      {
+        id: 'tentar-agora',
+        outcomes: [
+          {
+            odds: 'sure',
+            effects: [{ e: 'child' }, { e: 'stat', stat: 'morale', size: 2 }, { e: 'stat', stat: 'form', size: -1 }],
+          },
+        ],
+      },
+      {
+        id: 'deixar-para-depois',
+        outcomes: [
+          {
+            odds: 'sure',
+            effects: [
+              { e: 'stat', stat: 'form', size: 1 },
+              { e: 'relationship', size: -1 },
+            ],
+          },
+        ],
+      },
+    ],
+    variants: [
+      {
+        title: 'Um bebê no colo, no meio do paddock',
+        body: 'Um mecânico da equipe aparece no paddock com o filho recém-nascido, e alguém põe o bebê no seu colo para a foto. À noite, em casa, a conversa volta àquela foto mais de uma vez.',
+        choices: {
+          'tentar-agora': {
+            label: 'Dizer que está na hora de a família de vocês crescer também',
+            outcomes: ['Pouco tempo depois, {bebe} chega ao mundo, e o mecânico é o primeiro a mandar um macacão minúsculo com o número do seu carro.'],
+          },
+          'deixar-para-depois': {
+            label: 'Devolver o bebê, rir e mudar de assunto',
+            outcomes: ['A foto vai para a porta da geladeira, e o assunto fica para outra hora. Os treinos agradecem; o jantar fica um pouco mais quieto.'],
+          },
+        },
+      },
+      {
+        title: 'A pergunta da médica',
+        body: 'Na consulta de rotina, a médica pergunta sem rodeio se vocês pensam em ter um filho: não é urgente, mas o calendário da vida não espera o do campeonato.',
+        choices: {
+          'tentar-agora': {
+            label: 'Sair do consultório com a decisão tomada',
+            outcomes: ['A visita seguinte ao consultório já é para conhecer {bebe}, que chega com a agenda da temporada pregada na porta do quarto.'],
+          },
+          'deixar-para-depois': {
+            label: 'Responder que, por enquanto, a família está do tamanho certo',
+            outcomes: ['A médica anota sem comentar. Na volta para casa, o rádio do carro fala mais alto que vocês dois.'],
+          },
+        },
+      },
+      {
+        title: 'A festa do afilhado',
+        body: 'Na festa de aniversário do afilhado, entre bolo e balões, alguém da família pergunta, alto demais, quando vem um bebê de vocês. A mesa inteira espera a resposta.',
+        choices: {
+          'tentar-agora': {
+            label: 'Responder que talvez seja logo e trocar um olhar cúmplice',
+            outcomes: ['A resposta vira promessa cumprida: na festa seguinte do afilhado, {bebe} está no colo, de chapéu de aniversário torto.'],
+          },
+          'deixar-para-depois': {
+            label: 'Desconversar e puxar o assunto da próxima corrida',
+            outcomes: ['A pergunta morre no meio do parabéns, mas volta com vocês no carro, no caminho de casa.'],
           },
         },
       },

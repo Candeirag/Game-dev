@@ -32,6 +32,7 @@ import { birthTrainingFactor } from '../birth/effects';
 import { closeFamilyYear } from '../dynasty/family';
 import { beginSeasonFamily } from '../dynasty/familyEvents';
 import { checkMortality, touchLineage } from '../dynasty/succession';
+import { pressureSeason } from '../dynasty/surname';
 import { closeAssetsYear, settleDebts } from '../economy/assets';
 import { closeSeasonFinance, payInvestor, post } from './economy';
 import { economyTrainingFactor, hubAfterSigning, moveCost, moveSummary, needsMove, sideJobAllowed } from './hubs';
@@ -40,7 +41,7 @@ import { pushMessages } from './inbox';
 import { licensePointsFor } from './license';
 import { promotedRivals, runAiMarket, updateMarketInterest } from './market';
 import { familyDriverIds, fullName, getPlayer, getTeam } from './selectors';
-import { missedTarget, renewSponsors } from './sponsors';
+import { isFamilySupport, missedTarget, renewSponsors } from './sponsors';
 import { money } from './selectors';
 import { categoryRef } from '@/domain/categoryNames';
 import { counted } from '@/domain/text';
@@ -110,11 +111,10 @@ export function closeSeason(career: CareerState): CareerState {
   // Vaquinha da cidade: a torcida cobra o resultado da temporada seguinte à arrecadação.
   const crowdTarget = crowdfundTarget(career);
   const crowdMissed = crowdTarget !== null && me.position > crowdTarget;
-  const reputationAfter = clamp(
-    reputationAfterSeason(career.reputation, me.position, me.wins, category.tier) + mediaBoost + (crowdMissed ? CROWDFUND.MISS_REPUTATION : 0),
-    0,
-    100,
-  );
+  // Fase 6: o sobrenome (resultado ruim pesa mais) e a equipe da família (comparação com o companheiro).
+  const seasonReputation = reputationAfterSeason(career.reputation, me.position, me.wins, category.tier);
+  const pressure = pressureSeason(career, standings, seasonReputation);
+  const reputationAfter = clamp(seasonReputation + pressure.reputation + mediaBoost + (crowdMissed ? CROWDFUND.MISS_REPUTATION : 0), 0, 100);
   const licensePointsEarned = licensePointsFor(category.id, me.position);
   const license = {
     ...career.license,
@@ -187,6 +187,7 @@ export function closeSeason(career: CareerState): CareerState {
     crowdfund = { ...crowdfund, settled: true };
   }
 
+  notes.push(...pressure.notes);
   notes.push(...assets.notes);
   // A família também fecha o ano: temporada dos filhos, aniversários e a relação do casal.
   const family = closeFamilyYear(career);
@@ -502,7 +503,14 @@ export function startNextSeason(career: CareerState, offerId: string): CareerSta
       `${s.name} rompeu o patrocínio: a meta era terminar entre os ${s.targetPosition} primeiros. Você deixa de receber ${money(career, s.perSeason)} por temporada.`,
     );
   for (const s of sponsors.renewed) news.push(`${s.name} renovou o patrocínio por ${money(career, s.perSeason)} por temporada.`);
-  for (const s of sponsors.left) news.push(s.tier === 0 ? 'O apoio financeiro da família chegou ao fim.' : `${s.name} não renovou o patrocínio.`);
+  for (const s of sponsors.left)
+    news.push(
+      isFamilySupport(s)
+        ? 'O apoio financeiro da família chegou ao fim.'
+        : s.tier === 0
+          ? `${s.name} encerrou o patrocínio.`
+          : `${s.name} não renovou o patrocínio.`,
+    );
 
   let academy = career.academy;
   if (academy && next.tier === 7) {
