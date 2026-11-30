@@ -72,10 +72,11 @@ test('criar carreira, disputar uma etapa inteira e recarregar o save', async ({ 
   await expect(topo).toContainText('Etapa 2 de 10');
   await expect(page.getByRole('img', { name: /^Salvo em/ })).toBeVisible();
 
-  // Recarrega: o save automático traz a carreira de volta, na segunda etapa.
+  // Recarrega: o save automático traz a carreira de volta, na segunda etapa, e na tela em que o jogador
+  // estava (Fase 7): o fim de semana, onde a etapa foi concluída.
   await page.reload();
   await page.getByRole('button', { name: /^Continuar:/ }).click();
-  await page.waitForURL(/#\/dashboard/);
+  await page.waitForURL(/#\/weekend/);
   await expect(page.getByRole('banner').first()).toContainText('Etapa 2 de 10');
   await irPara(page, 'Calendário');
   await expect(page.getByText('1 de 10 etapas disputadas')).toBeVisible();
@@ -126,7 +127,8 @@ test('abre um save da versão 3: a carreira continua inteira e com os nomes pró
   const continuar = page.getByRole('button', { name: /^Continuar:/ });
   await expect(continuar).toContainText('F. Júnior 2033');
   await continuar.click();
-  await page.waitForURL(/#\/dashboard/);
+  // "Continuar" volta à tela em que o jogador estava antes de recarregar (Fase 7): o Histórico.
+  await page.waitForURL(/#\/history/);
   await expect(page.getByRole('banner').first()).toContainText('Etapa 5 de 10');
   expect(erros).toEqual([]);
 });
