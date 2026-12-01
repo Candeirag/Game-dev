@@ -31,7 +31,7 @@ import { CarSprite } from '../components/CarSprite';
 import { Button, Card, Check, Chip, cx, EmptyState, Meter, PageHeader, Pill, Stat, Tabs, TeamSwatch } from '@/ui/kit';
 import { formatMoney } from '../format';
 import { useCareerView } from '../hooks/useCareer';
-import { counted } from '@/domain/text';
+import { capitalize, counted } from '@/domain/text';
 import { ExportReminder } from '../components/SaveNotices';
 import { ScreenAction } from '../layout/ScreenAction';
 import { useReveal } from './useReveal';
@@ -185,7 +185,8 @@ function LadderTab() {
         </div>
         {career.categoryId === 'kart-national' && (
           <p className="mt-2 text-xs text-ink-400">
-            Do kart nacional é possível ir direto {categoryRef(FIRST_FORMULA_CATEGORY_ID, 'para')}, se você cumprir os requisitos.
+            {capitalize(categoryRef('kart-national', 'de', { short: true }))} é possível ir direto {categoryRef(FIRST_FORMULA_CATEGORY_ID, 'para')}, se você
+            cumprir os requisitos.
           </p>
         )}
       </Card>

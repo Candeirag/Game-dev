@@ -234,7 +234,7 @@ export const HEALTH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O punho que estala no volante',
-        body: 'Cada zebra de {pista} subiu direto pelo volante até o seu punho. Na hora de assinar a ficha da próxima inscrição, a caneta treme na sua mão.',
+        body: 'Cada zebra {pista:de} subiu direto pelo volante até o seu punho. Na hora de assinar a ficha da próxima inscrição, a caneta treme na sua mão.',
         choices: {
           proteger: {
             label: 'Usar a munhequeira do fisioterapeuta e treinar menos',
@@ -911,7 +911,7 @@ export const HEALTH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Zumbido depois da batida',
-        body: 'A batida contra a barreira em {pista} foi forte. No centro médico, você diz que está tudo bem, mas a luz da lanterna incomoda e um zumbido não sai do ouvido.',
+        body: 'A batida contra a barreira {pista:em} foi forte. No centro médico, você diz que está tudo bem, mas a luz da lanterna incomoda e um zumbido não sai do ouvido.',
         choices: {
           exames: {
             label: 'Pedir a bateria completa de exames neurológicos',
@@ -959,7 +959,7 @@ export const HEALTH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Enjoo no caminho do box',
-        body: 'Depois do abandono em {pista}, você sai andando dos destroços, mas no caminho do box o estômago vira e a luz do sol parece forte demais.',
+        body: 'Depois do abandono {pista:em}, você sai andando dos destroços, mas no caminho do box o estômago vira e a luz do sol parece forte demais.',
         choices: {
           exames: {
             label: 'Chamar o médico antes de qualquer entrevista',

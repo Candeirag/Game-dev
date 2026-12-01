@@ -74,7 +74,7 @@ Dicas:
 - Cada carreira começa com um nascimento sorteado: cidade, profissão dos pais, quanto a família pode ajudar, cinco aptidões de corpo e mente e três talentos ou defeitos ocultos, que a pista revela. Dá para sortear de novo três vezes antes de começar.
 - No começo, o dinheiro é curto: a família ajuda pouco e por poucos anos, e bons resultados atraem patrocinadores maiores. Uma categoria cara sem patrocínio vira dívida.
 - Terminar entre os três primeiros dá bolsa na vaga do degrau de cima.
-- Do kart nacional dá para ir direto para a Fórmula Júnior.
+- Do Kart Brasileiro dá para ir direto para a Fórmula Júnior.
 - Na Fórmula Elite e no Grand Prix Mundial, atacar a corrida inteira acaba com o combustível antes da bandeirada.
 - Filho sem formação no kart começa a carreira muito atrás; a formação custa pouco perto do que rende.
 - Como dirigente, piloto bom custa caro (ou paga menos pela vaga): a dupla ideal depende do caixa da equipe.

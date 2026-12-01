@@ -184,7 +184,7 @@
   "lastRace": "",
   "lastMoments": "",
   "seasonTotals": "",
-  "hash": "1c4e7f96bfa5d7"
+  "hash": "0b1a564b32e674"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 1",
@@ -201,7 +201,7 @@
   "lastRace": "lima:1:25:finished,kart-regional-s1-trovao-reserve:2:19:finished,cardoso:3:16:finished,wagner:4:12:finished,player:5:10:finished,sato:6:8:finished,schneider:7:6:finished,nogueira:8:4:finished,rocha:9:2:finished,kart-regional-s1-vortex-reserve:10:1:finished,kowalski:11:0:finished,ferraz:12:0:finished,kart-regional-s2-rookie-5:13:0:finished,kart-regional-s1-serra-reserve:14:0:finished,moura:15:0:finished,pires:16:0:finished,alves:17:0:finished,kart-regional-s2-rookie-0:18:0:finished,paredes:19:0:finished,mendes:20:0:finished",
   "lastMoments": "1:start:inside:lost,8:attack:slipstream:lost",
   "seasonTotals": "damage:-280,equipment:-300,job:800,living:-600,seat:-1800,sponsors:3170,training:-300,travel:-300",
-  "hash": "07ca40c9acd6d4"
+  "hash": "019305fac89086"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 2",
@@ -218,7 +218,7 @@
   "lastRace": "lima:1:26:finished,player:2:18:finished,nogueira:3:16:finished,kart-regional-s1-trovao-reserve:4:12:finished,kowalski:5:10:finished,schneider:6:8:finished,ferraz:7:6:finished,paredes:8:4:finished,rocha:9:2:finished,alves:10:1:finished,sato:11:0:finished,moura:12:0:finished,kart-regional-s1-serra-reserve:13:0:finished,cardoso:14:0:finished,pires:15:0:finished,wagner:16:0:finished,kart-regional-s2-rookie-0:17:0:finished,kart-regional-s1-vortex-reserve:18:0:finished,mendes:19:0:dnf,kart-regional-s2-rookie-5:20:0:dnf",
   "lastMoments": "1:start:inside:won,8:attack:wait:lost,17:attack:wait:won",
   "seasonTotals": "bonus:724,damage:-280,equipment:-600,job:1600,living:-1200,seat:-3600,sponsors:6980,training:-600,travel:-600",
-  "hash": "15b24c4127387b"
+  "hash": "0db74c67072302"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 3",
@@ -235,7 +235,7 @@
   "lastRace": "lima:1:27:finished,cardoso:2:18:finished,kowalski:3:15:finished,ferraz:4:12:finished,wagner:5:10:finished,sato:6:8:finished,paredes:7:6:finished,schneider:8:4:finished,kart-regional-s1-trovao-reserve:9:2:finished,rocha:10:1:finished,moura:11:0:finished,kart-regional-s2-rookie-5:12:0:finished,alves:13:0:finished,pires:14:0:finished,kart-regional-s1-serra-reserve:15:0:finished,mendes:16:0:finished,nogueira:17:0:finished,player:18:0:finished,kart-regional-s2-rookie-0:19:0:dnf,kart-regional-s1-vortex-reserve:20:0:dnf",
   "lastMoments": "1:start:inside:lost,7:defense:yield:won,13:attack:wait:lost,21:lastLap:secure:won",
   "seasonTotals": "bonus:724,damage:-1380,equipment:-900,event:-300,job:2400,living:-1800,seat:-5400,sponsors:10790,training:-900,travel:-900",
-  "hash": "000c8a82df1fa5"
+  "hash": "0f6667c9b52372"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 4",
@@ -252,7 +252,7 @@
   "lastRace": "lima:1:27:finished,wagner:2:18:finished,mendes:3:15:finished,kowalski:4:12:finished,schneider:5:10:finished,paredes:6:8:finished,player:7:6:finished,kart-regional-s2-rookie-5:8:4:finished,kart-regional-s1-trovao-reserve:9:2:finished,sato:10:1:finished,cardoso:11:0:finished,kart-regional-s1-vortex-reserve:12:0:finished,kart-regional-s1-serra-reserve:13:0:finished,pires:14:0:finished,kart-regional-s2-rookie-0:15:0:finished,alves:16:0:finished,moura:17:0:finished,rocha:18:0:dnf,ferraz:19:0:dnf,nogueira:20:0:dnf",
   "lastMoments": "1:start:inside:lost,8:attack:slipstream:lost,22:lastLap:secure:won",
   "seasonTotals": "bonus:724,damage:-1380,equipment:-1200,event:-300,job:3200,living:-2400,seat:-7200,sponsors:14600,training:-1200,travel:-1200",
-  "hash": "14d0545e6cbc76"
+  "hash": "0331978b966bf8"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 5",
@@ -269,7 +269,7 @@
   "lastRace": "lima:1:25:finished,wagner:2:19:finished,player:3:15:finished,nogueira:4:13:finished,kowalski:5:10:finished,cardoso:6:8:finished,sato:7:6:finished,kart-regional-s1-serra-reserve:8:4:finished,ferraz:9:2:finished,pires:10:1:finished,schneider:11:0:finished,kart-regional-s2-rookie-5:12:0:finished,mendes:13:0:finished,alves:14:0:finished,paredes:15:0:finished,kart-regional-s1-trovao-reserve:16:0:finished,kart-regional-s2-rookie-0:17:0:finished,rocha:18:0:finished,kart-regional-s1-vortex-reserve:19:0:finished,moura:20:0:finished",
   "lastMoments": "1:start:inside:won,9:attack:slipstream:lost,21:lastLap:secure:won",
   "seasonTotals": "bonus:1448,damage:-1380,equipment:-1500,event:-300,job:4000,living:-3000,seat:-9000,sponsors:18410,training:-1500,travel:-1500",
-  "hash": "0fc330dd442eb0"
+  "hash": "0cc184b6bb0e57"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 6",
@@ -286,7 +286,7 @@
   "lastRace": "lima:1:25:finished,schneider:2:18:finished,player:3:16:finished,sato:4:12:finished,cardoso:5:10:finished,kart-regional-s2-rookie-5:6:8:finished,ferraz:7:6:finished,mendes:8:5:finished,nogueira:9:2:finished,kart-regional-s1-vortex-reserve:10:1:finished,wagner:11:0:finished,kart-regional-s2-rookie-0:12:0:finished,pires:13:0:finished,alves:14:0:finished,kart-regional-s1-serra-reserve:15:0:finished,moura:16:0:finished,rocha:17:0:finished,kowalski:18:0:finished,paredes:19:0:dnf,kart-regional-s1-trovao-reserve:20:0:dnf",
   "lastMoments": "1:start:inside:won,8:attack:dive:won,15:attack:wait:lost,23:lastLap:secure:won",
   "seasonTotals": "bonus:2172,damage:-1380,equipment:-1800,event:-300,job:4800,living:-3600,seat:-10800,sponsors:22220,training:-1800,travel:-1800",
-  "hash": "157d931d4e5d33"
+  "hash": "06c6de8dab8992"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 7",
@@ -303,7 +303,7 @@
   "lastRace": "nogueira:1:26:finished,cardoso:2:19:finished,sato:3:15:finished,kowalski:4:12:finished,pires:5:10:finished,rocha:6:8:finished,lima:7:6:finished,player:8:4:finished,kart-regional-s1-trovao-reserve:9:2:finished,kart-regional-s2-rookie-5:10:1:finished,wagner:11:0:finished,kart-regional-s1-serra-reserve:12:0:finished,paredes:13:0:finished,moura:14:0:finished,mendes:15:0:finished,kart-regional-s1-vortex-reserve:16:0:finished,alves:17:0:finished,schneider:18:0:finished,kart-regional-s2-rookie-0:19:0:finished,ferraz:20:0:dnf",
   "lastMoments": "1:start:inside:won,8:attack:dive:lost,18:attack:wait:lost,22:lastLap:secure:won",
   "seasonTotals": "bonus:2172,damage:-1380,equipment:-2100,event:-300,job:5600,living:-4200,seat:-12600,sponsors:26030,training:-2100,travel:-2100",
-  "hash": "179078584a09c4"
+  "hash": "1a626db8054bb5"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 8",
@@ -320,7 +320,7 @@
   "lastRace": "lima:1:26:finished,cardoso:2:18:finished,kowalski:3:15:finished,player:4:13:finished,paredes:5:10:finished,sato:6:8:finished,ferraz:7:6:finished,kart-regional-s2-rookie-5:8:4:finished,nogueira:9:2:finished,mendes:10:1:finished,rocha:11:0:finished,pires:12:0:finished,kart-regional-s1-serra-reserve:13:0:finished,kart-regional-s1-trovao-reserve:14:0:finished,moura:15:0:finished,alves:16:0:finished,kart-regional-s1-vortex-reserve:17:0:finished,kart-regional-s2-rookie-0:18:0:finished,wagner:19:0:dnf,schneider:20:0:dnf",
   "lastMoments": "1:start:inside:won,23:lastLap:allIn:won",
   "seasonTotals": "bonus:2172,damage:-1380,equipment:-2400,event:-600,job:6400,living:-4800,seat:-14400,sponsors:29840,training:-2400,travel:-2400",
-  "hash": "032d529d97ac8f"
+  "hash": "022b909231d4dd"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 9",
@@ -337,7 +337,7 @@
   "lastRace": "nogueira:1:26:finished,kowalski:2:18:finished,lima:3:15:finished,player:4:12:finished,ferraz:5:10:finished,kart-regional-s2-rookie-5:6:8:finished,paredes:7:7:finished,sato:8:4:finished,mendes:9:2:finished,schneider:10:1:finished,cardoso:11:0:finished,kart-regional-s1-serra-reserve:12:0:finished,kart-regional-s1-trovao-reserve:13:0:finished,pires:14:0:finished,kart-regional-s1-vortex-reserve:15:0:finished,rocha:16:0:finished,alves:17:0:finished,wagner:18:0:finished,kart-regional-s2-rookie-0:19:0:finished,moura:20:0:dnf",
   "lastMoments": "1:start:inside:lost,7:attack:dive:lost,13:attack:dive:touch",
   "seasonTotals": "bonus:2172,damage:-1720,equipment:-2700,event:300,job:7200,living:-5400,seat:-16200,sponsors:33650,training:-2700,travel:-2700",
-  "hash": "006d66e247758d"
+  "hash": "0f0c18817d2ad4"
  },
  {
   "label": "A · kart-regional · temporada 2 · etapa 10",
@@ -354,7 +354,7 @@
   "lastRace": "player:1:26:finished,lima:2:18:finished,kowalski:3:15:finished,mendes:4:12:finished,kart-regional-s1-trovao-reserve:5:10:finished,sato:6:8:finished,nogueira:7:6:finished,wagner:8:4:finished,cardoso:9:3:finished,rocha:10:1:finished,ferraz:11:0:finished,kart-regional-s2-rookie-5:12:0:finished,schneider:13:0:finished,paredes:14:0:finished,alves:15:0:finished,moura:16:0:finished,kart-regional-s1-serra-reserve:17:0:finished,pires:18:0:finished,kart-regional-s2-rookie-0:19:0:finished,kart-regional-s1-vortex-reserve:20:0:dnf",
   "lastMoments": "1:start:inside:lost,22:lastLap:allIn:won",
   "seasonTotals": "",
-  "hash": "04e2c9539e61ee"
+  "hash": "18271d6944750d"
  },
  {
   "label": "A · virada para a temporada 3 (kart-national)",
@@ -728,7 +728,7 @@
   "lastRace": "f4-s4-0-second:1:25:finished,kart-national-s3-1-first:2:19:finished,player:3:15:finished,kart-national-s3-1-second:4:12:finished,f4-s4-2-first:5:10:finished,f4-s4-3-first:6:8:finished,f4-s4-1-second:7:7:finished,f4-s4-1-first:8:4:finished,f4-s4-0-first:9:2:finished,f4-s4-4-first:10:1:finished,f4-s4-6-first:11:0:finished,f4-s4-7-first:12:0:finished,paredes:13:0:finished,kart-national-s3-0-second:14:0:finished,f4-s4-7-second:15:0:finished,f4-s4-5-first:16:0:finished,f4-s4-8-first:17:0:finished,f4-s4-8-second:18:0:finished,f4-s4-9-second:19:0:finished,f4-s4-9-first:20:0:finished",
   "lastMoments": "1:start:inside:won,6:attack:dive:lost,16:lastLap:allIn:won",
   "seasonTotals": "",
-  "hash": "0dbf0e6f079e62"
+  "hash": "0a2040e42537ba"
  },
  {
   "label": "A · virada para a temporada 5 (f4)",
@@ -745,7 +745,7 @@
   "lastRace": "",
   "lastMoments": "",
   "seasonTotals": "",
-  "hash": "0cbf1a0658bd94"
+  "hash": "07a3f42c1602b2"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 1",
@@ -754,7 +754,7 @@
   "round": 1,
   "cash": 260635,
   "netWorth": 260635,
-  "reputation": 43,
+  "reputation": 42,
   "position": 1,
   "points": 26,
   "standings": "player:26,f4-s4-3-first:19,f4-s4-1-first:15,f4-s4-6-first:12,f4-s4-0-second:10,f4-s4-0-reserve:8,f4-s4-2-first:6,kart-national-s3-0-second:4,f4-s4-4-first:2,f4-s5-rookie-5:1,f4-s4-5-first:0,kart-national-s3-1-second:0,f4-s4-3-reserve:0,f4-s4-1-reserve:0,f4-s4-7-first:0,f4-s4-8-first:0,f4-s5-rookie-0:0,paredes:0,f4-s4-7-second:0,f4-s4-2-reserve:0",
@@ -762,7 +762,7 @@
   "lastRace": "player:1:26:finished,f4-s4-3-first:2:19:finished,f4-s4-1-first:3:15:finished,f4-s4-6-first:4:12:finished,f4-s4-0-second:5:10:finished,f4-s4-0-reserve:6:8:finished,f4-s4-2-first:7:6:finished,kart-national-s3-0-second:8:4:finished,f4-s4-4-first:9:2:finished,f4-s5-rookie-5:10:1:finished,f4-s4-5-first:11:0:finished,kart-national-s3-1-second:12:0:finished,f4-s4-3-reserve:13:0:finished,f4-s4-1-reserve:14:0:finished,f4-s4-7-first:15:0:finished,f4-s4-8-first:16:0:finished,f4-s5-rookie-0:17:0:finished,paredes:18:0:finished,f4-s4-7-second:19:0:finished,f4-s4-2-reserve:20:0:finished",
   "lastMoments": "1:start:inside:won,17:lastLap:allIn:lost",
   "seasonTotals": "bonus:22876,equipment:-3500,job:800,living:-3000,seat:-31500,sponsors:57190,training:-2500,travel:-4000",
-  "hash": "069a510f404a77"
+  "hash": "085c1ca7008cfe"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 2",
@@ -771,7 +771,7 @@
   "round": 2,
   "cash": 274125,
   "netWorth": 274125,
-  "reputation": 44,
+  "reputation": 43,
   "position": 3,
   "points": 26,
   "standings": "f4-s4-0-second:36,f4-s4-6-first:27,player:26,f4-s4-3-first:25,f4-s4-1-first:25,f4-s4-2-first:24,f4-s4-0-reserve:20,f4-s4-4-first:10,kart-national-s3-0-second:6,f4-s4-5-first:5,f4-s5-rookie-5:1,f4-s4-3-reserve:1,kart-national-s3-1-second:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-7-first:0,paredes:0,f4-s4-8-first:0,f4-s5-rookie-0:0,f4-s4-2-reserve:0",
@@ -779,7 +779,7 @@
   "lastRace": "f4-s4-0-second:1:26:finished,f4-s4-2-first:2:18:finished,f4-s4-6-first:3:15:finished,f4-s4-0-reserve:4:12:finished,f4-s4-1-first:5:10:finished,f4-s4-4-first:6:8:finished,f4-s4-3-first:7:6:finished,f4-s4-5-first:8:5:finished,kart-national-s3-0-second:9:2:finished,f4-s4-3-reserve:10:1:finished,kart-national-s3-1-second:11:0:finished,f4-s5-rookie-5:12:0:finished,f4-s4-7-second:13:0:finished,f4-s4-1-reserve:14:0:finished,player:15:0:finished,paredes:16:0:finished,f4-s5-rookie-0:17:0:finished,f4-s4-2-reserve:18:0:finished,f4-s4-8-first:19:0:finished,f4-s4-7-first:20:0:finished",
   "lastMoments": "1:start:inside:lost,7:attack:dive:lost,12:attack:dive:lost,18:lastLap:allIn:won",
   "seasonTotals": "bonus:22876,equipment:-7000,job:1600,living:-6000,seat:-63000,sponsors:114380,training:-5000,travel:-8000",
-  "hash": "114414a9e17690"
+  "hash": "149fb98130ff29"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 3",
@@ -788,7 +788,7 @@
   "round": 3,
   "cash": 287615,
   "netWorth": 287615,
-  "reputation": 44,
+  "reputation": 43,
   "position": 6,
   "points": 26,
   "standings": "f4-s4-1-first:52,f4-s4-0-second:46,f4-s4-2-first:42,f4-s4-6-first:35,f4-s4-0-reserve:32,player:26,f4-s4-3-first:26,f4-s4-4-first:25,kart-national-s3-0-second:12,f4-s4-5-first:7,kart-national-s3-1-second:4,f4-s5-rookie-5:1,f4-s4-3-reserve:1,f4-s4-7-first:0,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-8-first:0,f4-s4-2-reserve:0,f4-s5-rookie-0:0",
@@ -796,7 +796,7 @@
   "lastRace": "f4-s4-1-first:1:27:finished,f4-s4-2-first:2:18:finished,f4-s4-4-first:3:15:finished,f4-s4-0-reserve:4:12:finished,f4-s4-0-second:5:10:finished,f4-s4-6-first:6:8:finished,kart-national-s3-0-second:7:6:finished,kart-national-s3-1-second:8:4:finished,f4-s4-5-first:9:2:finished,f4-s4-3-first:10:1:finished,player:11:0:finished,f4-s4-7-first:12:0:finished,paredes:13:0:finished,f4-s4-8-first:14:0:finished,f4-s4-3-reserve:15:0:finished,f4-s4-2-reserve:16:0:finished,f4-s5-rookie-5:17:0:finished,f4-s4-7-second:18:0:finished,f4-s4-1-reserve:19:0:finished,f4-s5-rookie-0:20:0:finished",
   "lastMoments": "1:start:inside:won,6:attack:wait:lost,12:attack:wait:lost",
   "seasonTotals": "bonus:22876,equipment:-10500,job:2400,living:-9000,seat:-94500,sponsors:171570,training:-7500,travel:-12000",
-  "hash": "1b7d0619f21f75"
+  "hash": "03b1b03eff9eb4"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 4",
@@ -805,7 +805,7 @@
   "round": 4,
   "cash": 301105,
   "netWorth": 301105,
-  "reputation": 44,
+  "reputation": 43,
   "position": 7,
   "points": 26,
   "standings": "f4-s4-1-first:78,f4-s4-0-second:64,f4-s4-2-first:57,f4-s4-6-first:48,f4-s4-0-reserve:42,f4-s4-4-first:33,player:26,f4-s4-3-first:26,kart-national-s3-0-second:13,f4-s4-5-first:13,kart-national-s3-1-second:4,f4-s4-7-first:4,f4-s4-8-first:2,f4-s5-rookie-5:1,f4-s4-3-reserve:1,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0,f4-s5-rookie-0:0",
@@ -813,7 +813,7 @@
   "lastRace": "f4-s4-1-first:1:26:finished,f4-s4-0-second:2:18:finished,f4-s4-2-first:3:15:finished,f4-s4-6-first:4:13:finished,f4-s4-0-reserve:5:10:finished,f4-s4-4-first:6:8:finished,f4-s4-5-first:7:6:finished,f4-s4-7-first:8:4:finished,f4-s4-8-first:9:2:finished,kart-national-s3-0-second:10:1:finished,f4-s4-3-first:11:0:finished,kart-national-s3-1-second:12:0:finished,player:13:0:finished,f4-s5-rookie-5:14:0:finished,f4-s4-3-reserve:15:0:finished,f4-s4-1-reserve:16:0:finished,f4-s4-2-reserve:17:0:finished,paredes:18:0:finished,f4-s4-7-second:19:0:finished,f4-s5-rookie-0:20:0:finished",
   "lastMoments": "1:start:inside:lost,5:attack:dive:lost,10:attack:dive:won,13:lastLap:allIn:lost",
   "seasonTotals": "bonus:22876,equipment:-14000,job:3200,living:-12000,seat:-126000,sponsors:228760,training:-10000,travel:-16000",
-  "hash": "1c0f4ed4329e97"
+  "hash": "0bf8494472c7cc"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 5",
@@ -822,7 +822,7 @@
   "round": 5,
   "cash": 313095,
   "netWorth": 313095,
-  "reputation": 44,
+  "reputation": 43,
   "position": 8,
   "points": 26,
   "standings": "f4-s4-1-first:97,f4-s4-2-first:82,f4-s4-0-second:76,f4-s4-6-first:57,f4-s4-0-reserve:52,f4-s4-3-first:41,f4-s4-4-first:35,player:26,kart-national-s3-0-second:17,f4-s4-5-first:13,f4-s5-rookie-5:7,f4-s4-7-first:5,kart-national-s3-1-second:4,f4-s4-8-first:2,f4-s4-3-reserve:1,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0,f4-s5-rookie-0:0",
@@ -830,7 +830,7 @@
   "lastRace": "f4-s4-2-first:1:25:finished,f4-s4-1-first:2:19:finished,f4-s4-3-first:3:15:finished,f4-s4-0-second:4:12:finished,f4-s4-0-reserve:5:10:finished,f4-s4-6-first:6:9:finished,f4-s5-rookie-5:7:6:finished,kart-national-s3-0-second:8:4:finished,f4-s4-4-first:9:2:finished,f4-s4-7-first:10:1:finished,kart-national-s3-1-second:11:0:finished,player:12:0:finished,f4-s4-3-reserve:13:0:finished,f4-s4-5-first:14:0:finished,paredes:15:0:finished,f4-s5-rookie-0:16:0:finished,f4-s4-2-reserve:17:0:finished,f4-s4-1-reserve:18:0:finished,f4-s4-8-first:19:0:finished,f4-s4-7-second:20:0:dnf",
   "lastMoments": "1:start:inside:won,9:attack:wait:won,15:lastLap:secure:won",
   "seasonTotals": "bonus:22876,equipment:-17500,event:-1500,job:4000,living:-15000,seat:-157500,sponsors:285950,training:-12500,travel:-20000",
-  "hash": "12bfd4cefc0e5f"
+  "hash": "1795d4a520c5bb"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 6",
@@ -839,7 +839,7 @@
   "round": 6,
   "cash": 349461,
   "netWorth": 349461,
-  "reputation": 44,
+  "reputation": 43,
   "position": 7,
   "points": 41,
   "standings": "f4-s4-1-first:109,f4-s4-0-second:94,f4-s4-2-first:86,f4-s4-6-first:83,f4-s4-0-reserve:54,f4-s4-4-first:45,player:41,f4-s4-3-first:41,f4-s4-5-first:22,kart-national-s3-0-second:18,f4-s5-rookie-5:13,f4-s4-7-first:5,kart-national-s3-1-second:4,f4-s4-8-first:2,f4-s4-3-reserve:1,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0,f4-s5-rookie-0:0",
@@ -847,7 +847,7 @@
   "lastRace": "f4-s4-6-first:1:26:finished,f4-s4-0-second:2:18:finished,player:3:15:finished,f4-s4-1-first:4:12:finished,f4-s4-4-first:5:10:finished,f4-s4-5-first:6:9:finished,f4-s5-rookie-5:7:6:finished,f4-s4-2-first:8:4:finished,f4-s4-0-reserve:9:2:finished,kart-national-s3-0-second:10:1:finished,paredes:11:0:finished,f4-s4-3-first:12:0:finished,kart-national-s3-1-second:13:0:finished,f4-s4-1-reserve:14:0:finished,f4-s4-8-first:15:0:finished,f4-s4-3-reserve:16:0:finished,f4-s4-7-first:17:0:finished,f4-s5-rookie-0:18:0:finished,f4-s4-2-reserve:19:0:finished,f4-s4-7-second:20:0:finished",
   "lastMoments": "1:start:inside:won,6:attack:slipstream:lost",
   "seasonTotals": "bonus:45752,equipment:-21000,event:-1500,job:4800,living:-18000,seat:-189000,sponsors:343140,training:-15000,travel:-24000",
-  "hash": "008ae8193d2352"
+  "hash": "140820a9402271"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 7",
@@ -856,7 +856,7 @@
   "round": 7,
   "cash": 361451,
   "netWorth": 361451,
-  "reputation": 44,
+  "reputation": 43,
   "position": 7,
   "points": 50,
   "standings": "f4-s4-1-first:124,f4-s4-2-first:112,f4-s4-0-second:106,f4-s4-6-first:101,f4-s4-0-reserve:56,f4-s4-3-first:51,player:50,f4-s4-4-first:49,f4-s4-5-first:22,f4-s5-rookie-5:19,kart-national-s3-0-second:19,f4-s4-7-first:5,kart-national-s3-1-second:4,f4-s4-8-first:2,f4-s4-3-reserve:1,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s5-rookie-0:0,f4-s4-2-reserve:0",
@@ -864,7 +864,7 @@
   "lastRace": "f4-s4-2-first:1:26:finished,f4-s4-6-first:2:18:finished,f4-s4-1-first:3:15:finished,f4-s4-0-second:4:12:finished,f4-s4-3-first:5:10:finished,player:6:9:finished,f4-s5-rookie-5:7:6:finished,f4-s4-4-first:8:4:finished,f4-s4-0-reserve:9:2:finished,kart-national-s3-0-second:10:1:finished,f4-s4-5-first:11:0:finished,f4-s4-7-first:12:0:finished,kart-national-s3-1-second:13:0:finished,f4-s4-3-reserve:14:0:finished,f4-s5-rookie-0:15:0:finished,paredes:16:0:finished,f4-s4-2-reserve:17:0:finished,f4-s4-1-reserve:18:0:finished,f4-s4-7-second:19:0:finished,f4-s4-8-first:20:0:finished",
   "lastMoments": "1:start:inside:lost,7:attack:dive:lost,14:attack:dive:lost,19:lastLap:allIn:won",
   "seasonTotals": "bonus:45752,equipment:-24500,event:-3000,job:5600,living:-21000,seat:-220500,sponsors:400330,training:-17500,travel:-28000",
-  "hash": "03e294f3954ff0"
+  "hash": "07d56fb2bd69d7"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 8",
@@ -873,15 +873,15 @@
   "round": 8,
   "cash": 374941,
   "netWorth": 374941,
-  "reputation": 44,
+  "reputation": 43,
   "position": 8,
   "points": 50,
-  "standings": "f4-s4-1-first:149,f4-s4-2-first:131,f4-s4-0-second:112,f4-s4-6-first:109,f4-s4-0-reserve:68,f4-s4-3-first:66,f4-s4-4-first:59,player:50,f4-s4-5-first:22,kart-national-s3-0-second:21,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:5,kart-national-s3-1-second:4,f4-s4-3-reserve:2,paredes:0,f4-s5-rookie-0:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0",
+  "standings": "f4-s4-1-first:149,f4-s4-2-first:131,f4-s4-0-second:112,f4-s4-6-first:109,f4-s4-0-reserve:68,f4-s4-3-first:66,f4-s4-4-first:59,player:50,f4-s4-5-first:22,kart-national-s3-0-second:21,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:5,kart-national-s3-1-second:4,f4-s4-3-reserve:2,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s5-rookie-0:0,f4-s4-2-reserve:0",
   "teams": "f4-dragon-motorsport:240,f4-velocita-junior:217,f4-prisma-racing:134,f4-iberica-racing:109,f4-van-aalst-racing:87,f4-riviera-junior-team:19,f4-sakura-racing:6,f4-kestrel-autosport:6,f4-lone-star-academy:5,f4-southern-cross-motorsport:0",
-  "lastRace": "f4-s4-1-first:1:25:finished,f4-s4-2-first:2:19:finished,f4-s4-3-first:3:15:finished,f4-s4-0-reserve:4:12:finished,f4-s4-4-first:5:10:finished,f4-s4-6-first:6:8:finished,f4-s4-0-second:7:6:finished,f4-s4-8-first:8:4:finished,kart-national-s3-0-second:9:2:finished,f4-s4-3-reserve:10:1:finished,kart-national-s3-1-second:11:0:finished,f4-s4-5-first:12:0:finished,f4-s5-rookie-0:13:0:finished,player:14:0:finished,f4-s5-rookie-5:15:0:finished,f4-s4-1-reserve:16:0:finished,f4-s4-7-first:17:0:finished,f4-s4-7-second:18:0:finished,paredes:19:0:finished,f4-s4-2-reserve:20:0:finished",
-  "lastMoments": "1:start:outside:won,9:attack:dive:won",
+  "lastRace": "f4-s4-1-first:1:25:finished,f4-s4-2-first:2:19:finished,f4-s4-3-first:3:15:finished,f4-s4-0-reserve:4:12:finished,f4-s4-4-first:5:10:finished,f4-s4-6-first:6:8:finished,f4-s4-0-second:7:6:finished,f4-s4-8-first:8:4:finished,kart-national-s3-0-second:9:2:finished,f4-s4-3-reserve:10:1:finished,kart-national-s3-1-second:11:0:finished,player:12:0:finished,f4-s4-5-first:13:0:finished,f4-s5-rookie-0:14:0:finished,f4-s5-rookie-5:15:0:finished,f4-s4-1-reserve:16:0:finished,f4-s4-7-first:17:0:finished,f4-s4-7-second:18:0:finished,paredes:19:0:finished,f4-s4-2-reserve:20:0:finished",
+  "lastMoments": "1:start:outside:won,11:attack:dive:won,14:lastLap:allIn:won",
   "seasonTotals": "bonus:45752,equipment:-28000,event:-3000,job:6400,living:-24000,seat:-252000,sponsors:457520,training:-20000,travel:-32000",
-  "hash": "1cfd7e88730116"
+  "hash": "1f268370f927e5"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 9",
@@ -890,15 +890,15 @@
   "round": 9,
   "cash": 386931,
   "netWorth": 386931,
-  "reputation": 44,
+  "reputation": 43,
   "position": 8,
-  "points": 59,
-  "standings": "f4-s4-1-first:164,f4-s4-2-first:141,f4-s4-6-first:113,f4-s4-0-second:112,f4-s4-0-reserve:87,f4-s4-3-first:72,f4-s4-4-first:71,player:59,kart-national-s3-1-second:29,f4-s4-5-first:24,kart-national-s3-0-second:22,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:5,f4-s4-3-reserve:2,paredes:0,f4-s5-rookie-0:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0",
-  "teams": "f4-dragon-motorsport:254,f4-velocita-junior:251,f4-prisma-racing:136,f4-iberica-racing:130,f4-van-aalst-racing:94,f4-kestrel-autosport:31,f4-riviera-junior-team:19,f4-sakura-racing:6,f4-lone-star-academy:5,f4-southern-cross-motorsport:0",
-  "lastRace": "kart-national-s3-1-second:1:25:finished,f4-s4-0-reserve:2:19:finished,f4-s4-1-first:3:15:finished,f4-s4-4-first:4:12:finished,f4-s4-2-first:5:10:finished,player:6:9:finished,f4-s4-3-first:7:6:finished,f4-s4-6-first:8:4:finished,f4-s4-5-first:9:2:finished,kart-national-s3-0-second:10:1:finished,paredes:11:0:finished,f4-s4-3-reserve:12:0:finished,f4-s5-rookie-5:13:0:finished,f4-s5-rookie-0:14:0:finished,f4-s4-1-reserve:15:0:finished,f4-s4-2-reserve:16:0:finished,f4-s4-0-second:17:0:finished,f4-s4-7-first:18:0:finished,f4-s4-7-second:19:0:finished,f4-s4-8-first:20:0:dnf",
-  "lastMoments": "1:start:outside:lost,10:attack:dive:lost",
+  "points": 58,
+  "standings": "f4-s4-1-first:164,f4-s4-2-first:141,f4-s4-6-first:115,f4-s4-0-second:112,f4-s4-0-reserve:87,f4-s4-4-first:71,f4-s4-3-first:70,player:58,kart-national-s3-1-second:29,f4-s4-5-first:24,kart-national-s3-0-second:22,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:5,f4-s4-3-reserve:2,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s5-rookie-0:0,f4-s4-2-reserve:0",
+  "teams": "f4-dragon-motorsport:256,f4-velocita-junior:251,f4-prisma-racing:136,f4-iberica-racing:129,f4-van-aalst-racing:92,f4-kestrel-autosport:31,f4-riviera-junior-team:19,f4-sakura-racing:6,f4-lone-star-academy:5,f4-southern-cross-motorsport:0",
+  "lastRace": "kart-national-s3-1-second:1:25:finished,f4-s4-0-reserve:2:19:finished,f4-s4-1-first:3:15:finished,f4-s4-4-first:4:12:finished,f4-s4-2-first:5:10:finished,player:6:8:finished,f4-s4-6-first:7:6:finished,f4-s4-3-first:8:4:finished,f4-s4-5-first:9:2:finished,kart-national-s3-0-second:10:1:finished,paredes:11:0:finished,f4-s4-3-reserve:12:0:finished,f4-s5-rookie-5:13:0:finished,f4-s5-rookie-0:14:0:finished,f4-s4-1-reserve:15:0:finished,f4-s4-2-reserve:16:0:finished,f4-s4-0-second:17:0:finished,f4-s4-7-first:18:0:finished,f4-s4-7-second:19:0:finished,f4-s4-8-first:20:0:dnf",
+  "lastMoments": "1:start:outside:lost,12:attack:wait:lost",
   "seasonTotals": "bonus:45752,equipment:-31500,event:-4500,job:7200,living:-27000,seat:-283500,sponsors:514710,training:-22500,travel:-36000",
-  "hash": "12897bbc685ab0"
+  "hash": "0a2a2eb6b8ae82"
  },
  {
   "label": "A · f4 · temporada 5 · etapa 10",
@@ -907,15 +907,15 @@
   "round": 10,
   "cash": 371073,
   "netWorth": 371073,
-  "reputation": 45,
+  "reputation": 44,
   "position": 8,
-  "points": 65,
-  "standings": "f4-s4-1-first:179,f4-s4-2-first:149,f4-s4-6-first:125,f4-s4-0-second:122,f4-s4-0-reserve:106,f4-s4-4-first:97,f4-s4-3-first:72,player:65,kart-national-s3-1-second:33,f4-s4-5-first:26,kart-national-s3-0-second:22,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:6,f4-s4-3-reserve:2,paredes:0,f4-s5-rookie-0:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s4-2-reserve:0",
-  "teams": "f4-velocita-junior:285,f4-dragon-motorsport:274,f4-iberica-racing:162,f4-prisma-racing:148,f4-van-aalst-racing:94,f4-kestrel-autosport:35,f4-riviera-junior-team:19,f4-sakura-racing:6,f4-lone-star-academy:6,f4-southern-cross-motorsport:0",
-  "lastRace": "f4-s4-4-first:1:26:finished,f4-s4-0-reserve:2:19:finished,f4-s4-1-first:3:15:finished,f4-s4-6-first:4:12:finished,f4-s4-0-second:5:10:finished,f4-s4-2-first:6:8:finished,player:7:6:finished,kart-national-s3-1-second:8:4:finished,f4-s4-5-first:9:2:finished,f4-s4-7-first:10:1:finished,kart-national-s3-0-second:11:0:finished,f4-s4-3-reserve:12:0:finished,f4-s4-3-first:13:0:finished,f4-s5-rookie-5:14:0:finished,f4-s5-rookie-0:15:0:finished,paredes:16:0:finished,f4-s4-1-reserve:17:0:finished,f4-s4-7-second:18:0:finished,f4-s4-2-reserve:19:0:finished,f4-s4-8-first:20:0:dnf",
+  "points": 62,
+  "standings": "f4-s4-1-first:179,f4-s4-2-first:149,f4-s4-6-first:127,f4-s4-0-second:122,f4-s4-0-reserve:106,f4-s4-4-first:97,f4-s4-3-first:70,player:62,kart-national-s3-1-second:35,f4-s4-5-first:26,kart-national-s3-0-second:22,f4-s5-rookie-5:19,f4-s4-8-first:6,f4-s4-7-first:6,f4-s4-3-reserve:2,paredes:0,f4-s4-7-second:0,f4-s4-1-reserve:0,f4-s5-rookie-0:0,f4-s4-2-reserve:0",
+  "teams": "f4-velocita-junior:285,f4-dragon-motorsport:276,f4-iberica-racing:159,f4-prisma-racing:148,f4-van-aalst-racing:92,f4-kestrel-autosport:37,f4-riviera-junior-team:19,f4-sakura-racing:6,f4-lone-star-academy:6,f4-southern-cross-motorsport:0",
+  "lastRace": "f4-s4-4-first:1:26:finished,f4-s4-0-reserve:2:19:finished,f4-s4-1-first:3:15:finished,f4-s4-6-first:4:12:finished,f4-s4-0-second:5:10:finished,f4-s4-2-first:6:8:finished,kart-national-s3-1-second:7:6:finished,player:8:4:finished,f4-s4-5-first:9:2:finished,f4-s4-7-first:10:1:finished,kart-national-s3-0-second:11:0:finished,f4-s4-3-reserve:12:0:finished,f4-s4-3-first:13:0:finished,f4-s5-rookie-5:14:0:finished,f4-s5-rookie-0:15:0:finished,paredes:16:0:finished,f4-s4-1-reserve:17:0:finished,f4-s4-7-second:18:0:finished,f4-s4-2-reserve:19:0:finished,f4-s4-8-first:20:0:dnf",
   "lastMoments": "1:start:inside:won,6:attack:dive:won,11:attack:slipstream:lost",
   "seasonTotals": "",
-  "hash": "01b1e43f1c6ad8"
+  "hash": "030b3ecd7967a0"
  },
  {
   "label": "A · virada para a temporada 6 (f3)",
@@ -924,7 +924,7 @@
   "round": 0,
   "cash": 301073,
   "netWorth": 301073,
-  "reputation": 45,
+  "reputation": 44,
   "position": 20,
   "points": 0,
   "standings": "f3-s6-0-first:0,f3-s6-0-second:0,f3-s6-1-first:0,f3-s6-1-second:0,f3-s6-2-first:0,f3-s6-3-first:0,f3-s6-4-first:0,f3-s6-5-first:0,f3-s6-6-first:0,f3-s6-6-second:0,f3-s6-7-first:0,f3-s6-7-second:0,f3-s6-8-second:0,f3-s6-9-first:0,f3-s6-9-second:0,f4-s4-0-second:0,f4-s4-1-first:0,f4-s4-2-first:0,f4-s4-6-first:0,player:0",
@@ -932,7 +932,7 @@
   "lastRace": "",
   "lastMoments": "",
   "seasonTotals": "moving:-70000",
-  "hash": "1a1ba09307eaff"
+  "hash": "150f9aef781caf"
  },
  {
   "label": "C · save aberto",

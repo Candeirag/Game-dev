@@ -916,7 +916,7 @@ export const CHAINS_C: readonly StoryChainSpec[] = [
         variants: [
           {
             title: 'Fiscais levam a peça para medir',
-            body: 'Na chegada aos boxes em {pista}, os fiscais técnicos desmontam justamente o assoalho do boato. {pessoa:peca-medida-chefe} cruza os braços na porta do box. Os seus {pontos} de hoje dependem de uma régua e de um laudo.',
+            body: 'Na chegada aos boxes {pista:em}, os fiscais técnicos desmontam justamente o assoalho do boato. {pessoa:peca-medida-chefe} cruza os braços na porta do box. Os seus {pontos} de hoje dependem de uma régua e de um laudo.',
             choices: {
               'acompanhar-a-medicao': {
                 label: 'Acompanhar a medição ao lado dos fiscais',

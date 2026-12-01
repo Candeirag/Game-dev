@@ -18,11 +18,16 @@ import type { CategoryDefinition } from './categories';
  *   retas longas facilitam a ultrapassagem e valorizam o motor; trechos
  *   travados valorizam o chassi; asfalto abrasivo e curvas de raio longo
  *   desgastam mais os pneus.
+ * - gender: o gênero do nome ('m' para "o Kartódromo…", "o Circuito…", "o
+ *   Autódromo…", "o Anel…"; 'f' para "a Pista…", "a Arena…"; null para um
+ *   nome sem artigo). Em frase, o nome sai por `trackRef`
+ *   (`src/domain/trackNames.ts`), que acerta "no", "na", "do", "da".
  */
 export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'vale-do-sol',
     name: 'Kartódromo Vale do Sol',
+    gender: 'm',
     city: 'Cotia',
     state: 'SP',
     country: 'BR',
@@ -39,6 +44,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'lagoa-azul',
     name: 'Circuito Lagoa Azul',
+    gender: 'm',
     city: 'Londrina',
     state: 'PR',
     country: 'BR',
@@ -55,6 +61,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'serra-gaucha',
     name: 'Kartódromo Vale dos Sinos',
+    gender: 'm',
     city: 'Nova Santa Rita',
     state: 'RS',
     country: 'BR',
@@ -71,6 +78,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'planalto',
     name: 'Autódromo de Kart do Planalto',
+    gender: 'm',
     city: 'Brasília',
     state: 'DF',
     country: 'BR',
@@ -87,6 +95,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'mantiqueira',
     name: 'Kartódromo das Represas',
+    gender: 'm',
     city: 'São Paulo',
     state: 'SP',
     country: 'BR',
@@ -103,6 +112,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'litoral-norte',
     name: 'Circuito Litoral Norte',
+    gender: 'm',
     city: 'Joinville',
     state: 'SC',
     country: 'BR',
@@ -119,6 +129,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'triangulo',
     name: 'Kartódromo do Triângulo',
+    gender: 'm',
     city: 'Uberlândia',
     state: 'MG',
     country: 'BR',
@@ -135,6 +146,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'pampas',
     name: 'Circuito dos Pampas',
+    gender: 'm',
     city: 'Viamão',
     state: 'RS',
     country: 'BR',
@@ -151,6 +163,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'cerrado-paulista',
     name: 'Kartódromo Cerrado Paulista',
+    gender: 'm',
     city: 'Birigui',
     state: 'SP',
     country: 'BR',
@@ -167,6 +180,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
   {
     id: 'guanabara',
     name: 'Kartódromo Guanabara',
+    gender: 'm',
     city: 'Guapimirim',
     state: 'RJ',
     country: 'BR',
@@ -185,6 +199,7 @@ export const BR_KART_TRACKS: readonly Track[] = [
 type Row = [
   id: string,
   name: string,
+  gender: Track['gender'],
   city: string,
   country: string,
   lengthMeters: number,
@@ -200,9 +215,25 @@ type Row = [
 
 const fromRows = (rows: readonly Row[]): Track[] =>
   rows.map(
-    ([id, name, city, country, lengthMeters, baseLapTime, laps, overtakingDifficulty, tyreWear, powerSensitivity, rainChance, baseTrackTemp, description]) => ({
+    ([
       id,
       name,
+      gender,
+      city,
+      country,
+      lengthMeters,
+      baseLapTime,
+      laps,
+      overtakingDifficulty,
+      tyreWear,
+      powerSensitivity,
+      rainChance,
+      baseTrackTemp,
+      description,
+    ]) => ({
+      id,
+      name,
+      gender,
       city,
       state: '',
       country,
@@ -225,11 +256,42 @@ const fromRows = (rows: readonly Row[]): Track[] =>
  * números são os mesmos das pistas brasileiras.
  */
 export const WORLD_KART_TRACKS: readonly Track[] = fromRows([
-  ['garda', 'Pista do Lago de Garda', 'Lonato', 'IT', 1200, 46.5, 22, 0.45, 1.0, 0.5, 0.2, 28, 'O templo do kart europeu: técnica, rápida e sempre lotada.'],
-  ['limburg', 'Kartódromo de Limburgo', 'Genk', 'BE', 1360, 52.0, 20, 0.4, 1.0, 0.55, 0.4, 20, 'Traçado fluido e clima belga: a chuva aparece sem avisar.'],
+  [
+    'garda',
+    'Pista do Lago de Garda',
+    'f',
+    'Lonato',
+    'IT',
+    1200,
+    46.5,
+    22,
+    0.45,
+    1.0,
+    0.5,
+    0.2,
+    28,
+    'O templo do kart europeu: técnica, rápida e sempre lotada.',
+  ],
+  [
+    'limburg',
+    'Kartódromo de Limburgo',
+    'm',
+    'Genk',
+    'BE',
+    1360,
+    52.0,
+    20,
+    0.4,
+    1.0,
+    0.55,
+    0.4,
+    20,
+    'Traçado fluido e clima belga: a chuva aparece sem avisar.',
+  ],
   [
     'sarthe-kart',
     'Circuito de Kart do Sarthe',
+    'm',
     'Le Mans',
     'FR',
     1384,
@@ -242,12 +304,13 @@ export const WORLD_KART_TRACKS: readonly Track[] = fromRows([
     24,
     'Retas longas ao lado do circuito das 24 Horas. Vácuo decide.',
   ],
-  ['zuera', 'Circuito de Aragão', 'Zuera', 'ES', 1700, 61.0, 17, 0.3, 1.2, 0.7, 0.08, 38, 'O mais longo e veloz do calendário, sob calor seco.'],
-  ['wackersdorf', 'Arena da Baviera', 'Wackersdorf', 'DE', 1190, 47.5, 22, 0.55, 0.9, 0.4, 0.35, 22, 'Travado e exigente: largar na frente vale ouro.'],
-  ['kristianstad', 'Pista da Escânia', 'Kristianstad', 'SE', 1221, 48.8, 21, 0.5, 0.9, 0.45, 0.35, 18, 'Asfalto frio e pouca aderência no verão sueco.'],
+  ['zuera', 'Circuito de Aragão', 'm', 'Zuera', 'ES', 1700, 61.0, 17, 0.3, 1.2, 0.7, 0.08, 38, 'O mais longo e veloz do calendário, sob calor seco.'],
+  ['wackersdorf', 'Arena da Baviera', 'f', 'Wackersdorf', 'DE', 1190, 47.5, 22, 0.55, 0.9, 0.4, 0.35, 22, 'Travado e exigente: largar na frente vale ouro.'],
+  ['kristianstad', 'Pista da Escânia', 'f', 'Kristianstad', 'SE', 1221, 48.8, 21, 0.5, 0.9, 0.45, 0.35, 18, 'Asfalto frio e pouca aderência no verão sueco.'],
   [
     'pfi',
     'Circuito de Lincolnshire',
+    'm',
     'Grantham',
     'GB',
     1382,
@@ -263,6 +326,7 @@ export const WORLD_KART_TRACKS: readonly Track[] = fromRows([
   [
     'portimao-kart',
     'Kartódromo do Algarve',
+    'm',
     'Portimão',
     'PT',
     1531,
@@ -275,8 +339,23 @@ export const WORLD_KART_TRACKS: readonly Track[] = fromRows([
     34,
     'Sobe e desce com curvas longas que castigam os pneus.',
   ],
-  ['franciacorta', 'Pista da Lombardia', 'Castrezzato', 'IT', 1300, 50.5, 20, 0.5, 0.95, 0.45, 0.25, 26, 'Moderna e equilibrada, palco de decisões de título.'],
-  ['al-ain', 'Circuito do Oásis', 'Al Ain', 'AE', 1600, 60.0, 17, 0.35, 1.25, 0.6, 0.02, 40, 'Final no deserto: calor extremo e desgaste alto.'],
+  [
+    'franciacorta',
+    'Pista da Lombardia',
+    'f',
+    'Castrezzato',
+    'IT',
+    1300,
+    50.5,
+    20,
+    0.5,
+    0.95,
+    0.45,
+    0.25,
+    26,
+    'Moderna e equilibrada, palco de decisões de título.',
+  ],
+  ['al-ain', 'Circuito do Oásis', 'm', 'Al Ain', 'AE', 1600, 60.0, 17, 0.35, 1.25, 0.6, 0.02, 40, 'Final no deserto: calor extremo e desgaste alto.'],
 ]);
 
 /**
@@ -288,6 +367,7 @@ export const CIRCUITS: readonly Track[] = fromRows([
   [
     'sao-paulo',
     'Autódromo Paulista',
+    'm',
     'São Paulo',
     'BR',
     4309,
@@ -300,10 +380,11 @@ export const CIRCUITS: readonly Track[] = fromRows([
     38,
     'Curto, em sentido anti-horário, com subida longa até a reta. Chuva de verão é comum.',
   ],
-  ['melbourne', 'Circuito do Lago', 'Melbourne', 'AU', 5278, 79.0, 1, 0.5, 0.95, 0.55, 0.2, 32, 'Semipermanente e rápido, com muros próximos.'],
+  ['melbourne', 'Circuito do Lago', 'm', 'Melbourne', 'AU', 5278, 79.0, 1, 0.5, 0.95, 0.55, 0.2, 32, 'Semipermanente e rápido, com muros próximos.'],
   [
     'imola',
     'Autódromo da Emília',
+    'm',
     'Ímola',
     'IT',
     4909,
@@ -316,17 +397,47 @@ export const CIRCUITS: readonly Track[] = fromRows([
     30,
     'Estreito e à moda antiga: ultrapassar é difícil, errar custa caro.',
   ],
-  ['barcelona', 'Circuito da Catalunha', 'Barcelona', 'ES', 4657, 73.5, 1, 0.6, 1.2, 0.45, 0.1, 40, 'Curvas longas de alta que devoram os pneus.'],
-  ['monaco', 'Circuito do Principado', 'Monte Carlo', 'MC', 3337, 72.0, 1, 0.95, 0.75, 0.15, 0.15, 36, 'Ruas apertadas: a classificação decide quase tudo.'],
-  ['montreal', 'Circuito da Ilha', 'Montreal', 'CA', 4361, 73.0, 1, 0.35, 0.9, 0.7, 0.3, 30, 'Retas, freadas fortes e muros: safety car frequente.'],
-  ['silverstone', 'Circuito do Aeródromo', 'Silverstone', 'GB', 5891, 87.5, 1, 0.4, 1.25, 0.5, 0.35, 28, 'Curvas de altíssima velocidade e tempo instável.'],
-  ['spa', 'Circuito das Ardenas', 'Spa', 'BE', 7004, 105.0, 1, 0.3, 1.05, 0.7, 0.45, 24, 'O mais longo do calendário. Pode chover em metade da pista.'],
-  ['budapest', 'Anel do Danúbio', 'Budapeste', 'HU', 4381, 77.5, 1, 0.75, 1.0, 0.25, 0.15, 44, 'Travado e quente: um kartódromo gigante.'],
-  ['monza', 'Autódromo do Parque Real', 'Monza', 'IT', 5793, 81.0, 1, 0.3, 0.9, 0.9, 0.2, 34, 'O templo da velocidade: motor e vácuo acima de tudo.'],
-  ['singapura', 'Circuito da Marina', 'Singapura', 'SG', 4940, 91.5, 1, 0.8, 1.05, 0.3, 0.35, 34, 'Corrida noturna de rua, longa e fisicamente brutal.'],
-  ['suzuka', 'Circuito do Oito', 'Suzuka', 'JP', 5807, 89.5, 1, 0.6, 1.2, 0.5, 0.3, 30, 'Traçado em oito, técnico e veloz: o preferido dos pilotos.'],
-  ['austin', 'Circuito do Texas', 'Austin', 'US', 5513, 95.0, 1, 0.4, 1.15, 0.55, 0.15, 36, 'Subida cega na largada e sequência de esses de alta.'],
-  ['abu-dhabi', 'Circuito do Golfo', 'Abu Dhabi', 'AE', 5281, 84.5, 1, 0.5, 0.95, 0.6, 0.02, 34, 'Final ao entardecer, praticamente sem chance de chuva.'],
+  ['barcelona', 'Circuito da Catalunha', 'm', 'Barcelona', 'ES', 4657, 73.5, 1, 0.6, 1.2, 0.45, 0.1, 40, 'Curvas longas de alta que devoram os pneus.'],
+  [
+    'monaco',
+    'Circuito do Principado',
+    'm',
+    'Monte Carlo',
+    'MC',
+    3337,
+    72.0,
+    1,
+    0.95,
+    0.75,
+    0.15,
+    0.15,
+    36,
+    'Ruas apertadas: a classificação decide quase tudo.',
+  ],
+  ['montreal', 'Circuito da Ilha', 'm', 'Montreal', 'CA', 4361, 73.0, 1, 0.35, 0.9, 0.7, 0.3, 30, 'Retas, freadas fortes e muros: safety car frequente.'],
+  [
+    'silverstone',
+    'Circuito do Aeródromo',
+    'm',
+    'Silverstone',
+    'GB',
+    5891,
+    87.5,
+    1,
+    0.4,
+    1.25,
+    0.5,
+    0.35,
+    28,
+    'Curvas de altíssima velocidade e tempo instável.',
+  ],
+  ['spa', 'Circuito das Ardenas', 'm', 'Spa', 'BE', 7004, 105.0, 1, 0.3, 1.05, 0.7, 0.45, 24, 'O mais longo do calendário. Pode chover em metade da pista.'],
+  ['budapest', 'Anel do Danúbio', 'm', 'Budapeste', 'HU', 4381, 77.5, 1, 0.75, 1.0, 0.25, 0.15, 44, 'Travado e quente: um kartódromo gigante.'],
+  ['monza', 'Autódromo do Parque Real', 'm', 'Monza', 'IT', 5793, 81.0, 1, 0.3, 0.9, 0.9, 0.2, 34, 'O templo da velocidade: motor e vácuo acima de tudo.'],
+  ['singapura', 'Circuito da Marina', 'm', 'Singapura', 'SG', 4940, 91.5, 1, 0.8, 1.05, 0.3, 0.35, 34, 'Corrida noturna de rua, longa e fisicamente brutal.'],
+  ['suzuka', 'Circuito do Oito', 'm', 'Suzuka', 'JP', 5807, 89.5, 1, 0.6, 1.2, 0.5, 0.3, 30, 'Traçado em oito, técnico e veloz: o preferido dos pilotos.'],
+  ['austin', 'Circuito do Texas', 'm', 'Austin', 'US', 5513, 95.0, 1, 0.4, 1.15, 0.55, 0.15, 36, 'Subida cega na largada e sequência de esses de alta.'],
+  ['abu-dhabi', 'Circuito do Golfo', 'm', 'Abu Dhabi', 'AE', 5281, 84.5, 1, 0.5, 0.95, 0.6, 0.02, 34, 'Final ao entardecer, praticamente sem chance de chuva.'],
 ]);
 
 export const TRACKS: readonly Track[] = [...BR_KART_TRACKS, ...WORLD_KART_TRACKS, ...CIRCUITS];

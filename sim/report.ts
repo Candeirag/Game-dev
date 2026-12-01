@@ -776,6 +776,7 @@ function dynastySection(d: DynastyStats): string[] {
     `Parentes por caminho (os filhos que não herdaram): ${RELATIVE_PATHS.map((path) => `${RELATIVE_PATH_INFO[path].label}: ${d.relatives[path]}`).join(' · ')}.`,
     `Ano de transição da 1ª geração: ${transitionOrder.map((role) => `${TRANSITION_ROLE_INFO[role].label}: ${d.transition[role]}`).join(' · ')} · sem ano de transição: ${d.transition.none}.`,
     `Depois de parar de correr (1ª geração, temporadas por carreira): ano de transição: ${decimal(d.afterDriving.transition, 2)} · equipe própria: ${decimal(d.afterDriving.owner, 2)} · cargo de chefe de equipe: ${decimal(d.afterDriving.principal, 2)} · sem equipe: ${decimal(d.afterDriving.none, 2)}.`,
+    `Eventos de gestão do dirigente (1ª geração): ${d.managementEvents.events}, em ${d.managementEvents.careers} de ${careers}${d.managementEvents.careers ? ` (${decimal(d.managementEvents.events / d.managementEvents.careers)} por carreira com evento)` : ''}. Textos repetidos para o mesmo dirigente: ${d.managementEvents.repeatedTexts} (em ${d.managementEvents.careersWithRepeats} de ${careers}).`,
     `Equipe da família: a 2ª geração correu por ela em ${counted(d.familyTeam.seasons, 'temporada', 'temporadas')}, em ${d.familyTeam.careers} de ${counted(d.gen2.careers, 'carreira', 'carreiras')}.`,
     '',
     ...paragraph(

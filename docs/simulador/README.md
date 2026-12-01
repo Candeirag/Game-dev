@@ -92,9 +92,11 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   quem já está no primeiro degrau, do próprio kart regional). O relatório separa o motivo: nenhuma equipe fez proposta, havia proposta e faltou dinheiro, ou
   faltou outro requisito. No jogo de hoje ninguém fica um ano inteiro sem correr.
 - As decisões que a última etapa deixa pendentes são resolvidas depois do fechamento do ano e
-  antes de medir o caixa e de escolher a proposta, como faz o jogador. O jogo congela a posição
-  final no fechamento: um evento da última etapa que tire pontos depois disso não muda a posição
-  registrada (é assim no jogo de hoje, não só no simulador).
+  antes de medir o caixa e de escolher a proposta, como faz o jogador. O jogo registra a posição
+  final no fechamento e, desde a Fase 8, nada mexe nos pontos depois dele: a vistoria que pode
+  tirar os pontos da etapa não sai na última, e um ajuste de pontos que chegue com o ano fechado
+  (cartão de save antigo) não vale. Até a Fase 7, um evento da última etapa podia tirar pontos
+  depois do fechamento e deixar a tabela final diferente da posição registrada.
 - "Chegar" a um degrau é subir até ele: quem pula um degrau por um atalho e depois cai nele não
   entra na linha desse degrau.
 - A população da amostra é fixa (`SIM_POPULATION` em `sim/run.ts`): se o jogo ganhar um perfil ou
@@ -103,6 +105,9 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
 - Cada semente tem um piloto diferente (perfil, idade de 14 a 17 anos e equipe de estreia), sempre
   o mesmo para a mesma semente. Desde a Fase 2, cada piloto tem também o nascimento da semente (o
   primeiro sorteio, sem refazer); quem nasce no interior começa na equipe menor do regional.
+- Na seção 11, a linha "Eventos de gestão do dirigente" (Fase 8) conta os eventos que a 1ª geração
+  viu no comando de uma equipe e os textos (título, corpo, rótulo de escolha ou desfecho) que o mesmo
+  dirigente leu mais de uma vez: tem de dar zero. Até a Fase 7 cada tipo de evento tinha um texto só.
 - A seção 8 (Fase 3) mede a economia e as portas. "Porta" é uma vaga, fora a de aluguel, que o
   piloto consegue aceitar com o que tem, pela academia, com a vaquinha ou com um investidor. A
   maior sequência de temporadas sem porta numa carreira não pode passar de 2. "Resultado do ano" é

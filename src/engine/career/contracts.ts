@@ -34,10 +34,13 @@ export const CONTRACT_RULES = {
   MAX_SEAT_DISCOUNT: 0.45,
   /** Custo, em pontos de interesse, de cada pedido na negociação. */
   DEMAND_COST: { salary: 8, seat: 8, bonus: 5, role: 15, shorter: 4, longer: 0, clause: 8 },
-  /** Tamanho de cada concessão. */
+  /** Tamanho de cada concessão: salário e vaga andam 12%; os quatro bônus, 25%. */
   SALARY_STEP: 0.12,
   SEAT_STEP: 0.12,
   BONUS_STEP: 0.25,
+  /** Contrato mais longo: no máximo três temporadas, e só de uma equipe com interesse de 60 ou mais. */
+  MAX_YEARS: 3,
+  LONGER_MIN_INTEREST: 60,
   /** Tolerância de crédito: a equipe aceita o piloto se a dívida projetada não passar de 30% do custo líquido da vaga. */
   CREDIT_TOLERANCE: 0.3,
   /**
@@ -347,7 +350,7 @@ export function negotiate(offer: Offer, demand: NegotiationDemand): NegotiationR
     bonus: offer.bonuses.win <= 0,
     role: offer.role === 'first' || !offer.firstDriverPossible,
     shorter: offer.years <= 1,
-    longer: offer.years >= 3 || offer.interest < 60,
+    longer: offer.years >= CONTRACT_RULES.MAX_YEARS || offer.interest < CONTRACT_RULES.LONGER_MIN_INTEREST,
     clause: offer.clauses.performanceTarget === null,
   };
   const cost = CONTRACT_RULES.DEMAND_COST[demand];
@@ -373,15 +376,17 @@ export function negotiate(offer: Offer, demand: NegotiationDemand): NegotiationR
       next.seatCost = roundTo(offer.seatCost * (1 - CONTRACT_RULES.SEAT_STEP), 500);
       message = 'A equipe aceitou reduzir o custo da vaga.';
       break;
-    case 'bonus':
+    case 'bonus': {
+      const raise = 1 + CONTRACT_RULES.BONUS_STEP;
       next.bonuses = {
-        win: Math.round(offer.bonuses.win * 1.25),
-        podium: Math.round(offer.bonuses.podium * 1.25),
-        point: Math.round(offer.bonuses.point * 1.25),
-        title: Math.round(offer.bonuses.title * 1.25),
+        win: Math.round(offer.bonuses.win * raise),
+        podium: Math.round(offer.bonuses.podium * raise),
+        point: Math.round(offer.bonuses.point * raise),
+        title: Math.round(offer.bonuses.title * raise),
       };
       message = 'A equipe aceitou melhorar os bônus.';
       break;
+    }
     case 'role':
       next.role = 'first';
       message = 'A equipe aceitou dar a você o status de primeiro piloto.';

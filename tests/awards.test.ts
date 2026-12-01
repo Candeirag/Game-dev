@@ -84,7 +84,8 @@ describe('prêmios de fim de temporada', () => {
     // ace: 11 posições (11). underdog na chuva: 10 posições + pódio + chuva (13,5).
     const award = seasonAwards(seasonWith(rounds)).find((a) => a.kind === 'overtake');
     expect(award?.driverId).toBe(underdog.id);
-    expect(award?.detail).toMatch(/^De 13º a 3º em .+, na chuva$/);
+    // A pista entra com a preposição contraída com o artigo do nome ("no Kartódromo…", "na Pista…").
+    expect(award?.detail).toMatch(/^De 13º a 3º n[oa] .+, na chuva$/);
   });
 
   it('equipe do ano: pontos e o que a equipe tirou acima da força do carro', () => {
@@ -152,7 +153,7 @@ describe('momentos marcantes', () => {
     const first = win(base, 1);
     const after = recordRoundMilestones({ ...base, rounds: [first] }, first);
     expect(after.milestones.map((m) => m.kind)).toEqual(['firstWin']);
-    expect(nextUnseenMilestone(after)?.detail).toMatch(/^Largou em 4º e venceu em /);
+    expect(nextUnseenMilestone(after)?.detail).toMatch(/^Largou em 4º e venceu n[oa] /);
     const second = win(after, 2);
     expect(recordRoundMilestones({ ...after, rounds: [first, second] }, second).milestones).toHaveLength(1);
     // Visto, sai da fila.

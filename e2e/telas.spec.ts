@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
+  ROTULOS_ANTIGOS_DO_KART,
   SAVES,
   TELAS,
   abrirSave,
@@ -571,6 +572,28 @@ for (const formato of TELAS) {
       await page.getByRole('button', { name: 'Conquistas' }).click();
       await expect(page.getByRole('heading', { name: 'Conquistas', level: 1 })).toBeVisible();
       await conferirTela(page, 'conquistas-menu', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('barra do topo: os rótulos curtos do kart cabem inteiros (Kart Mundial e Kart Brasileiro)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      await abrirSave(page, SAVES.dirigenteNoKartMundial);
+      // O rótulo da categoria com o ano, na barra do topo. Nenhum nome antigo sobra na tela.
+      const rotulo = page
+        .locator('header')
+        .getByText(/^Kart Mundial \d{4}$/)
+        .first();
+      await expect(rotulo).toBeVisible();
+      await expect(page.locator('body')).not.toContainText(ROTULOS_ANTIGOS_DO_KART);
+      const inteiro = (texto?: string) =>
+        rotulo.evaluate((el, novo) => {
+          if (novo) el.textContent = novo;
+          return el.scrollWidth <= el.clientWidth;
+        }, texto);
+      expect(await inteiro()).toBe(true);
+      await conferirTela(page, 'painel-kart-mundial', formato.nome);
+      // O rótulo mais longo de hoje, o do Campeonato Brasileiro de Kart, no mesmo lugar e com a mesma fonte.
+      expect(await inteiro('Kart Brasileiro 2035')).toBe(true);
       expect(erros).toEqual([]);
     });
 

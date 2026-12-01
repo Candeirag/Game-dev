@@ -51,6 +51,11 @@ export const SAVES = {
    * Saves da versão 11 (Fase 7): o fim de semana com a meta do olheiro; o fechamento com o título,
    * os prêmios do ano e a tela do primeiro título por mostrar; e logo depois da primeira vitória.
    */
+  /**
+   * O dirigente no Campeonato Mundial de Kart, num save da versão 11, de antes de cada categoria de
+   * kart ter um nome só: abre pela migração 11 → 12, com o rótulo "Kart Mundial" na barra do topo.
+   */
+  dirigenteNoKartMundial: 'tests/fixtures/v11/dirigente-no-meio-da-temporada.json',
   metasComOlheiro: 'tests/fixtures/v11/metas-com-olheiro.json',
   fimDeTemporadaComPremios: 'tests/fixtures/v11/fim-de-temporada-com-premios.json',
   momentoPrimeiraVitoria: 'tests/fixtures/v11/momento-primeira-vitoria.json',
@@ -58,6 +63,12 @@ export const SAVES = {
 
 /** Nomes de marcas reais que saves antigos traziam por extenso e que não podem aparecer em tela nenhuma. */
 export const NOMES_ANTIGOS = /\bF[1-4]\b|Fórmula [1-4]\b/;
+
+/**
+ * Os rótulos curtos que o Campeonato Brasileiro e o Mundial de Kart tinham até o save 11 (o "nacional"
+ * e o "internacional" depois de "Kart"), que não podem sobrar em tela nenhuma depois da migração.
+ */
+export const ROTULOS_ANTIGOS_DO_KART = /Kart (?:Inter)?[Nn]acional/;
 
 /** Erros de página e de console acumulados durante um teste. */
 export function vigiarErros(page: Page): string[] {

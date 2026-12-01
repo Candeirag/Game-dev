@@ -24,6 +24,7 @@ import {
   TRANSITION_ROLES,
   type CareerState,
   type HeirOption,
+  type PendingEvent,
   type RelativePath,
   type Succession,
   type TransitionRole,
@@ -160,6 +161,9 @@ export interface AfterDrivingSample {
   owner: number;
   principal: number;
   none: number;
+  /** Eventos de gestão que o dirigente viu (Fase 8), e os textos deles que o mesmo personagem leu mais de uma vez (tem de dar zero). */
+  managementEvents: number;
+  managementRepeats: number;
 }
 
 export interface DynastySample {
@@ -250,6 +254,37 @@ function successionSample(before: CareerState, after: CareerState, heir: HeirOpt
   };
 }
 
+/** Os eventos de gestão do modo dirigente começam assim (`management/events.ts`). */
+const MANAGEMENT_PREFIX = 'management-';
+
+/** Os textos que o jogador lê num evento: título, corpo, rótulo de cada escolha e texto de cada desfecho (a conta da seção 10). */
+const eventTexts = (event: PendingEvent): string[] =>
+  [event.title, event.body, ...event.choices.flatMap((c) => [c.label, ...c.outcomes.map((o) => o.text)])].filter((text) => text !== '');
+
+/**
+ * Acompanha os eventos de gestão de uma dinastia (Fase 8): cada evento conta uma vez (pelo id), e
+ * cada texto, por personagem (a memória dos textos é do personagem: outro dirigente da família pode
+ * ler o mesmo texto). Só lê a carreira.
+ */
+function watchManagementEvents(after: AfterDrivingSample): (career: CareerState) => void {
+  const seen = new Set<string>();
+  const texts = new Map<string, number>();
+  return (career) => {
+    for (const event of career.pendingEvents) {
+      if (!event.definitionId.startsWith(MANAGEMENT_PREFIX) || seen.has(event.id)) continue;
+      seen.add(event.id);
+      after.managementEvents++;
+      for (const text of eventTexts(event)) {
+        const key = `${career.playerDriverId}|${text}`;
+        const times = (texts.get(key) ?? 0) + 1;
+        texts.set(key, times);
+        // O texto conta como repetido uma vez só, na segunda leitura.
+        if (times === 2) after.managementRepeats++;
+      }
+    }
+  };
+}
+
 /** Uma temporada da 1ª geração fora das pistas, no fechamento: no ano de transição, dona de equipe, chefe contratada ou sem equipe. */
 function countAfterDriving(after: AfterDrivingSample, career: CareerState): void {
   if (career.transition?.season === career.season) after.transitionSeasons++;
@@ -289,7 +324,16 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
   const gen1: GenerationSample = { startAge, startTier: firstSeasons[0]?.tier ?? 1, seasons: firstSeasons.map(fromSeasonSample), end: 'limit' };
   let gen2: GenerationSample | null = null;
   let succession: SuccessionSample | null = null;
-  const afterDriving: AfterDrivingSample = { transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 };
+  const afterDriving: AfterDrivingSample = {
+    transition: null,
+    transitionSeasons: 0,
+    owner: 0,
+    principal: 0,
+    none: 0,
+    managementEvents: 0,
+    managementRepeats: 0,
+  };
+  const watchManagement = watchManagementEvents(afterDriving);
   let c = start;
   try {
     for (let step = 0; ; step++) {
@@ -342,7 +386,10 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
 
       // Fora das pistas (só a 1ª geração): a temporada como dirigente e o fechamento.
       if (c.nextRoundIndex < c.calendar.length) {
-        while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playExecutiveRound(c, choices);
+        while (c.nextRoundIndex < c.calendar.length && !c.succession) {
+          c = playExecutiveRound(c, choices);
+          watchManagement(c);
+        }
         checkCareer(c);
         countAfterDriving(afterDriving, c);
         if (c.succession) continue;
@@ -461,6 +508,11 @@ export interface DynastyStats {
   transition: Record<TransitionRole, number> & { none: number };
   /** Temporadas da 1ª geração depois de parar de correr, em média por carreira. */
   afterDriving: { transition: number; owner: number; principal: number; none: number };
+  /**
+   * Eventos de gestão do modo dirigente (Fase 8): quantos a 1ª geração viu, em quantas carreiras, e
+   * os textos que o mesmo dirigente leu mais de uma vez (a soma das carreiras e quantas têm algum).
+   */
+  managementEvents: { events: number; careers: number; repeatedTexts: number; careersWithRepeats: number };
   /** Temporadas da 2ª geração pela equipe da família, e em quantas carreiras. */
   familyTeam: { seasons: number; careers: number };
 }
@@ -594,6 +646,12 @@ export function dynastyStats(dynasties: readonly DynastySample[]): DynastyStats 
       owner: mean(dynasties.map((d) => d.afterDriving.owner)),
       principal: mean(dynasties.map((d) => d.afterDriving.principal)),
       none: mean(dynasties.map((d) => d.afterDriving.none)),
+    },
+    managementEvents: {
+      events: sum(dynasties.map((d) => d.afterDriving.managementEvents)),
+      careers: dynasties.filter((d) => d.afterDriving.managementEvents > 0).length,
+      repeatedTexts: sum(dynasties.map((d) => d.afterDriving.managementRepeats)),
+      careersWithRepeats: dynasties.filter((d) => d.afterDriving.managementRepeats > 0).length,
     },
     familyTeam: {
       seasons: sum(reached.map((d) => d.gen2.seasons.filter((s) => s.familyTeam).length)),
