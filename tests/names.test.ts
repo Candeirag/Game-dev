@@ -7,10 +7,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_NAMES, categoryRef } from '@/domain/categoryNames';
+import { trackRef } from '@/domain/trackNames';
 import { CATEGORY_IDS } from '@/domain/schemas';
 import { capitalize } from '@/domain/text';
 import { CATEGORIES } from '@/data/categories';
 import { F1_TEAM_NAMES, f1TeamId, initialTeams } from '@/data/teams';
+import { TRACKS, getTrack } from '@/data/tracks';
 import { VEHICLES } from '@/data/vehicles';
 import { categoryRequirements } from './engineApi';
 import { newCareer } from './helpers';
@@ -87,6 +89,72 @@ describe('o nome na frase', () => {
     expect(categoryRef('f3', 'para', { short: true })).toBe('para a F. Sprint');
     expect(categoryRef('kart-national', 'para', { short: true })).toBe('para o Kart Nacional');
     expect(capitalize(categoryRef('kart-regional', 'de'))).toBe('Do Campeonato Regional de Kart');
+  });
+});
+
+describe('o nome da pista na frase', () => {
+  it('toda pista tem o gênero do nome definido, de acordo com a palavra que o abre', () => {
+    expect(TRACKS.length).toBe(34);
+    for (const track of TRACKS) {
+      const head = track.name.split(' ')[0];
+      const expected = { Kartódromo: 'm', Circuito: 'm', Autódromo: 'm', Anel: 'm', Pista: 'f', Arena: 'f' }[head ?? ''];
+      // Um nome novo com outra palavra na frente precisa entrar nesta lista com o gênero conferido.
+      expect(expected, track.name).toBeDefined();
+      expect(track.gender, track.name).toBe(expected);
+    }
+    expect(TRACKS.filter((t) => t.gender === 'f').map((t) => t.name)).toEqual([
+      'Pista do Lago de Garda',
+      'Arena da Baviera',
+      'Pista da Escânia',
+      'Pista da Lombardia',
+    ]);
+  });
+
+  it('nome masculino: a preposição se contrai com "o"', () => {
+    const track = getTrack('vale-do-sol');
+    expect(trackRef(track, 'em')).toBe('no Kartódromo Vale do Sol');
+    expect(trackRef(track, 'de')).toBe('do Kartódromo Vale do Sol');
+    expect(trackRef(track, 'a')).toBe('ao Kartódromo Vale do Sol');
+    expect(trackRef(track, 'para')).toBe('para o Kartódromo Vale do Sol');
+    expect(trackRef(track, 'por')).toBe('pelo Kartódromo Vale do Sol');
+    expect(trackRef(track, 'the')).toBe('o Kartódromo Vale do Sol');
+    expect(trackRef(getTrack('budapest'), 'em')).toBe('no Anel do Danúbio');
+    expect(capitalize(trackRef(getTrack('monza'), 'em'))).toBe('No Autódromo do Parque Real');
+  });
+
+  it('nome feminino: a preposição se contrai com "a"', () => {
+    const track = getTrack('franciacorta');
+    expect(trackRef(track, 'em')).toBe('na Pista da Lombardia');
+    expect(trackRef(track, 'de')).toBe('da Pista da Lombardia');
+    expect(trackRef(track, 'a')).toBe('à Pista da Lombardia');
+    expect(trackRef(track, 'para')).toBe('para a Pista da Lombardia');
+    expect(trackRef(track, 'por')).toBe('pela Pista da Lombardia');
+    expect(trackRef(track, 'the')).toBe('a Pista da Lombardia');
+    expect(trackRef(getTrack('wackersdorf'), 'em')).toBe('na Arena da Baviera');
+  });
+
+  it('nome sem artigo: só a preposição', () => {
+    const track = { name: 'Interlagos', gender: null };
+    expect(trackRef(track, 'em')).toBe('em Interlagos');
+    expect(trackRef(track, 'de')).toBe('de Interlagos');
+    expect(trackRef(track, 'a')).toBe('a Interlagos');
+    expect(trackRef(track, 'para')).toBe('para Interlagos');
+    expect(trackRef(track, 'por')).toBe('por Interlagos');
+    expect(trackRef(track, 'the')).toBe('Interlagos');
+  });
+
+  it('o motor e a interface não colam a preposição à mão antes do nome de uma pista', () => {
+    // "em ${track.name}", "de ${trackName}", "para ${getTrack(id).name}": a frase sai de `trackRef`.
+    const glued = /\b(?:em|de|para|a|por|com) \$\{(?:[^}]*track[^}]*\.name|trackName)\}/i;
+    const found = ['src/engine', 'src/ui', 'src/store', 'src/data']
+      .flatMap(sourceFiles)
+      .filter((path) => !/Layouts\.ts$/.test(path))
+      .flatMap((path) =>
+        readFileSync(path, 'utf8')
+          .split('\n')
+          .flatMap((line, index) => (glued.test(line) ? [`${path}:${index + 1}: ${line.trim().slice(0, 120)}`] : [])),
+      );
+    expect(found).toEqual([]);
   });
 });
 

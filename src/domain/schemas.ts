@@ -1719,6 +1719,12 @@ export type CareerState = z.infer<typeof CareerStateSchema>;
 export const TrackSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /**
+   * Gênero do nome, para a preposição se contrair com o artigo certo numa frase ("no Kartódromo
+   * Vale do Sol", "na Pista da Lombardia"); null para um nome sem artigo, como o de um lugar ("em
+   * Interlagos"). Quem monta a frase é `trackRef` (`src/domain/trackNames.ts`).
+   */
+  gender: z.enum(['m', 'f']).nullable(),
   city: z.string(),
   /** Estado (pistas brasileiras) ou vazio. */
   state: z.string(),

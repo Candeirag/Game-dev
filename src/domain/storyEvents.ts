@@ -21,7 +21,9 @@
  * - sempre disponíveis: `{nome}` (primeiro nome do piloto), `{piloto}` (nome completo), `{equipe}`,
  *   `{categoria}` (nome da categoria; com `:the|de|em|a|para|por` sai com o artigo certo, como em
  *   `{categoria:em}` → "na Fórmula Júnior"), `{pista}` (a pista da etapa que acabou; no começo da
- *   temporada, a da primeira etapa), `{cidade}` (cidade ou bairro natal) e `{ano}`;
+ *   temporada, a da primeira etapa; em frase, sempre com a ligação, que acerta o gênero do nome:
+ *   `{pista:em}` → "no Kartódromo Vale do Sol" ou "na Pista da Lombardia", `{pista:de}` → "do
+ *   Circuito do Lago"; nunca "em {pista}"), `{cidade}` (cidade ou bairro natal) e `{ano}`;
  * - com vínculo (veja `StoryNeed`): `{companheiro}`, `{rival}`, `{outro}`, `{lider}`,
  *   `{patrocinador}`, `{equipeInteressada}`, `{outraEquipe}`, `{valor}`, `{pontos}`, `{academia}`,
  *   `{equipeTopo}`, `{chance}`, `{meta}`;

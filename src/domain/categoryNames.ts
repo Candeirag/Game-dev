@@ -102,7 +102,8 @@ export const TOP_CATEGORY_ID: CategoryId = 'f1';
  */
 export type CategoryLink = 'the' | 'de' | 'em' | 'a' | 'para' | 'por';
 
-const LINKS: Readonly<Record<CategoryLink, Readonly<Record<Gender, string>>>> = {
+/** O artigo, ou a preposição já contraída com ele, por gênero. Vale também para as pistas (`trackRef`). */
+export const LINKS: Readonly<Record<CategoryLink, Readonly<Record<Gender, string>>>> = {
   the: { m: 'o', f: 'a' },
   de: { m: 'do', f: 'da' },
   em: { m: 'no', f: 'na' },

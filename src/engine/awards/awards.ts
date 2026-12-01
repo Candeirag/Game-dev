@@ -21,6 +21,7 @@
 import { AWARDS } from '@/config/balance';
 import type { AwardKind, CareerState, CategoryId, SeasonAward } from '@/domain/schemas';
 import { compareText, counted } from '@/domain/text';
+import { trackRef } from '@/domain/trackNames';
 import { getTrack } from '@/data/tracks';
 import { computeDriverStandings, computeTeamStandings } from '../championship/standings';
 import { rankTeams } from '../world/generation';
@@ -121,7 +122,7 @@ export function seasonAwards(career: CareerState): SeasonAward[] {
   const comeback = best(podium.length > 0 ? podium : comebacks);
   if (comeback) {
     const { driverId, teamId, grid, finish, trackId, wet } = comeback.item;
-    out.push(award('overtake', driverId, teamId, nameOf(driverId), `De ${grid}º a ${finish}º em ${getTrack(trackId).name}${wet ? ', na chuva' : ''}`));
+    out.push(award('overtake', driverId, teamId, nameOf(driverId), `De ${grid}º a ${finish}º ${trackRef(getTrack(trackId), 'em')}${wet ? ', na chuva' : ''}`));
   } else {
     // Sem nenhuma corrida de recuperação, quem mais ultrapassou no ano.
     const totals = new Map<string, { overtakes: number; teamId: string }>();
