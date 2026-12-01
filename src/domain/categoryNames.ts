@@ -12,6 +12,11 @@
  *
  * Em frase, o nome nunca é colado à mão depois de "da", "na" ou "à": há nomes masculinos e
  * femininos, e quem acerta a contração é `categoryRef`.
+ *
+ * Cada categoria tem um nome só (issue #9, Fase 8): o rótulo curto é a abreviação evidente do nome
+ * completo, e a licença leva o rótulo curto. No kart: "Campeonato Brasileiro de Kart", "Kart
+ * Brasileiro", "Licença de Kart Brasileiro". Até o save 11, o curto do Brasileiro era "Kart
+ * Nacional" e o do Mundial, "Kart Internacional"; a migração 11 → 12 reescreve o que ficou gravado.
  */
 import type { CategoryId } from './schemas';
 
@@ -43,19 +48,19 @@ export const CATEGORY_NAMES: Readonly<Record<CategoryId, CategoryNaming>> = {
   },
   'kart-national': {
     name: 'Campeonato Brasileiro de Kart',
-    shortName: 'Kart Nacional',
+    shortName: 'Kart Brasileiro',
     gender: 'm',
-    code: 'KN',
+    code: 'KB',
     vehicleName: 'Kart 125 cc',
-    licenseName: 'Licença Nacional de Kart',
+    licenseName: 'Licença de Kart Brasileiro',
   },
   'kart-international': {
     name: 'Campeonato Mundial de Kart',
-    shortName: 'Kart Internacional',
+    shortName: 'Kart Mundial',
     gender: 'm',
-    code: 'KI',
+    code: 'KM',
     vehicleName: 'Kart 125 cc com câmbio',
-    licenseName: 'Licença Internacional de Kart',
+    licenseName: 'Licença de Kart Mundial',
   },
   f4: {
     name: 'Fórmula Júnior',

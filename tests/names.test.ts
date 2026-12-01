@@ -69,6 +69,41 @@ describe('nomes das categorias', () => {
   it('os identificadores internos não mudaram', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual(['kart-regional', 'kart-national', 'kart-international', 'f4', 'f3', 'f2', 'f1']);
   });
+
+  it('cada categoria de kart tem um nome só: o curto e a licença repetem a palavra do nome completo (issue #9)', () => {
+    const karts = (['kart-regional', 'kart-national', 'kart-international'] as const).map((id) => {
+      const { name, shortName, licenseName, code } = CATEGORY_NAMES[id];
+      return { id, name, shortName, licenseName, code };
+    });
+    expect(karts).toEqual([
+      { id: 'kart-regional', name: 'Campeonato Regional de Kart', shortName: 'Kart Regional', licenseName: 'Licença de Kart Regional', code: 'KR' },
+      { id: 'kart-national', name: 'Campeonato Brasileiro de Kart', shortName: 'Kart Brasileiro', licenseName: 'Licença de Kart Brasileiro', code: 'KB' },
+      { id: 'kart-international', name: 'Campeonato Mundial de Kart', shortName: 'Kart Mundial', licenseName: 'Licença de Kart Mundial', code: 'KM' },
+    ]);
+    for (const kart of karts) {
+      // "Campeonato X de Kart" → "Kart X" → "Licença de Kart X": a mesma palavra nos três.
+      const word = /^Campeonato (\p{L}+) de Kart$/u.exec(kart.name)?.[1];
+      expect(word, kart.name).toBeDefined();
+      expect(kart.shortName).toBe(`Kart ${word}`);
+      expect(kart.licenseName).toBe(`Licença de ${kart.shortName}`);
+    }
+  });
+
+  it('os rótulos curtos antigos do kart não voltam ao código', () => {
+    // "Kart Nacional" e "Kart Internacional" (e as licenças deles) foram os rótulos até o save 11. Só as
+    // migrações que os trocam podem citá-los; em minúsculas ("o kart nacional") é substantivo comum.
+    const old = /Kart (?:Nacional|Internacional)|Licença (?:Nacional|Internacional) de Kart/;
+    const found = ['src', 'sim', 'e2e', 'index.html']
+      .flatMap((entry) => (statSync(entry).isDirectory() ? sourceFiles(entry) : [entry]))
+      .filter((path) => !/src\/persistence\/migrateV(?:3|11)\.ts$|src\/domain\/categoryNames\.ts$/.test(path))
+      .flatMap((path) =>
+        readFileSync(path, 'utf8')
+          .split('\n')
+          .flatMap((line, index) => (old.test(line) ? [`${path}:${index + 1}: ${line.trim().slice(0, 120)}`] : [])),
+      );
+    expect(found).toEqual([]);
+    for (const id of CATEGORY_IDS) for (const value of Object.values(CATEGORY_NAMES[id])) expect(old.test(value), value).toBe(false);
+  });
 });
 
 describe('o nome na frase', () => {
@@ -87,7 +122,8 @@ describe('o nome na frase', () => {
   it('o rótulo curto tem o mesmo gênero do nome completo', () => {
     expect(categoryRef('f1', 'de', { short: true })).toBe('do GP Mundial');
     expect(categoryRef('f3', 'para', { short: true })).toBe('para a F. Sprint');
-    expect(categoryRef('kart-national', 'para', { short: true })).toBe('para o Kart Nacional');
+    expect(categoryRef('kart-national', 'para', { short: true })).toBe('para o Kart Brasileiro');
+    expect(categoryRef('kart-international', 'em', { short: true })).toBe('no Kart Mundial');
     expect(capitalize(categoryRef('kart-regional', 'de'))).toBe('Do Campeonato Regional de Kart');
   });
 });
@@ -163,7 +199,7 @@ describe('requisitos para subir de categoria', () => {
     const career = newCareer(7, { age: 15 });
     const rows = Object.fromEntries(categoryRequirements(career, 'kart-national').map((r) => [r.key, r]));
     expect(rows.age).toMatchObject({ label: 'Idade', detail: '16 anos na próxima temporada (mínimo 13)', met: true });
-    expect(rows.license).toMatchObject({ label: 'Licença Nacional de Kart', detail: '0 pontos (mínimo 2)', met: false });
+    expect(rows.license).toMatchObject({ label: 'Licença de Kart Brasileiro', detail: '0 pontos (mínimo 2)', met: false });
     expect(rows.reputation?.detail).toBe('10 (mínimo 10)');
     expect(rows.experience?.detail).toMatch(/^\d+ \(mínimo 26\)$/);
     for (const row of Object.values(rows)) expect(row.detail).not.toMatch(/\d+ de \d+/);
@@ -295,7 +331,7 @@ describe('marcas reais', () => {
       'Fórmula Júnior',
       'F. Sprint',
       'GP Mundial',
-      'Licença Internacional de Kart',
+      'Licença de Kart Mundial',
       "getCategory('f1')",
       'f1-azure-f1-team',
       'F1_TEAM_NAMES',

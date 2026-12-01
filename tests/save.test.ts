@@ -20,7 +20,9 @@ import {
 } from '@/persistence/saveService';
 import { canonicalStringify, checksumOf } from '@/persistence/checksum';
 import { F1_TEAM_NAMES, initialTeams } from '@/data/teams';
+import { TRACKS } from '@/data/tracks';
 import { renameStoredText } from '@/persistence/migrateV3';
+import { rewriteStoredText } from '@/persistence/migrateV11';
 import { MIGRATIONS, migrateCareerData, migrateStep } from '@/persistence/migrations';
 import {
   buildRaceContext,
@@ -34,7 +36,7 @@ import {
   simulateRemainingRace,
   startNextSeason,
 } from './engineApi';
-import { NOW, newCareer, pickBestOffer, playRound, playSeason, resolvePending } from './helpers';
+import { NOW, botExecutiveOffseason, newCareer, pickBestOffer, playExecutiveRound, playRound, playSeason, resolvePending } from './helpers';
 
 describe('checksum', () => {
   it('não depende da ordem das chaves', () => {
@@ -465,8 +467,8 @@ describe('migração da versão 3 para a 4', () => {
       data = migrateStep(data, data.schemaVersion as number);
       seen.push(data.schemaVersion);
     }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(() => migrateStep(data, CAREER_SCHEMA_VERSION)).toThrow(/Não há migração/);
   });
 });
@@ -898,6 +900,194 @@ describe('migração da versão 10 para a 11 (metas, prêmios e momentos)', () =
     };
     const raw = { ...(JSON.parse(JSON.stringify(written)) as Loose), schemaVersion: 10 };
     expect((migrateStep(raw, 10) as unknown as CareerState).milestones).toEqual(written.milestones);
+  });
+});
+
+describe('migração da versão 11 para a 12 (nomes do kart, pistas na frase, eventos de gestão e campeonato fechado)', () => {
+  const files = readdirSync('tests/fixtures/v11').filter((name) => name.endsWith('.json'));
+  type Loose = Record<string, unknown>;
+  const read = (name: string) => (JSON.parse(readFileSync(`tests/fixtures/v11/${name}`, 'utf8')) as { career: Loose }).career;
+  const OLD_KART = /Kart (?:Nacional|Internacional)|Licença (?:Nacional|Internacional) de Kart/;
+  const GLUED = new RegExp(`(?<![\\p{L}\\p{N}])(?:em|de|para) (?:${TRACKS.map((t) => t.name).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  /** O save sem as frases: a estrutura, os números, os ids e os nomes. */
+  const skeleton = (value: unknown): unknown => {
+    if (typeof value === 'string') return /\s/.test(value) ? '§' : value;
+    if (Array.isArray(value)) return value.map(skeleton);
+    if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, skeleton(inner)]));
+    return value;
+  };
+
+  it('as regras de texto: os rótulos antigos do kart e a preposição antes do nome da pista', () => {
+    expect(rewriteStoredText('Temporada 2031: Kart Nacional')).toBe('Temporada 2031: Kart Brasileiro');
+    expect(rewriteStoredText('Caio: Kart Internacional, Atlas Kart Club. Perfil: sangue-frio.')).toBe(
+      'Caio: Kart Mundial, Atlas Kart Club. Perfil: sangue-frio.',
+    );
+    expect(rewriteStoredText('Falta a Licença Nacional de Kart; a Licença Internacional de Kart vem depois.')).toBe(
+      'Falta a Licença de Kart Brasileiro; a Licença de Kart Mundial vem depois.',
+    );
+    // Masculino, feminino, começo de frase e as três preposições.
+    expect(rewriteStoredText('Largou em 4º e venceu em Kartódromo Vale do Sol')).toBe('Largou em 4º e venceu no Kartódromo Vale do Sol');
+    expect(rewriteStoredText('Em Circuito do Lago, os adversários testaram você.')).toBe('No Circuito do Lago, os adversários testaram você.');
+    expect(rewriteStoredText('Um áudio longo depois de Pista da Lombardia')).toBe('Um áudio longo depois da Pista da Lombardia');
+    expect(rewriteStoredText('De 12º a 3º em Arena da Baviera, na chuva')).toBe('De 12º a 3º na Arena da Baviera, na chuva');
+    expect(rewriteStoredText('No portão de embarque para Pista do Lago de Garda, a mala some.')).toBe(
+      'No portão de embarque para a Pista do Lago de Garda, a mala some.',
+    );
+    expect(rewriteStoredText('O primeiro lugar no grid de Autódromo de Kart do Planalto')).toBe('O primeiro lugar no grid do Autódromo de Kart do Planalto');
+    expect(rewriteStoredText('O pódio em Anel do Danúbio e a pole de Circuito das Ardenas.')).toBe(
+      'O pódio no Anel do Danúbio e a pole do Circuito das Ardenas.',
+    );
+  });
+
+  it('não mexe no que já está certo, em nomes parecidos nem em ids', () => {
+    for (const text of [
+      'Você vai disputar o Campeonato Brasileiro de Kart, pela Atlas Kart Club.',
+      'Temporada 2031: Kart Brasileiro',
+      'Você venceu no Kartódromo Vale do Sol e na Pista da Lombardia.',
+      'Etapa 3: Kartódromo Vale do Sol',
+      // A empresa da bolsa e a escolinha de um cartão não são pistas do jogo.
+      'Você comprou ações da Pista Mídia.',
+      'Venda de Pista Mídia',
+      'O jovem treina em Kartódromo Morro Azul.',
+      // Só o nome inteiro de uma pista: "Circuito do Lago de…" não é o Circuito do Lago.
+      'O traçado lembra o de Circuito do Lagoa.',
+      'kart-national',
+      'offer-s3-kart-international:atlas',
+      'O kart nacional revela pilotos todo ano.',
+    ]) {
+      expect(rewriteStoredText(text), text).toBe(text);
+    }
+  });
+
+  it.each(files)('%s: sobe a versão, troca os textos e mantém a estrutura; rodar de novo não muda nada', (name) => {
+    const before = read(name);
+    expect(before.schemaVersion).toBe(11);
+    const after = migrateStep(before, 11);
+    expect(after.schemaVersion).toBe(12);
+    const text = JSON.stringify(after);
+    expect(text).not.toMatch(OLD_KART);
+    expect(text.match(GLUED) ?? []).toEqual([]);
+    // Só frases mudam: estrutura, números, ids e nomes são os mesmos (fora o que a memória dos eventos
+    // de gestão ganha, conferido à parte).
+    const { story: _storyAfter, ...restAfter } = after;
+    const { story: _storyBefore, ...restBefore } = before;
+    expect(skeleton(restAfter)).toEqual(skeleton({ ...restBefore, schemaVersion: 12 }));
+    expect(migrateStep({ ...after, schemaVersion: 11 }, 11)).toEqual(after);
+  });
+
+  it('um save com os nomes antigos abre com os de hoje, sem sobrar nome antigo', async () => {
+    // O dirigente no Mundial de Kart: o título da mensagem do ano e o resumo do save traziam "Kart Internacional".
+    const file = readFileSync('tests/fixtures/v11/dirigente-no-meio-da-temporada.json', 'utf8');
+    expect(file).toContain('Temporada 2035: Kart Internacional');
+    const career = importCareer(file);
+    expect(career.schemaVersion).toBe(CAREER_SCHEMA_VERSION);
+    expect(validateCareerIntegrity(career)).toEqual([]);
+    expect(career.inbox.some((m) => m.title === 'Temporada 2035: Kart Mundial')).toBe(true);
+    expect(JSON.stringify(career)).not.toMatch(OLD_KART);
+    // O resumo de um filho que corre no Brasileiro: "Caio: Kart Nacional, …".
+    const succession = importCareer(readFileSync('tests/fixtures/v11/sucessao-com-varios-filhos.json', 'utf8'));
+    const descriptions = (succession.succession?.heirs ?? []).map((h) => h.description).join(' ');
+    expect(descriptions).toContain('Kart Brasileiro');
+    expect(JSON.stringify(succession)).not.toMatch(OLD_KART);
+    // A lista de saves mostra o rótulo de hoje, mesmo antes de o arquivo ser aberto e regravado.
+    const storage = new MemoryStorage();
+    const envelope = JSON.parse(file) as { summary: { categoryName: string } };
+    expect(envelope.summary.categoryName).toBe('Kart Internacional');
+    storage.rawSet('slot1', envelope);
+    const slot = (await listSaves(storage)).find((s) => s.slot === 'slot1')!;
+    expect(slot).toMatchObject({ status: 'ok', summary: { categoryName: 'Kart Mundial' } });
+  });
+
+  it('preserva o que o jogador digitou: uma equipe fundada com o nome antigo de uma categoria', () => {
+    const raw = read('dirigente-no-meio-da-temporada.json');
+    const teams = raw.teams as { id: string; name: string }[];
+    const own = { ...teams[0]!, id: 'own-abc', name: 'Kart Nacional Racing' };
+    const inbox = raw.inbox as { id: string; title: string; body: string }[];
+    const custom = {
+      ...raw,
+      teams: [own, ...teams.slice(1)],
+      inbox: [
+        { ...inbox[0]!, title: 'Temporada 2040: Kart Nacional', body: 'Você fundou a Kart Nacional Racing, que estreia em Kartódromo Vale do Sol.' },
+        ...inbox.slice(1),
+      ],
+    };
+    const migrated = migrateStep(custom, 11) as typeof custom;
+    expect(migrated.teams[0]!.name).toBe('Kart Nacional Racing');
+    expect(migrated.inbox[0]).toMatchObject({
+      title: 'Temporada 2040: Kart Brasileiro',
+      body: 'Você fundou a Kart Nacional Racing, que estreia no Kartódromo Vale do Sol.',
+    });
+  });
+
+  it('os eventos de gestão que o dirigente já viu entram na memória: o texto antigo não volta', () => {
+    const raw = read('dirigente-com-filho-piloto.json');
+    const log = (raw.eventLog as { definitionId: string; season: number }[]).filter((e) => e.definitionId.startsWith('management-'));
+    const types = [...new Set(log.map((e) => e.definitionId))].sort();
+    expect(types.length).toBeGreaterThan(3);
+    expect((raw.story as { seen: { key: string }[] }).seen.some((s) => s.key.startsWith('management-'))).toBe(false);
+    const after = migrateStep(raw, 11) as Loose & { story: { seen: { key: string; season: number; round: number }[] } };
+    const marked = after.story.seen.filter((s) => s.key.startsWith('management-'));
+    expect(marked.map((s) => s.key).sort()).toEqual(types.map((id) => `${id}#0`));
+    for (const s of marked) expect(Number.isInteger(s.season) && s.season >= 1 && Number.isInteger(s.round) && s.round >= 0).toBe(true);
+    // O save abre íntegro e, jogando adiante, os tipos já vistos saem com outra variante.
+    let career = importCareer(readFileSync('tests/fixtures/v11/dirigente-com-filho-piloto.json', 'utf8'));
+    expect(validateCareerIntegrity(career)).toEqual([]);
+    const fresh: string[] = [];
+    for (let guard = 0; guard < 60 && fresh.length < 3 && !career.succession && career.management; guard++) {
+      if (career.nextRoundIndex >= career.calendar.length) career = botExecutiveOffseason(career);
+      career = playExecutiveRound(career);
+      for (const e of career.pendingEvents) if (e.definitionId.startsWith('management-') && e.storyKey && !fresh.includes(e.storyKey)) fresh.push(e.storyKey);
+    }
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const key of fresh) if (types.includes(key.split('#')[0]!)) expect(key.endsWith('#0'), key).toBe(false);
+    // Um evento ainda na fila ganha a chave da variante antiga.
+    const pendingEvent = {
+      id: 's9-r3-management-factory',
+      definitionId: 'management-factory',
+      category: 'management',
+      season: 9,
+      round: 3,
+      title: 'Atraso na fábrica',
+      body: 'Um lote de peças saiu com defeito.',
+      choices: [{ id: 'overtime', label: 'Pagar horas extras', description: '', outcomes: [{ probability: 1, text: 'Pronto.', effects: [] }] }],
+    };
+    const queued = migrateStep({ ...read('dirigente-no-meio-da-temporada.json'), pendingEvents: [pendingEvent] }, 11) as Loose & {
+      pendingEvents: { storyKey?: string }[];
+      story: { seen: { key: string }[] };
+    };
+    expect(queued.pendingEvents[0]!.storyKey).toBe('management-factory#0');
+    expect(queued.story.seen.map((s) => s.key)).toContain('management-factory#0');
+  });
+
+  it('o que o antecessor viu como dirigente não entra na memória de quem herdou', () => {
+    // A 2ª geração nas pistas: o registro ainda traz os eventos de gestão do fundador.
+    const raw = read('dinastia-segunda-geracao.json');
+    expect((raw.eventLog as { definitionId: string }[]).some((e) => e.definitionId.startsWith('management-'))).toBe(true);
+    const after = migrateStep(raw, 11) as Loose & { story: { seen: { key: string }[] } };
+    expect(after.story.seen.filter((s) => s.key.startsWith('management-'))).toEqual([]);
+  });
+
+  it('campeonato fechado: o ajuste de pontos que chegou depois do fechamento sai da tabela', () => {
+    const raw = read('monoposto-fim-de-temporada.json');
+    const calendar = raw.calendar as unknown[];
+    const offseason = raw.offseason as { playerPosition: number; playerPoints: number };
+    expect(offseason).not.toBeNull();
+    const late = { driverId: raw.playerDriverId, teamId: null, points: -offseason.playerPoints, reason: 'Irregularidade técnica', round: calendar.length };
+    const early = { driverId: 'outro', teamId: null, points: -1, reason: 'Etapa 2', round: 2 };
+    const after = migrateStep({ ...raw, adjustments: [early, late] }, 11) as Loose;
+    expect(after.adjustments).toEqual([early]);
+    // No meio do campeonato, nada sai.
+    const mid = read('kart-na-largada.json');
+    const kept = { driverId: mid.playerDriverId, teamId: null, points: -3, reason: 'Etapa 2', round: (mid.calendar as unknown[]).length };
+    expect((migrateStep({ ...mid, adjustments: [kept] }, 11) as Loose).adjustments).toEqual([kept]);
+    // O save com o ajuste tardio abre com a tabela igual ao que o fechamento registrou.
+    const envelope = JSON.parse(readFileSync('tests/fixtures/v11/monoposto-fim-de-temporada.json', 'utf8')) as { career: Loose; checksum: string };
+    const tampered = { ...envelope.career, adjustments: [late] };
+    const career = importCareer(JSON.stringify({ ...envelope, career: tampered, checksum: checksumOf(tampered) }));
+    const me = driverStandings(career).find((s) => s.driverId === career.playerDriverId)!;
+    expect(career.adjustments).toEqual([]);
+    expect(me.position).toBe(career.offseason!.playerPosition);
+    expect(me.points).toBe(career.offseason!.playerPoints);
   });
 });
 

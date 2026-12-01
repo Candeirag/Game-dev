@@ -1527,8 +1527,13 @@ export type StoryMemory = z.infer<typeof StoryMemorySchema>;
  * Versão 11 (Fase 7): metas da etapa (no fim de semana e no registro de cada etapa), prêmios de fim de
  * temporada (no fechamento e no histórico) e momentos marcantes (`milestones`). Saves antigos ficam
  * com tudo vazio.
+ * Versão 12 (Fase 8): a estrutura não muda. Um nome por categoria de kart ("Kart Brasileiro" e "Kart
+ * Mundial" no lugar dos rótulos curtos antigos) e a preposição contraída com o artigo do nome da
+ * pista ("no Kartódromo…") nos textos gravados; a memória dos eventos de gestão que o dirigente já
+ * viu; e a tabela de um campeonato já fechado sem os ajustes de pontos que chegaram depois do
+ * fechamento.
  */
-export const CAREER_SCHEMA_VERSION = 11;
+export const CAREER_SCHEMA_VERSION = 12;
 
 /* ---------------- Nascimento (Fase 2 da grande atualização) ---------------- */
 

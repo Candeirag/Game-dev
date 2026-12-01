@@ -169,3 +169,7 @@ pontos.
   simulador). O arquivo foi regravado duas vezes: primeiro com a chance de dois anos em 0,5 e
   depois em 0,75, que é o que a conta antiga dava na prática (ver `AI_MARKET.TWO_YEAR_CHANCE`); da
   primeira para a segunda, 11 pontos mudaram só o `hash`.
+- **Pendências 16 a 19: o arquivo não muda.** Os números que ganharam nome (16) têm o mesmo valor; os
+  eventos de gestão em variantes (17) só existem no modo dirigente, que as carreiras de referência não
+  têm; os nomes do kart (18) e o gênero das pistas (19) são texto, que fica fora do `hash`; e o número
+  da versão do save (12) também fica fora dele.
