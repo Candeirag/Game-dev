@@ -64,6 +64,12 @@ export const SAVES = {
 /** Nomes de marcas reais que saves antigos traziam por extenso e que não podem aparecer em tela nenhuma. */
 export const NOMES_ANTIGOS = /\bF[1-4]\b|Fórmula [1-4]\b/;
 
+/**
+ * Os rótulos curtos que o Campeonato Brasileiro e o Mundial de Kart tinham até o save 11 (o "nacional"
+ * e o "internacional" depois de "Kart"), que não podem sobrar em tela nenhuma depois da migração.
+ */
+export const ROTULOS_ANTIGOS_DO_KART = /Kart (?:Inter)?[Nn]acional/;
+
 /** Erros de página e de console acumulados durante um teste. */
 export function vigiarErros(page: Page): string[] {
   const erros: string[] = [];

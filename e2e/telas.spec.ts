@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
+  ROTULOS_ANTIGOS_DO_KART,
   SAVES,
   TELAS,
   abrirSave,
@@ -583,7 +584,7 @@ for (const formato of TELAS) {
         .getByText(/^Kart Mundial \d{4}$/)
         .first();
       await expect(rotulo).toBeVisible();
-      await expect(page.locator('body')).not.toContainText(/Kart Internacional|Kart Nacional/);
+      await expect(page.locator('body')).not.toContainText(ROTULOS_ANTIGOS_DO_KART);
       const inteiro = (texto?: string) =>
         rotulo.evaluate((el, novo) => {
           if (novo) el.textContent = novo;
