@@ -279,7 +279,7 @@ export const MANAGEMENT_EVENT_TEXTS: {
       },
     }),
     (p) => ({
-      title: `Assédio de uma rival sobre ${p.director}`,
+      title: `Investida de uma rival sobre ${p.director}`,
       body: `No paddock, todo mundo comenta: uma equipe mais rica pôs dinheiro na mesa por ${p.director}, que dirige a engenharia do seu carro (nota ${p.rating}). Hoje cedo veio a pergunta: vale a pena ficar?`,
       raise: {
         label: 'Responder com um reajuste',

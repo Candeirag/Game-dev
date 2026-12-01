@@ -51,6 +51,11 @@ export const SAVES = {
    * Saves da versão 11 (Fase 7): o fim de semana com a meta do olheiro; o fechamento com o título,
    * os prêmios do ano e a tela do primeiro título por mostrar; e logo depois da primeira vitória.
    */
+  /**
+   * O dirigente no Campeonato Mundial de Kart, num save da versão 11, de antes de cada categoria de
+   * kart ter um nome só: abre pela migração 11 → 12, com o rótulo "Kart Mundial" na barra do topo.
+   */
+  dirigenteNoKartMundial: 'tests/fixtures/v11/dirigente-no-meio-da-temporada.json',
   metasComOlheiro: 'tests/fixtures/v11/metas-com-olheiro.json',
   fimDeTemporadaComPremios: 'tests/fixtures/v11/fim-de-temporada-com-premios.json',
   momentoPrimeiraVitoria: 'tests/fixtures/v11/momento-primeira-vitoria.json',

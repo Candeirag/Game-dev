@@ -574,6 +574,28 @@ for (const formato of TELAS) {
       expect(erros).toEqual([]);
     });
 
+    test('barra do topo: os rótulos curtos do kart cabem inteiros (Kart Mundial e Kart Brasileiro)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      await abrirSave(page, SAVES.dirigenteNoKartMundial);
+      // O rótulo da categoria com o ano, na barra do topo. Nenhum nome antigo sobra na tela.
+      const rotulo = page
+        .locator('header')
+        .getByText(/^Kart Mundial \d{4}$/)
+        .first();
+      await expect(rotulo).toBeVisible();
+      await expect(page.locator('body')).not.toContainText(/Kart Internacional|Kart Nacional/);
+      const inteiro = (texto?: string) =>
+        rotulo.evaluate((el, novo) => {
+          if (novo) el.textContent = novo;
+          return el.scrollWidth <= el.clientWidth;
+        }, texto);
+      expect(await inteiro()).toBe(true);
+      await conferirTela(page, 'painel-kart-mundial', formato.nome);
+      // O rótulo mais longo de hoje, o do Campeonato Brasileiro de Kart, no mesmo lugar e com a mesma fonte.
+      expect(await inteiro('Kart Brasileiro 2035')).toBe(true);
+      expect(erros).toEqual([]);
+    });
+
     test('dirigente com filhos pilotos: o aviso de favorecimento e os parentes no mercado', async ({ page }) => {
       const erros = vigiarErros(page);
       // Fechamento do dono da equipe, com dois filhos entre os candidatos.
