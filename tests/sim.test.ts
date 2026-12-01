@@ -1,8 +1,9 @@
 /** Simulador sem interface (`npm run sim`): argumentos, coleta, agregados e relatório. */
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { SPONSOR_PROFILES, STORY_CHAINS } from '@/data/events';
 import { PLAYER_BACKGROUNDS, PLAYER_MAX_AGE, PLAYER_MIN_AGE } from '@/data/rules';
@@ -22,6 +23,7 @@ import {
   resolveSuccession,
 } from '@/engine';
 import { HELP, MAX_DYNASTY_SEASONS, parseArgs, runCli } from '../sim/cli';
+import { MAX_DEFAULT_JOBS, MAX_JOBS, defaultJobs, runParallel } from '../sim/parallel';
 import {
   type AfterDrivingSample,
   type DynastySample,
@@ -83,8 +85,34 @@ const total = (values: readonly number[]) => values.reduce((sum, value) => sum +
 
 describe('argumentos da linha de comando', () => {
   it('sem argumentos, vale o padrão: 50 carreiras de 15 temporadas, com a dinastia até a 2ª geração', () => {
-    expect(parseArgs([])).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2, json: false, out: null, help: false });
+    expect(parseArgs([])).toEqual({
+      seeds: 50,
+      seasons: 15,
+      firstSeed: 1,
+      talent: 0,
+      moments: 'style',
+      generations: 2,
+      jobs: defaultJobs(),
+      json: false,
+      out: null,
+      help: false,
+    });
     expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2 });
+  });
+
+  it('sem --jobs, simula tantas carreiras ao mesmo tempo quantos forem os núcleos da máquina, até quatro', () => {
+    expect(MAX_DEFAULT_JOBS).toBe(4);
+    expect(defaultJobs()).toBe(Math.max(1, Math.min(4, availableParallelism())));
+    expect(parseArgs(['--jobs', '1']).jobs).toBe(1);
+    expect(parseArgs(['--jobs=3']).jobs).toBe(3);
+    // Pedir mais que o padrão pode: o teto de quatro é só de quem não pede nada.
+    expect(parseArgs(['--jobs', String(MAX_JOBS)]).jobs).toBe(MAX_JOBS);
+    expect(() => parseArgs(['--jobs', '0'])).toThrow(/--jobs precisa ser um número inteiro de 1 a 64 \(veio "0"\)/);
+    expect(() => parseArgs(['--jobs', String(MAX_JOBS + 1)])).toThrow(/--jobs precisa ser um número inteiro de 1 a 64/);
+    expect(() => parseArgs(['--jobs', 'todos'])).toThrow(/número inteiro de 1 a 64/);
+    expect(() => parseArgs(['--jobs'])).toThrow(/Falta o valor de --jobs/);
+    // Não é opção da simulação: o resumo (e o JSON) não sabem quantos trabalhadores houve.
+    expect(DEFAULT_SIM_OPTIONS).not.toHaveProperty('jobs');
   });
 
   it('lê cada opção, com espaço ou com sinal de igual', () => {
@@ -102,6 +130,8 @@ describe('argumentos da linha de comando', () => {
         'bold',
         '--generations',
         '1',
+        '--jobs',
+        '2',
         '--json',
         '--out',
         'relatorio.txt',
@@ -113,6 +143,7 @@ describe('argumentos da linha de comando', () => {
       talent: 4,
       moments: 'bold',
       generations: 1,
+      jobs: 2,
       json: true,
       out: 'relatorio.txt',
       help: false,
@@ -1089,37 +1120,38 @@ describe('relatório', () => {
 });
 
 describe('linha de comando', () => {
-  const run = (argv: string[]) => {
+  const run = async (argv: string[]) => {
     const out: string[] = [];
     const err: string[] = [];
-    const code = runCli(argv, { out: (text) => out.push(text), err: (text) => err.push(text) });
+    const code = await runCli(argv, { out: (text) => out.push(text), err: (text) => err.push(text) });
     return { code, out: out.join(''), err: err.join('') };
   };
 
-  it('--help mostra a ajuda e não simula nada', () => {
-    expect(run(['--help'])).toEqual({ code: 0, out: HELP, err: '' });
+  it('--help mostra a ajuda e não simula nada', async () => {
+    expect(await run(['--help'])).toEqual({ code: 0, out: HELP, err: '' });
     expect(HELP).toContain('--generations N');
+    expect(HELP).toContain('--jobs N');
   });
 
-  it('uma falha do motor sai com código 1 e a mensagem com a semente, sem relatório', () => {
+  it('uma falha do motor sai com código 1 e a mensagem com a semente, sem relatório', async () => {
     const out: string[] = [];
     const err: string[] = [];
     const broken = () => simulateCareer(-1, { seasons: 1, talent: 0 }) as never;
-    const code = runCli(['--seeds', '1', '--seasons', '1'], { out: (text) => out.push(text), err: (text) => err.push(text) }, broken);
+    const code = await runCli(['--seeds', '1', '--seasons', '1'], { out: (text) => out.push(text), err: (text) => err.push(text) }, { simulate: broken });
     expect(code).toBe(1);
     expect(out).toEqual([]);
     expect(err.join('')).toMatch(/A carreira da semente -1 falhou na temporada 1/);
   });
 
-  it('um argumento inválido sai com erro e a explicação, sem relatório', () => {
-    const result = run(['--seeds', 'x']);
+  it('um argumento inválido sai com erro e a explicação, sem relatório', async () => {
+    const result = await run(['--seeds', 'x']);
     expect(result.code).toBe(2);
     expect(result.out).toBe('');
     expect(result.err).toMatch(/--seeds precisa ser um número inteiro/);
   });
 
-  it('o relatório vai para a saída padrão; o progresso e o tempo, para a saída de erro', () => {
-    const result = run(['--seeds', '4', '--seasons', '3', '--first-seed', '11', '--generations', '1']);
+  it('o relatório vai para a saída padrão; o progresso e o tempo, para a saída de erro', async () => {
+    const result = await run(['--seeds', '4', '--seasons', '3', '--first-seed', '11', '--generations', '1']);
     expect(result.code).toBe(0);
     expect(result.out).toBe(formatReport(small.summary));
     expect(result.err).toMatch(/4\/4 carreiras/);
@@ -1128,40 +1160,50 @@ describe('linha de comando', () => {
     expect(result.out).not.toMatch(/save v\d|jogo \d/i);
   });
 
-  it('--moments troca a política de lances do robô e aparece na linha da política; o padrão não muda de texto', () => {
+  it('sem o arquivo montado não há trabalhadores: --jobs não muda nada, nem o relatório nem a linha do tempo', async () => {
+    const quick = ['--seeds', '2', '--seasons', '1', '--first-seed', '11', '--generations', '1'];
+    const one = await run([...quick, '--jobs', '1']);
+    const four = await run([...quick, '--jobs', '4']);
+    expect(four.code).toBe(0);
+    expect(four.out).toBe(one.out);
+    expect(four.err).not.toContain('ao mesmo tempo');
+    expect(await run(['--jobs', 'muitos'])).toMatchObject({ code: 2, out: '' });
+  });
+
+  it('--moments troca a política de lances do robô e aparece na linha da política; o padrão não muda de texto', async () => {
     // Só a 1ª geração: o que se confere aqui é a política de lances.
     const quick = ['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--generations', '1'];
-    const bold = run([...quick, '--moments', 'bold']);
+    const bold = await run([...quick, '--moments', 'bold']);
     expect(bold.code).toBe(0);
     expect(bold.out).toContain('melhor proposta aceitável) · talento 0 · lances: sempre a opção mais arriscada\n');
     expect(bold.out).toContain('Nesta execução o robô responde a todos, sempre com a opção mais arriscada');
-    const safe = run([...quick, '--moments=safe']);
+    const safe = await run([...quick, '--moments=safe']);
     expect(safe.out).toContain('· talento 0 · lances: sempre a opção mais segura\n');
-    const standard = run(quick);
-    expect(run([...quick, '--moments', 'style']).out).toBe(standard.out);
+    const standard = await run(quick);
+    expect((await run([...quick, '--moments', 'style'])).out).toBe(standard.out);
     expect(standard.out).toContain('melhor proposta aceitável) · talento 0\n');
     expect(standard.out).toContain('O robô não responde a nenhum: quem escolhe a opção é o estilo do piloto');
     expect(new Set([standard.out, bold.out, safe.out]).size).toBe(3);
     expect(HELP).toContain('--moments P');
-    expect(run(['--moments', 'ousado'])).toMatchObject({ code: 2, out: '' });
+    expect(await run(['--moments', 'ousado'])).toMatchObject({ code: 2, out: '' });
   });
 
-  it('um arquivo de saída em que não dá para gravar é recusado antes de simular', () => {
+  it('um arquivo de saída em que não dá para gravar é recusado antes de simular', async () => {
     const never = () => {
       throw new Error('não era para simular');
     };
     const folder = mkdtempSync(join(tmpdir(), 'sim-'));
     for (const out of [join(folder, 'pasta-que-nao-existe', 'relatorio.txt'), folder]) {
       const err: string[] = [];
-      const code = runCli(['--seeds', '1', '--seasons', '1', '--out', out], { out: () => {}, err: (text) => err.push(text) }, never);
+      const code = await runCli(['--seeds', '1', '--seasons', '1', '--out', out], { out: () => {}, err: (text) => err.push(text) }, { simulate: never });
       expect(code, out).toBe(2);
       expect(err.join(''), out).toMatch(/^Não dá para gravar em /);
     }
   });
 
-  it('--json escreve os dados completos e --out grava a saída num arquivo', () => {
+  it('--json escreve os dados completos e --out grava a saída num arquivo', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'sim-')), 'dados.json');
-    const result = run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
+    const result = await run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
     const data = JSON.parse(result.out) as SimResult;
     expect(data.samples).toHaveLength(2);
     expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style', generations: 1 });
@@ -1173,6 +1215,118 @@ describe('linha de comando', () => {
     expect(readFileSync(file, 'utf8')).toBe(result.out);
     expect(result.err).toContain(`gravado em ${file}`);
   });
+});
+
+describe('execução em paralelo (--jobs): quem junta as amostras', () => {
+  /**
+   * Um trabalhador de mentira, que fala o mesmo protocolo de `serveWorker` sem simular nada: devolve
+   * uma carreira vazia com a semente pedida, e as sementes mais altas respondem primeiro (a ordem de
+   * chegada é o contrário da ordem das sementes). `fail` são as sementes que "quebram"; `crash`, a
+   * semente que derruba o trabalhador inteiro.
+   */
+  const fakeWorker = (setup: { fail?: number[]; crash?: number }, options: { firstSeed: number; seeds: number }) => `
+    import { parentPort } from 'node:worker_threads';
+    const setup = ${JSON.stringify({ fail: [], crash: null, ...setup, last: options.firstSeed + options.seeds - 1 })};
+    const sample = (seed) => ({
+      seed,
+      profile: { background: 'natural', age: 16, teamId: 'horizonte' },
+      birth: { score: 50, region: 'capital', traitBalance: 1 },
+      seasons: [],
+      ended: 'completed',
+      texts: { story: 0, all: 0, repeated: [] },
+      progress: { achievements: [], dynastyAchievements: null, milestones: [], hallOfFame: { family: 0, world: 0 } },
+    });
+    parentPort.on('message', (seed) => {
+      if (setup.crash === seed) throw new Error('trabalhador derrubado de propósito');
+      setTimeout(() => {
+        if (setup.fail.includes(seed)) parentPort.postMessage({ seed, error: 'A carreira da semente ' + seed + ' falhou na temporada 1: de propósito' });
+        else parentPort.postMessage({ seed, sample: sample(seed) });
+      }, (setup.last - seed + 1) * 15);
+    });
+  `;
+  const OPTIONS = { seeds: 7, seasons: 1, firstSeed: 40, talent: 0, generations: 1 } as const;
+  let folder = '';
+  let files = 0;
+  const workerFile = (setup: { fail?: number[]; crash?: number } = {}) => {
+    const file = join(folder, `trabalhador-${++files}.mjs`);
+    writeFileSync(file, fakeWorker(setup, OPTIONS));
+    return file;
+  };
+
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'sim-trabalhadores-'));
+  });
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('devolve as amostras na ordem das sementes, mesmo quando as últimas terminam primeiro', async () => {
+    const progress: [number, number][] = [];
+    const result = await runParallel(OPTIONS, 3, workerFile(), (done, total) => progress.push([done, total]));
+    expect(result.samples.map((sample) => sample.seed)).toEqual([40, 41, 42, 43, 44, 45, 46]);
+    expect(result.summary).toMatchObject({ careers: 7, options: OPTIONS });
+    // O progresso conta as carreiras terminadas, de uma em uma, seja qual for a ordem de chegada.
+    expect(progress).toEqual([1, 2, 3, 4, 5, 6, 7].map((done) => [done, 7]));
+    // Mais trabalhadores que carreiras, ou um só: o resultado é o mesmo.
+    expect((await runParallel(OPTIONS, 64, workerFile())).samples).toEqual(result.samples);
+    expect((await runParallel(OPTIONS, 1, workerFile())).samples).toEqual(result.samples);
+  });
+
+  it('se uma carreira quebra, o erro é o da menor semente que falhou, como na execução de uma em uma', async () => {
+    // As sementes 41 e 43 quebram; a 43 responde antes, mas quem vale é a 41.
+    const fail = { fail: [43, 41] };
+    await expect(runParallel(OPTIONS, 4, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou na temporada 1: de propósito$/);
+    await expect(runParallel(OPTIONS, 2, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou/);
+    await expect(runParallel(OPTIONS, 1, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou/);
+  });
+
+  it('um trabalhador que cai por inteiro encerra a execução com erro, sem ficar esperando', async () => {
+    await expect(runParallel(OPTIONS, 2, workerFile({ crash: 42 }))).rejects.toThrow(/Um trabalhador do simulador parou: trabalhador derrubado de propósito/);
+  });
+});
+
+describe('execução em paralelo (--jobs): o simulador montado', () => {
+  /**
+   * O que `npm run sim` faz: monta o simulador num arquivo só e o executa. O pacote fica dentro de
+   * node_modules/.cache (é dali que ele acha as dependências), numa pasta só deste teste.
+   */
+  const outDir = resolve(`node_modules/.cache/sim-teste-${process.pid}`);
+  const bundle = join(outDir, 'main.js');
+  const sim = (...args: string[]) => spawnSync(process.execPath, [bundle, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const SAMPLE = ['--seeds', '5', '--seasons', '2', '--first-seed', '11', '--generations', '1'];
+
+  beforeAll(() => {
+    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--ssr', 'sim/main.ts', '--outDir', outDir, '--logLevel', 'error'], {
+      stdio: 'pipe',
+    });
+  }, 120_000);
+  afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+
+  it('o relatório sai idêntico com um trabalhador, com dois e com mais trabalhadores que carreiras', () => {
+    const one = sim(...SAMPLE, '--jobs', '1');
+    const two = sim(...SAMPLE, '--jobs', '2');
+    const many = sim(...SAMPLE, '--jobs', '8');
+    expect([one.status, two.status, many.status]).toEqual([0, 0, 0]);
+    expect(one.stdout).toContain('5 carreiras (sementes 11 a 15), 2 temporadas cada');
+    expect(two.stdout).toBe(one.stdout);
+    expect(many.stdout).toBe(one.stdout);
+    // É o mesmo relatório que o código-fonte dá neste processo.
+    expect(one.stdout).toBe(formatReport(runSimulation({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1 }).summary));
+    // A linha do tempo diz quantas carreiras rodaram ao mesmo tempo (nunca mais que as carreiras pedidas).
+    expect(one.stderr).not.toContain('ao mesmo tempo');
+    expect(two.stderr).toMatch(/5 carreiras, 10 temporadas em \d+,\d s, 2 ao mesmo tempo · jogo/);
+    expect(many.stderr).toMatch(/, 5 ao mesmo tempo · jogo/);
+    expect(two.stderr).toContain('5/5 carreiras');
+  }, 120_000);
+
+  it('o --json sai idêntico com um trabalhador e com dois', () => {
+    const one = sim(...SAMPLE, '--json', '--jobs', '1');
+    const two = sim(...SAMPLE, '--json', '--jobs', '2');
+    expect([one.status, two.status]).toEqual([0, 0]);
+    expect(two.stdout).toBe(one.stdout);
+    const data = JSON.parse(two.stdout) as SimResult;
+    expect(data.samples.map((sample) => sample.seed)).toEqual([11, 12, 13, 14, 15]);
+    // O número de trabalhadores não é dado da simulação: não aparece nas opções gravadas.
+    expect(data.summary.options).toEqual({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1 });
+  }, 120_000);
 });
 
 describe('dinastia nos agregados (Fase 6)', () => {
@@ -1766,6 +1920,16 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
   it('é determinística: a mesma semente dá a mesma dinastia', () => {
     expect(simulateCareer(SEEDS[0], OPTIONS)).toEqual(samples[0]);
   }, 60_000);
+
+  it('a amostra com a dinastia chega inteira do trabalhador ao processo principal (--jobs)', () => {
+    // Com --jobs, cada amostra atravessa de um trabalhador para o principal por cópia estruturada: a
+    // cópia tem de dar o mesmo resumo e o mesmo JSON que a original, letra por letra.
+    const copies = samples.map((sample) => structuredClone(sample));
+    expect(copies).toEqual(samples);
+    expect(JSON.stringify(copies)).toBe(JSON.stringify(samples));
+    const options = { seeds: 2, seasons: 15, firstSeed: SEEDS[0], talent: 0, generations: 2 } as const;
+    expect(formatReport(summarize(copies, options))).toBe(formatReport(summarize(samples, options)));
+  });
 
   it('o relatório ganha a seção 11, sem número quebrado', () => {
     const text = formatReport(summarize(samples, { seeds: 2, seasons: 15, firstSeed: SEEDS[0], talent: 0, generations: 2 }));

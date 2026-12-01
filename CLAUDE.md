@@ -82,7 +82,7 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 | `npm run check:fast` | O mesmo, sem o Playwright.                                                                  |
 | `npm run format`     | Aplica a formatação e as correções seguras do Biome.                                        |
 | `npm run test:e2e`   | Só os testes no navegador (`e2e/`).                                                         |
-| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e imprime o relatório de equilíbrio. |
+| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô (em paralelo) e imprime o relatório. |
 | `npm run calibrate`  | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
 | `npm run app:sync`   | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
 | `npm run app:icons`  | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
@@ -95,8 +95,10 @@ Simulador: `npm run sim -- --seeds 50 --seasons 15` (o padrão: duas gerações,
 com `--generations 1`, só a 1ª geração e sem a seção 11, cerca de 30 s). Outras opções:
 `--first-seed N`, `--talent N` (0 = o robô puro; 4 = bom jogador; 8 = excelente),
 `--moments style|safe|bold` (como o robô responde aos lances; o padrão, `style`, deixa o estilo do
-piloto decidir), `--json`, `--out arquivo`, `--help`. O relatório vai para a saída padrão e não tem data nem duração: com
-os mesmos argumentos e o mesmo código, sai sempre igual.
+piloto decidir), `--jobs N` (carreiras simuladas ao mesmo tempo: o padrão são os núcleos da máquina, até 4;
+`--jobs 1` = uma de cada vez), `--json`, `--out arquivo`, `--help`. O relatório vai para a saída padrão e
+não tem data nem duração: com os mesmos argumentos e o mesmo código, sai sempre igual, com qualquer
+`--jobs` (só o tempo muda).
 
 ## O que não pode mudar sem querer
 

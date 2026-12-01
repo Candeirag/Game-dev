@@ -54,6 +54,20 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
    o que mudou em relação ao anterior. Mudança que afeta as categorias de cima aparece melhor
    com `--talent 4` e `--talent 8`, em que mais carreiras chegam lá.
 
+## Execução em paralelo (`--jobs`)
+
+As carreiras não dependem umas das outras, então o simulador roda várias ao mesmo tempo, cada uma num
+trabalhador (`sim/parallel.ts`). `--jobs N` diz quantas: o padrão é o número de núcleos da máquina, até
+4; `--jobs 1` simula uma de cada vez, no próprio processo, como era até a Fase 7. O processo principal
+entrega as sementes em ordem, guarda cada amostra na posição da semente dela e só então monta o
+relatório: **o relatório e o `--json` saem idênticos com qualquer valor de `--jobs`** (um teste monta o
+simulador e compara `--jobs 1` com `--jobs 2`, letra por letra). O que muda é o tempo e a ordem das
+linhas de progresso, que vão para a saída de erro, junto com a linha final ("… em 81,1 s, 4 ao mesmo
+tempo"). Se uma carreira quebrar, o comando para com o erro da menor semente que falhou, como na
+execução de uma em uma.
+
+O ganho depende da máquina: os trabalhadores só rendem o que os núcleos entregam de verdade.
+
 ## Como ler
 
 - O robô joga de forma simples (treino de acerto, classificação e corrida equilibradas, primeira

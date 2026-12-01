@@ -5,6 +5,7 @@ import { counted } from '@/domain/text';
 import { CAREER_SCHEMA_VERSION } from '@/domain/schemas';
 import type { MomentPolicy } from './policy';
 import { SIM_DYNASTY } from './dynasty';
+import { MAX_DEFAULT_JOBS, MAX_JOBS, defaultJobs, runParallel } from './parallel';
 import { formatReport } from './report';
 import { DEFAULT_SIM_OPTIONS, SIM_POPULATION, type SimOptions, type SimResult, runSimulation } from './run';
 
@@ -20,6 +21,11 @@ const GENERATIONS = [1, 2] as const;
 export const MAX_DYNASTY_SEASONS = SIM_DYNASTY.RETIRE_AGE - Math.max(...SIM_POPULATION.ages) + 1;
 
 export interface CliOptions extends Required<SimOptions> {
+  /**
+   * Quantas carreiras simular ao mesmo tempo (`sim/parallel.ts`). Não é opção da simulação: o
+   * resultado é o mesmo com qualquer valor, e por isso não entra no resumo nem no `--json`.
+   */
+  jobs: number;
   /** Escreve os dados completos (uma linha por temporada de cada carreira) em JSON, no lugar do relatório. */
   json: boolean;
   /** Arquivo em que o relatório (ou o JSON) também é gravado. */
@@ -41,12 +47,15 @@ Uso: npm run sim -- [opções]
   --generations N  gerações por carreira: 1 (só as temporadas pedidas) ou 2 (depois delas, a
                    carreira segue até a 2ª geração e o relatório ganha a seção 11; padrão: ${DEFAULT_SIM_OPTIONS.generations}).
                    Com 2, --seasons vai até ${MAX_DYNASTY_SEASONS}
+  --jobs N         carreiras simuladas ao mesmo tempo, de 1 a ${MAX_JOBS} (padrão: os núcleos da
+                   máquina, até ${MAX_DEFAULT_JOBS}; 1 = uma de cada vez, sem trabalhadores). Só muda o
+                   tempo: o relatório e o JSON saem iguais com qualquer valor
   --json           escreve os dados completos em JSON, no lugar do relatório
   --out ARQUIVO    grava também a saída neste arquivo
   --help           mostra esta ajuda
 
-O relatório vai para a saída padrão e é sempre o mesmo para os mesmos argumentos.
-O progresso e o tempo gasto vão para a saída de erro.
+O relatório vai para a saída padrão e é sempre o mesmo para os mesmos argumentos
+(--jobs não conta: só muda o tempo). O progresso e o tempo gasto vão para a saída de erro.
 `;
 
 const LIMITS = {
@@ -54,6 +63,7 @@ const LIMITS = {
   seasons: [1, 80],
   firstSeed: [0, 0xffffffff],
   talent: [0, 12],
+  jobs: [1, MAX_JOBS],
 } as const;
 
 const NUMERIC: Readonly<Record<string, keyof typeof LIMITS>> = {
@@ -61,11 +71,12 @@ const NUMERIC: Readonly<Record<string, keyof typeof LIMITS>> = {
   '--seasons': 'seasons',
   '--first-seed': 'firstSeed',
   '--talent': 'talent',
+  '--jobs': 'jobs',
 };
 
 /** Interpreta os argumentos. Lança um erro com a explicação se algum for inválido. */
 export function parseArgs(argv: readonly string[]): CliOptions {
-  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, json: false, out: null, help: false };
+  const options: CliOptions = { ...DEFAULT_SIM_OPTIONS, jobs: defaultJobs(), json: false, out: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? '';
     // Aceita "--seeds 50" e "--seeds=50" (o valor é tudo o que vem depois do primeiro "=").
@@ -124,11 +135,23 @@ function checkWritable(file: string): void {
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** De onde a linha de comando tira o que não está nos argumentos. */
+export interface CliRuntime {
+  /**
+   * O arquivo do simulador já montado, de onde saem os trabalhadores de `--jobs` (`sim/main.ts`
+   * passa o próprio endereço). Sem ele, como nos testes, que rodam o código-fonte, as carreiras são
+   * simuladas uma a uma neste processo, seja qual for o `--jobs`.
+   */
+  workerFile?: string;
+  /** Troca a simulação de uma a uma (os testes usam para provocar uma falha do motor). */
+  simulate?: typeof runSimulation;
+}
+
 /**
  * Roda a linha de comando e devolve o código de saída: 0 = certo, 1 = uma carreira quebrou,
  * 2 = argumento inválido (inclusive um arquivo de saída em que não dá para gravar).
  */
-export function runCli(argv: readonly string[], streams: CliStreams, simulate: typeof runSimulation = runSimulation): number {
+export async function runCli(argv: readonly string[], streams: CliStreams, runtime: CliRuntime = {}): Promise<number> {
   let options: CliOptions;
   try {
     options = parseArgs(argv);
@@ -140,7 +163,9 @@ export function runCli(argv: readonly string[], streams: CliStreams, simulate: t
     streams.out(HELP);
     return 0;
   }
-  const { json, out, help: _help, ...sim } = options;
+  const { json, out, help: _help, jobs: asked, ...sim } = options;
+  // Mais trabalhadores que carreiras não ajudam; sem o arquivo montado, não há de onde tirá-los.
+  const jobs = runtime.workerFile ? Math.min(asked, sim.seeds) : 1;
   if (out) {
     try {
       checkWritable(out);
@@ -151,10 +176,11 @@ export function runCli(argv: readonly string[], streams: CliStreams, simulate: t
   }
   const started = performance.now();
   let result: SimResult;
+  const progress = (done: number, total: number) => {
+    if (done % 10 === 0 || done === total) streams.err(`  ${done}/${counted(total, 'carreira', 'carreiras')}\n`);
+  };
   try {
-    result = simulate(sim, (done, total) => {
-      if (done % 10 === 0 || done === total) streams.err(`  ${done}/${counted(total, 'carreira', 'carreiras')}\n`);
-    });
+    result = jobs > 1 && runtime.workerFile ? await runParallel(sim, jobs, runtime.workerFile, progress) : (runtime.simulate ?? runSimulation)(sim, progress);
   } catch (error) {
     // Uma regra quebrada no motor aparece aqui: a mensagem traz a semente e a temporada para reproduzir.
     streams.err(`${error instanceof Error ? error.message : String(error)}\n`);
@@ -172,7 +198,7 @@ export function runCli(argv: readonly string[], streams: CliStreams, simulate: t
   }
   const seconds = (performance.now() - started) / 1000;
   streams.err(
-    `${counted(result.summary.careers, 'carreira', 'carreiras')}, ${counted(result.summary.seasonsPlayed, 'temporada', 'temporadas')} em ${seconds.toFixed(1).replace('.', ',')} s · jogo ${__APP_VERSION__}, save v${CAREER_SCHEMA_VERSION}${out ? ` · gravado em ${out}` : ''}\n`,
+    `${counted(result.summary.careers, 'carreira', 'carreiras')}, ${counted(result.summary.seasonsPlayed, 'temporada', 'temporadas')} em ${seconds.toFixed(1).replace('.', ',')} s${jobs > 1 ? `, ${jobs} ao mesmo tempo` : ''} · jogo ${__APP_VERSION__}, save v${CAREER_SCHEMA_VERSION}${out ? ` · gravado em ${out}` : ''}\n`,
   );
   return 0;
 }
