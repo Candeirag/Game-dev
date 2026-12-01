@@ -1150,6 +1150,39 @@ export const EXECUTIVE_MARKET = {
   TWO_YEAR_CHANCE: 0.5,
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Eventos de gestão do modo dirigente (Fase 8)                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * As condições e o tamanho dos efeitos de cada evento de gestão
+ * (`src/engine/management/events.ts`). Os números estavam soltos nos construtores e vieram para cá
+ * na Fase 8, com o mesmo valor; a chance por etapa continua em MANAGEMENT_EVENT_CHANCE, no módulo.
+ * Os textos, em variantes, estão em `src/data/managementEvents.ts`.
+ */
+export const MANAGEMENT_EVENTS = {
+  // Ação promocional do patrocinador principal: paga 12% da cota anual e tira 4 de moral dos
+  // pilotos. Recusar custa 1 ponto de reputação da equipe e dá 2 de moral.
+  ACTIVATION: { FEE_SHARE: 0.12, ACCEPT_MORALE: -4, DECLINE_REPUTATION: -1, DECLINE_MORALE: 2 },
+  // Sondagem à direção técnica: só com nota 55 ou mais. Cobrir a proposta custa 30% do salário e
+  // soma 1 ponto à nota; apelar ao projeto dá certo em metade das vezes (senão, −6); ignorar, −8.
+  POACH: { MIN_RATING: 55, RAISE_SHARE: 0.3, RAISE_RATING: 1, TALK_CHANCE: 0.5, TALK_FAIL_RATING: -6, IGNORE_RATING: -8 },
+  // Diretriz técnica: só com pelo menos 1 ponto de melhorias no ano. Adaptar a peça custa 2,5 pontos
+  // de pesquisa. Defender dá certo em metade das vezes (+2 de reputação); perder custa a multa de 4%
+  // do custo operacional, 3 de reputação e os mesmos 2,5 pontos de pesquisa.
+  DIRECTIVE: { MIN_GAINS: 1, RESEARCH_LOSS: -2.5, PROTEST_CHANCE: 0.5, WIN_REPUTATION: 2, FINE_SHARE: 0.04, LOSE_REPUTATION: -3 },
+  // Briga entre os pilotos: os dois terminam a até 2 posições um do outro. A conversa resolve em 70%
+  // das vezes (+4 de moral; senão, −4); impor regras custa 3 de confiança e rende 1 de reputação;
+  // deixar correr custa 3 de moral.
+  CLASH: { MAX_GAP: 2, TALK_CHANCE: 0.7, TALK_MORALE: 4, TALK_FAIL_MORALE: -4, RULES_CONFIDENCE: -3, RULES_REPUTATION: 1, IGNORE_MORALE: -3 },
+  // Atraso na fábrica: recuperar o prazo custa 2,5% do custo operacional; aceitar o atraso, 2 pontos
+  // de pesquisa.
+  FACTORY: { OVERTIME_SHARE: 0.025, DELAY_RESEARCH: -2 },
+  // Bônus de pódio: um carro da equipe entre os 3 primeiros rende 3% do custo operacional, que vira
+  // 2 pontos de pesquisa, ou 2 pontos na nota da chefia dos mecânicos e 5 de moral, ou caixa.
+  WINDFALL: { MAX_POSITION: 3, BONUS_SHARE: 0.03, RESEARCH: 2, MECHANIC_RATING: 2, STAFF_MORALE: 5 },
+} as const;
+
 /**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada

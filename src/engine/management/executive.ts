@@ -79,6 +79,7 @@ import { chance, createRng, gaussian, hashSeed, uniform } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { buildCategoryField, generateDriver, generateReserve, rankTeams } from '../world/generation';
 import { managementRoundEvent } from './events';
+import { markSeen } from '../story/memory';
 import {
   buildSponsorOffers,
   buildStaffMarket,
@@ -330,7 +331,8 @@ export function applyExecutiveRoundEffects(input: CareerState, record: RoundReco
 
   /* 5. Eventos de gestão (com equipe) ou do ano de transição (sem ela). */
   const event = managementRoundEvent(career, record);
-  if (event) career = { ...career, pendingEvents: [...career.pendingEvents, event] };
+  // Fase 8: o texto do evento entra na memória das histórias (não volta para este personagem).
+  if (event) career = markSeen({ ...career, pendingEvents: [...career.pendingEvents, event] }, event.storyKey ? [event.storyKey] : [], round);
   return addTransitionEvent(career, record);
 }
 

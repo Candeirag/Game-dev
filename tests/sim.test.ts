@@ -1226,6 +1226,8 @@ describe('dinastia nos agregados (Fase 6)', () => {
     owner: 4,
     principal: 0,
     none: 1,
+    managementEvents: 9,
+    managementRepeats: 0,
     ...extra,
   });
   const career = (seed: number, dynasty: DynastySample): CareerSample => ({
@@ -1264,14 +1266,14 @@ describe('dinastia nos agregados (Fase 6)', () => {
       heir: heir({ kind: 'relative', age: 15, tier: 1, ownSeasons: 0, revealed: 0, hidden: 3, kartTest: null }),
       relatives: { engineer: 0, business: 0, sportingDirector: 0 },
     }),
-    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20 }),
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20, managementEvents: 5, managementRepeats: 2 }),
   });
   // C: não chega à 2ª geração (a amostra acabou antes).
   const c = career(3, {
     gen1: generation(14, [run(14, 1)], 'accident'),
     gen2: null,
     succession: null,
-    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 }),
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0, managementEvents: 0 }),
   });
   // D: a 2ª geração, pela equipe da família, vai menos longe e morre num acidente.
   const d = career(4, {
@@ -1381,6 +1383,8 @@ describe('dinastia nos agregados (Fase 6)', () => {
       relatives: { engineer: 2, business: 0, sportingDirector: 2 },
       transition: { commentator: 2, ambassador: 0, mentor: 0, none: 2 },
       afterDriving: { transition: 0.5, owner: 2, principal: 0.5, none: 5.5 },
+      // Eventos de gestão (Fase 8): A e D viram 9 cada, B viu 5 (com 2 textos repetidos) e C, nenhum.
+      managementEvents: { events: 23, careers: 3, repeatedTexts: 2, careersWithRepeats: 1 },
       familyTeam: { seasons: 1, careers: 1 },
     });
     expect(dynasty?.averageFormerAge).toBeCloseTo(149 / 3);
@@ -1432,6 +1436,9 @@ describe('dinastia nos agregados (Fase 6)', () => {
     );
     expect(section).toContain('Engenharia: 2 · Negócios: 0 · Direção esportiva: 2.');
     expect(section).toContain('Comentários na TV: 2 · Imagem de uma marca: 0 · Mentoria: 0 · sem ano de transição: 2.');
+    expect(section).toContain(
+      'Eventos de gestão do dirigente (1ª geração): 23, em 3 de 4 carreiras (7,7 por carreira com evento). Textos repetidos para o mesmo dirigente: 2 (em 1 de 4 carreiras).',
+    );
     expect(section).toContain('Equipe da família: a 2ª geração correu por ela em 1 temporada, em 1 de 3 carreiras.');
     // O parágrafo final descreve a política do robô de agora: espera o filho mais promissor e escolhe pela avaliação.
     const prose = section.replace(/\s+/g, ' ');

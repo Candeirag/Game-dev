@@ -77,6 +77,9 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 - Cada semente tem um piloto diferente (perfil, idade de 14 a 17 anos e equipe de estreia), sempre
   o mesmo para a mesma semente. Desde a Fase 2, cada piloto tem também o nascimento da semente (o
   primeiro sorteio, sem refazer); quem nasce no interior começa na equipe menor do regional.
+- Na seção 11, a linha "Eventos de gestão do dirigente" (Fase 8) conta os eventos que a 1ª geração
+  viu no comando de uma equipe e os textos (título, corpo, rótulo de escolha ou desfecho) que o mesmo
+  dirigente leu mais de uma vez: tem de dar zero. Até a Fase 7 cada tipo de evento tinha um texto só.
 - A seção 8 (Fase 3) mede a economia e as portas. "Porta" é uma vaga, fora a de aluguel, que o
   piloto consegue aceitar com o que tem, pela academia, com a vaquinha ou com um investidor. A
   maior sequência de temporadas sem porta numa carreira não pode passar de 2. "Resultado do ano" é

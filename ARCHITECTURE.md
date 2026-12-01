@@ -433,6 +433,10 @@ Até a Fase 7, três valores saíam do resto da divisão de um `hashSeed`, sem p
 
 Os três são por temporada e por piloto (ou por categoria e equipe) e não consomem número de nenhum outro sorteio. `tests/market.test.ts` confere a chance e que o mesmo piloto não alterna como relógio.
 
+### Eventos de gestão sem repetir texto
+
+Os seis eventos de gestão do dirigente (`management/events.ts`) tinham um texto cada e voltavam iguais todo ano. Agora os textos estão em variantes (`src/data/managementEvents.ts`, seis por tipo, só palavras) e seguem a regra dos cartões da Fase 5, com a mesma memória: o evento leva a chave da variante (`storyKey`, `management-<tipo>#<n>`), que `applyExecutiveRoundEffects` grava em `career.story.seen` (`markSeen`). `nextManagementVariant` devolve a primeira variante que o personagem ainda não viu; sem nenhuma, o tipo sai da lista de candidatos da etapa. A ordem dos tipos no sorteio (`MANAGEMENT_EVENT_TYPES`) é a de sempre, e o sorteio `management-event` consome os mesmos dois números: enquanto houver variantes, a sorte das carreiras em andamento não muda. Os números de cada evento saíram dos construtores para `MANAGEMENT_EVENTS` (`src/config/balance.ts`), com o mesmo valor. A memória é do personagem: quem herda o comando começa do primeiro texto. A seção 11 do simulador conta os eventos e os textos que o mesmo dirigente leu mais de uma vez (tem de dar zero); `tests/managementEvents.test.ts` confere o catálogo (sem texto repetido, sem gênero para quem comanda a área técnica) e o motor.
+
 ## Determinismo e isolamento da sorte
 
 - `hashSeed(seed, temporada, etapa, 'qualifying')` gera a semente de cada sessão.
