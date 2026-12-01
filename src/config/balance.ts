@@ -1070,10 +1070,10 @@ export const ACHIEVEMENT_RULES = {
 /* ------------------------------------------------------------------ */
 
 /**
- * Ritmo de uma etapa jogada: o relógio da transmissão da corrida. Não é regra de jogo (o motor não lê
- * esta tabela): é o que decide quanto tempo de relógio uma corrida toma do jogador. As contas ficam em
- * `src/ui/race/pacing.ts`, que a transmissão (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e
- * o simulador usam.
+ * Ritmo de uma etapa jogada: o relógio da transmissão da corrida e o tempo de cada passo do fim de
+ * semana. Não é regra de jogo (o motor não lê esta tabela): é o que decide quanto tempo de relógio uma
+ * etapa toma do jogador. As contas ficam em `src/ui/race/pacing.ts`, que a transmissão
+ * (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e o simulador (seção 13 do relatório) usam.
  *
  * Os números do relógio estavam soltos em `src/ui/race/useRacePlayback.ts` e vieram para cá na
  * Fase 8, sem mudar nenhum valor. Com as luzes de largada e os desfechos dos lances, uma corrida
@@ -1105,6 +1105,51 @@ export const ROUND_PACING = {
   // faixa, em segundos reais. A corrida continua andando enquanto isso.
   MOMENT_RESULT_SECONDS: 4,
   RADIO_SECONDS: 5,
+
+  // Os outros passos do fim de semana que o jogador vive, em segundos de relógio (Fase 8). São
+  // estimativas para quem já conhece as telas: lê o que muda de etapa para etapa a 180 palavras por
+  // minuto (3 por segundo) e gasta 1,5 s por toque (decidir e alcançar o botão, mais a troca de tela,
+  // que o jogo faz em 0,1 a 0,6 s: medido com o jogo aberto em 844×390 e um robô clicando). O que se
+  // repete igual em toda etapa (a descrição de cada programa de treino, por exemplo) não entra:
+  // depois das primeiras etapas ninguém relê. As palavras foram contadas nas telas e nos textos que
+  // 6 carreiras do robô viram em 8 temporadas: 775 cartões, 1.642 lances e 1.746 mensagens.
+  // `playedRoundSeconds` (`src/ui/race/pacing.ts`) soma estes passos à corrida na tela.
+  STEPS: {
+    // Abrir o fim de semana: a etapa, a data, a pista, a cidade, as voltas e a previsão (17 palavras,
+    // 6 s) e o toque em "Iniciar fim de semana".
+    OPEN: 7,
+    // Treino livre: o desgaste, a ultrapassagem e o clima da pista (17 palavras, 6 s), o programa e
+    // "Disputar treino livre" (dois toques) e, na tela seguinte, rolar até o resultado e ler a
+    // posição e o acerto (3 s).
+    PRACTICE: 12,
+    // Classificação: a abordagem e "Disputar classificação" (dois toques), rolar o grid até "Você
+    // larga em Nº" e ler a posição e o clima da largada (5 s) e "Ir para a largada".
+    QUALIFYING: 10,
+    // Estratégia de pneus, só nas categorias com parada nos boxes: rolar até as opções, comparar duas
+    // ou três (o plano e a perda estimada de cada uma: 18 palavras, 6 s), decidir e escolher.
+    STRATEGY: 10,
+    // Cada lance decisivo: a pergunta e as duas ou três opções, com a chance e o prejuízo de cada
+    // uma. Os rótulos se repetem de corrida em corrida; o que se lê de novo são as chances (5 s),
+    // mais decidir e os dois toques (a opção e "Confirmar"). O desfecho não soma tempo: a tarja dele
+    // fica MOMENT_RESULT_SECONDS na tela com a corrida andando (uma corrida de 23 voltas com 4
+    // lances levou 172 s de relógio, contra 169 s da conta sem lance nenhum). Quem abre o detalhe de
+    // uma opção para ler o que se ganha e o que se perde (20 palavras) gasta mais 7 s: é coisa das
+    // primeiras corridas.
+    MOMENT: 10,
+    // Resultado da corrida: a posição, os pontos e o vencedor (16 palavras, 5 s), uma passada de olho
+    // nos lances, que o jogador já viu na corrida (3 s), e "Concluir etapa e salvar".
+    RESULT: 10,
+    // Cada cartão de evento, do título ao desfecho: título e corpo (36 palavras em média), as
+    // escolhas (20) e o texto do desfecho (18) dão 74 palavras, 25 s; mais as duas linhas de "o que
+    // mudou" (2 s) e dois toques (a escolha e "Continuar"). Cartão é sempre texto novo: nenhuma
+    // variante se repete para o mesmo personagem.
+    CARD: 30,
+    // Mensagens e classificação: abrir o Painel, ver a posição e os pontos no campeonato (3 s), rolar
+    // até as mensagens (3 s; são 3,7 novas por etapa, de 27 palavras cada), ler o título de todas
+    // (15 palavras, 5 s) e o corpo de uma (23 palavras, 8 s) e voltar para o fim de semana (dois
+    // toques ao todo).
+    WRAP_UP: 22,
+  },
 } as const;
 
 /**

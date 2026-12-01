@@ -7,11 +7,22 @@
  * escolher não entra (não há limite: a corrida espera).
  */
 import { describe, expect, it } from 'vitest';
-import { RACE_MOMENTS } from '@/config/balance';
+import { RACE_MOMENTS, ROUND_PACING } from '@/config/balance';
 import { CATEGORIES } from '@/data/categories';
 import { getTrack, raceLaps } from '@/data/tracks';
 import { buildCircuit } from '@/engine';
-import { LAP_SECONDS, MIN_LAP_SECONDS, MOMENT_RESULT_SECONDS, RACE_SECONDS, SPEEDS, lapSecondsFor, raceScreenSeconds } from '@/ui/race/pacing';
+import {
+  LAP_SECONDS,
+  LIGHTS_SECONDS,
+  MIN_LAP_SECONDS,
+  MOMENT_RESULT_SECONDS,
+  type PlayedRound,
+  RACE_SECONDS,
+  SPEEDS,
+  lapSecondsFor,
+  playedRoundSeconds,
+  raceScreenSeconds,
+} from '@/ui/race/pacing';
 
 /** O teto do critério de aceite: quatro minutos. */
 const FOUR_MINUTES = 240;
@@ -113,6 +124,95 @@ describe('ritmo da corrida na tela', () => {
       // Passando disso, a volta encolhe para a corrida caber.
       expect(lapSecondsFor(race.length, fits + 2)).toBeLessThan(natural);
       expect(raceScreenSeconds(race.length, 3, 1)).toBeLessThan(raceScreenSeconds(race.length, race.laps, 1));
+    }
+  });
+});
+
+/**
+ * Tempo de uma etapa jogada (Fase 8): os passos do fim de semana, a corrida na tela em 1×, a decisão
+ * de cada lance e a leitura de cada cartão. É a conta que a seção 13 do simulador faz para cada etapa
+ * disputada (a meta da fase: de 2 a 4 minutos).
+ */
+describe('tempo de uma etapa jogada', () => {
+  const { STEPS } = ROUND_PACING;
+  /** Um kartódromo de 3.000 unidades de traçado: o ritmo natural é o piso de LAP_SECONDS por volta. */
+  const KART: PlayedRound = { circuitLength: 3000, plannedLaps: 22, lapsWatched: 22, sawFinish: true, pitStrategy: false, moments: 3, cards: 2 };
+
+  it('a soma bate com a conta à mão num caso fixo (kart, 22 voltas, 3 lances e 2 cartões)', () => {
+    // Passos: abrir 7 + treino 12 + classificação 10 + resultado 10 + mensagens e classificação 22 = 61 s.
+    // Corrida: luzes 5 × 0,55 + 0,75 = 3,5 s; cada volta 165 ÷ 22 = 7,5 s; (22 + 0,05) × 7,5 = 165,375 s; ao todo 168,875 s.
+    // Lances: 3 × 10 = 30 s. Cartões: 2 × 30 = 60 s. Total: 61 + 168,875 + 30 + 60 = 319,875 s (5 min 20 s).
+    const time = playedRoundSeconds(KART);
+    expect(time.steps).toBe(61);
+    expect(time.race).toBeCloseTo(168.875, 9);
+    expect(time.moments).toBe(30);
+    expect(time.cards).toBe(60);
+    expect(time.total).toBeCloseTo(319.875, 9);
+    // Com parada nos boxes, entra a escolha da estratégia de pneus: mais 10 s nos passos, e só neles.
+    const withPits = playedRoundSeconds({ ...KART, pitStrategy: true });
+    expect(withPits.steps).toBe(71);
+    expect(withPits.total).toBeCloseTo(329.875, 9);
+    expect([withPits.race, withPits.moments, withPits.cards]).toEqual([time.race, time.moments, time.cards]);
+  });
+
+  it('é a soma dos passos da tabela, da corrida na tela, dos lances e dos cartões', () => {
+    for (const round of [
+      KART,
+      { ...KART, moments: 0, cards: 0 },
+      { ...KART, pitStrategy: true, moments: 4, cards: 3 },
+      { circuitLength: 6500, plannedLaps: 55, lapsWatched: 55, sawFinish: true, pitStrategy: true, moments: 2, cards: 1 },
+    ] satisfies PlayedRound[]) {
+      const time = playedRoundSeconds(round);
+      expect(time.steps).toBe(STEPS.OPEN + STEPS.PRACTICE + STEPS.QUALIFYING + (round.pitStrategy ? STEPS.STRATEGY : 0) + STEPS.RESULT + STEPS.WRAP_UP);
+      // Corrida vista até o fim: é a mesma conta do critério "menos de 4 minutos".
+      expect(time.race).toBe(raceScreenSeconds(round.circuitLength, round.plannedLaps, 1));
+      expect(time.moments).toBe(round.moments * STEPS.MOMENT);
+      expect(time.cards).toBe(round.cards * STEPS.CARD);
+      expect(time.total).toBe(time.steps + time.race + time.moments + time.cards);
+    }
+    // O desfecho de um lance não soma tempo (a tarja dele aparece com a corrida andando): só a decisão conta.
+    expect(playedRoundSeconds({ ...KART, moments: 4 }).total - playedRoundSeconds({ ...KART, moments: 3 }).total).toBeCloseTo(STEPS.MOMENT, 9);
+    expect(playedRoundSeconds({ ...KART, cards: 3 }).total - playedRoundSeconds({ ...KART, cards: 2 }).total).toBeCloseTo(STEPS.CARD, 9);
+  });
+
+  it('bandeira vermelha encurta a corrida sem mudar a duração de cada volta', () => {
+    // 15 das 22 voltas: as luzes, 15 voltas de 7,5 s e o rabicho de 5% de uma volta.
+    const stopped = playedRoundSeconds({ ...KART, lapsWatched: 15 });
+    expect(stopped.race).toBeCloseTo(LIGHTS_SECONDS + (15 + 0.05) * 7.5, 9);
+    expect(stopped.race).toBe(raceScreenSeconds(3000, 22, 1, 15));
+    expect(stopped.race).toBeLessThan(playedRoundSeconds(KART).race);
+    // Sem dizer as voltas mostradas, a conta da corrida inteira é a de sempre.
+    expect(raceScreenSeconds(3000, 22, 1, 22)).toBe(raceScreenSeconds(3000, 22, 1));
+    expect(raceScreenSeconds(3000, 22, 2, 22)).toBe(raceScreenSeconds(3000, 22, 2));
+    // Uma corrida sem volta nenhuma é só o procedimento de largada (e não um número quebrado).
+    expect(raceScreenSeconds(3000, 22, 1, 0)).toBe(LIGHTS_SECONDS);
+  });
+
+  it('quem abandona assiste até a volta do abandono e pula para o resultado, sem o rabicho da imagem', () => {
+    // Abandono na 4ª volta: as luzes e 4 voltas de 7,5 s.
+    const retired = playedRoundSeconds({ ...KART, lapsWatched: 4, sawFinish: false, moments: 1 });
+    expect(retired.race).toBeCloseTo(3.5 + 4 * 7.5, 9);
+    expect(retired.total).toBeCloseTo(61 + 33.5 + 10 + 60, 9);
+    // Abandonar na última volta dá quase a corrida inteira: falta só o rabicho.
+    const late = playedRoundSeconds({ ...KART, sawFinish: false });
+    expect(playedRoundSeconds(KART).race - late.race).toBeCloseTo(0.05 * 7.5, 9);
+  });
+
+  it('em toda pista de toda categoria, a etapa sem lance nem cartão já passa de dois minutos', () => {
+    // A corrida em 1× mais os passos do fim de semana: é o piso de uma etapa jogada até o fim.
+    for (const race of RACES) {
+      const pitStrategy = CATEGORIES.find((category) => category.id === race.category)?.race.pitStops ?? false;
+      const time = playedRoundSeconds({
+        circuitLength: race.length,
+        plannedLaps: race.laps,
+        lapsWatched: race.laps,
+        sawFinish: true,
+        pitStrategy,
+        moments: 0,
+        cards: 0,
+      });
+      expect(Number.isFinite(time.total), `${race.category} em ${race.track}`).toBe(true);
+      expect(time.total, `${race.category} em ${race.track}`).toBeGreaterThan(120);
     }
   });
 });
