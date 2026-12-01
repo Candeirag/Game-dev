@@ -166,4 +166,6 @@ pontos.
   primeira virada de ano); resultados, pontos, classificações, finanças e reputação são os mesmos.
   Nas carreiras de referência o piloto troca de campeonato quase todo ano, e o grid novo não depende
   desses contratos; o efeito aparece em quem fica vários anos no mesmo campeonato (relatório do
-  simulador).
+  simulador). O arquivo foi regravado duas vezes: primeiro com a chance de dois anos em 0,5 e
+  depois em 0,75, que é o que a conta antiga dava na prática (ver `AI_MARKET.TWO_YEAR_CHANCE`); da
+  primeira para a segunda, 11 pontos mudaram só o `hash`.

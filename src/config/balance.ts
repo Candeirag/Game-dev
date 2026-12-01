@@ -1110,8 +1110,13 @@ export const AI_MARKET = {
   ROOKIE_RANKS: 5,
   // Chance de o contrato novo de um piloto valer duas temporadas (senão, uma). Sorteio
   // 'contract-years', por piloto e temporada. Até a Fase 7 a duração saía do resto da divisão de um
-  // hash por 2, que alternava de um ano para o outro quase como relógio; a chance é a mesma (metade).
-  TWO_YEAR_CHANCE: 0.5,
+  // hash por 2. No papel era metade, mas a paridade do hash acompanha o último algarismo da
+  // temporada: quem assinava dois anos voltava ao mercado numa temporada de mesma paridade e
+  // assinava dois anos de novo. Na prática, três em cada quatro contratos eram de dois anos (76,5%
+  // nas 15 primeiras temporadas de um piloto que assina sempre que fica livre). 0,75 mantém essa
+  // rotatividade do mercado; com 0,5 os pilotos da IA ficariam livres em 66% das viradas de ano, e
+  // não em 57%, e o simulador mostra mais títulos do jogador no kart.
+  TWO_YEAR_CHANCE: 0.75,
   // Reserva de cada equipe: o piloto livre mais bem cotado que ainda está nos primeiros 60% da faixa
   // de idade da categoria.
   RESERVE_AGE_SHARE: 0.6,

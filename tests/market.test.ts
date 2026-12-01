@@ -4,7 +4,9 @@
  * próprio, e os números da conta moram em tabela (`AI_MARKET`, `EXECUTIVE_MARKET`).
  *
  * Até a Fase 7 a duração era `1 + hash % 2`: a paridade do hash acompanha o último algarismo da
- * temporada, então o mesmo piloto alternava um e dois anos em cerca de 90% das viradas.
+ * temporada, então o mesmo piloto alternava um e dois anos em cerca de 90% das viradas. Como quem
+ * assinava dois anos voltava ao mercado numa temporada de mesma paridade, três em cada quatro
+ * contratos saíam de dois anos: é essa a chance do sorteio novo (`AI_MARKET.TWO_YEAR_CHANCE`).
  */
 import { describe, expect, it } from 'vitest';
 import { AI_MARKET, EXECUTIVE_MARKET, ROOKIE_CONTRACT } from '@/config/balance';
@@ -12,6 +14,7 @@ import type { CareerState, Offer } from '@/domain/schemas';
 import { getCategory } from '@/data/categories';
 import { TEAM_ECONOMY, MANAGEMENT, teamValue } from '@/data/management';
 import { runAiMarket } from '@/engine/career/market';
+import { hashSeed } from '@/engine/rng';
 import * as engine from './engineApi';
 import { newCareer, playExecutiveRound, playSeason, resolvePending } from './helpers';
 
@@ -42,7 +45,7 @@ describe('contratos da IA entre as temporadas', () => {
   const seasons = Array.from({ length: 40 }, (_, i) => 20 + i);
   const byYear = seasons.map((season) => signedYears(closed, season));
 
-  it('valem uma ou duas temporadas, perto de metade cada', () => {
+  it('valem uma ou duas temporadas, na proporção da tabela (três em cada quatro são de duas)', () => {
     const all = byYear.flatMap((years) => [...years.values()]);
     expect(new Set(all)).toEqual(new Set([1, 2]));
     expect(all.length).toBeGreaterThan(500);
@@ -63,9 +66,34 @@ describe('contratos da IA entre as temporadas', () => {
       }
     }
     expect(pairs).toBeGreaterThan(400);
-    // Um sorteio justo troca em metade das vezes; a conta antiga trocava em cerca de 90%.
-    expect(flips / pairs).toBeGreaterThan(0.4);
+    // Dois sorteios independentes com chance p dão durações diferentes em 2p(1 − p) das vezes
+    // (37,5% com p = 0,75); a conta antiga trocava em cerca de 90%.
+    const p = AI_MARKET.TWO_YEAR_CHANCE;
+    const independent = 2 * p * (1 - p);
+    expect(flips / pairs).toBeGreaterThan(independent - 0.08);
+    expect(flips / pairs).toBeLessThan(independent + 0.08);
     expect(flips / pairs).toBeLessThan(0.6);
+  });
+
+  it('a chance é a que a conta antiga dava na prática para quem assina sempre que fica livre', () => {
+    // A conta de antes da Fase 8, seguida ao longo das 15 primeiras temporadas de um piloto que
+    // assina de novo sempre que o contrato vence: no papel era metade, na prática, três quartos.
+    const oldYears = (seed: number, id: string, season: number) => 1 + (hashSeed(seed, 'contract', id, season) % 2);
+    let signings = 0;
+    let twoYears = 0;
+    for (let seed = 1; seed <= 100; seed++)
+      for (let d = 0; d < 20; d++) {
+        const id = `kart-national-driver-${d}`;
+        for (let season = 2 + (hashSeed(seed, 'start', id) % 2); season <= 16; ) {
+          const years = oldYears(seed, id, season);
+          signings++;
+          if (years === 2) twoYears++;
+          season += years;
+        }
+      }
+    expect(twoYears / signings).toBeGreaterThan(0.72);
+    expect(twoYears / signings).toBeLessThan(0.8);
+    expect(Math.abs(twoYears / signings - AI_MARKET.TWO_YEAR_CHANCE)).toBeLessThan(0.05);
   });
 
   it('a mesma carreira e a mesma temporada dão sempre o mesmo mercado; outra semente, outro', () => {
@@ -162,9 +190,10 @@ describe('os números do mercado continuam os de antes', () => {
       SPARE_ROOKIES: 3,
       ROOKIE_FIRST_RANK: 4,
       ROOKIE_RANKS: 5,
-      TWO_YEAR_CHANCE: 0.5,
       RESERVE_AGE_SHARE: 0.6,
     });
+    // A chance de dois anos é a que a conta antiga dava na prática (ver o teste da chance, acima).
+    expect(AI_MARKET.TWO_YEAR_CHANCE).toBe(0.75);
     expect(EXECUTIVE_MARKET).toMatchObject({
       LISTING_RANKS: [5, 8, 9],
       LISTING_PRICE_RANGE: [0.95, 1.05],
