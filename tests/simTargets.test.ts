@@ -397,7 +397,7 @@ describe('as duas gerações e o tempo da etapa', () => {
     gen1: generation(gen1),
     gen2: gen2 ? generation(gen2) : null,
     succession: null,
-    afterDriving: { transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 },
+    afterDriving: { transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0, managementEvents: 0, managementRepeats: 0 },
   });
   const OPTIONS = { seeds: 2, seasons: 1, firstSeed: 1, talent: 0, generations: 2 } as const;
 
