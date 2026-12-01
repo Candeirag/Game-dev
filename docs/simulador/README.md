@@ -64,9 +64,11 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
   quem já está no primeiro degrau, do próprio kart regional). O relatório separa o motivo: nenhuma equipe fez proposta, havia proposta e faltou dinheiro, ou
   faltou outro requisito. No jogo de hoje ninguém fica um ano inteiro sem correr.
 - As decisões que a última etapa deixa pendentes são resolvidas depois do fechamento do ano e
-  antes de medir o caixa e de escolher a proposta, como faz o jogador. O jogo congela a posição
-  final no fechamento: um evento da última etapa que tire pontos depois disso não muda a posição
-  registrada (é assim no jogo de hoje, não só no simulador).
+  antes de medir o caixa e de escolher a proposta, como faz o jogador. O jogo registra a posição
+  final no fechamento e, desde a Fase 8, nada mexe nos pontos depois dele: a vistoria que pode
+  tirar os pontos da etapa não sai na última, e um ajuste de pontos que chegue com o ano fechado
+  (cartão de save antigo) não vale. Até a Fase 7, um evento da última etapa podia tirar pontos
+  depois do fechamento e deixar a tabela final diferente da posição registrada.
 - "Chegar" a um degrau é subir até ele: quem pula um degrau por um atalho e depois cai nele não
   entra na linha desse degrau.
 - A população da amostra é fixa (`SIM_POPULATION` em `sim/run.ts`): se o jogo ganhar um perfil ou

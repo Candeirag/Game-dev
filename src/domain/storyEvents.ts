@@ -247,7 +247,10 @@ export type StoryNeed =
   | 'interestedTeam'
   /** `{outraEquipe}`: uma equipe da categoria atual que não é a do piloto (sorteada). */
   | 'otherTeam'
-  /** `{pontos}`: os pontos que o piloto fez nesta etapa (vistoria técnica). */
+  /**
+   * `{pontos}`: os pontos que o piloto fez nesta etapa (vistoria técnica). Não existe depois da
+   * última etapa: o campeonato fecha em seguida e a classificação final não muda mais.
+   */
   | 'roundPoints'
   /** `{valor}`: o aporte que a equipe pede (TEAM_CASH_CALL); some se o piloto não tem caixa. */
   | 'cashCall'
@@ -292,7 +295,10 @@ export type StoryEffect =
   | { e: 'grid'; who: 'player' | StoryDriverTarget; size: 1 | 2 | 3 }
   /** Pontos de punição na licença (tamanho 1 a 3). */
   | { e: 'penaltyPoints'; size: 1 | 2 | 3 }
-  /** Perde os pontos desta etapa (vistoria técnica; precisa do vínculo `roundPoints`). */
+  /**
+   * Perde os pontos desta etapa (vistoria técnica; precisa do vínculo `roundPoints`, que barra o
+   * cartão na última etapa do campeonato).
+   */
   | { e: 'losePoints' }
   | { e: 'attribute'; attribute: AttributeKey; size: StorySize }
   /** Lesão ou doença: leve (corre mal) ou grave (fica fora), curta ou longa. */

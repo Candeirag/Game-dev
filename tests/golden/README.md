@@ -144,3 +144,18 @@ prêmios e os momentos); a partir da etapa 8 os pontos, a classificação e as f
 fim da amostra o piloto de referência chega também à Fórmula Sprint (o teste confere os degraus
 visitados). A carreira C (o save de Fórmula Elite) deu os mesmos resultados, pontos, finanças e
 reputação nos 10 pontos; só o `hash` mudou.
+
+## Fase 8 (01/12/2026): correções e limpeza (pendências 14 a 19)
+
+O arquivo foi regravado a cada correção que muda a sorte das carreiras, sempre com os mesmos 65
+pontos.
+
+- **Pendência 14, campeonato fechado não muda.** A vistoria que pode tirar os pontos da etapa não
+  sai mais na última etapa (o vínculo `roundPoints` não existe nela), e um ajuste de pontos que
+  chegue com o ano fechado não entra na tabela. Na carreira A, a última etapa da temporada 4 (Fórmula
+  Júnior) sorteava a vistoria; agora sai outro cartão. 52 pontos ficaram idênticos e 2 mudaram só o
+  `hash` (a etapa 10 da temporada 4 e a virada para a 5: outro cartão na fila e na memória). Nos 11
+  da temporada 5, a reputação fica 1 ponto abaixo (o cartão que saiu no lugar tem outro efeito) e, da
+  etapa 8 em diante, os resultados das corridas, os pontos e a classificação também divergem. Caixa,
+  patrimônio, totais do ano e a posição do piloto no campeonato são os mesmos nos 65. A carreira C
+  não mudou.
