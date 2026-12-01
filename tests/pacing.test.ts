@@ -1,16 +1,17 @@
 /**
  * Ritmo da transmissão (Fase 4): "uma corrida jogada com lances leva menos de 4 minutos".
  *
- * A conta é a do relógio da transmissão (`src/ui/race/useRacePlayback.ts`): as luzes de largada,
- * todas as voltas no ritmo da tela e, por cima, o tempo em que o desfecho de cada lance fica na
- * tarja. O tempo que o jogador leva para escolher não entra (não há limite: a corrida espera).
+ * A conta é a do relógio da transmissão (`src/ui/race/pacing.ts`, que o gancho `useRacePlayback`
+ * usa, com os números de ROUND_PACING): as luzes de largada, todas as voltas no ritmo da tela e, por
+ * cima, o tempo em que o desfecho de cada lance fica na tarja. O tempo que o jogador leva para
+ * escolher não entra (não há limite: a corrida espera).
  */
 import { describe, expect, it } from 'vitest';
 import { RACE_MOMENTS } from '@/config/balance';
 import { CATEGORIES } from '@/data/categories';
 import { getTrack, raceLaps } from '@/data/tracks';
 import { buildCircuit } from '@/engine';
-import { LAP_SECONDS, MIN_LAP_SECONDS, MOMENT_RESULT_SECONDS, RACE_SECONDS, SPEEDS, lapSecondsFor, raceScreenSeconds } from '@/ui/race/useRacePlayback';
+import { LAP_SECONDS, MIN_LAP_SECONDS, MOMENT_RESULT_SECONDS, RACE_SECONDS, SPEEDS, lapSecondsFor, raceScreenSeconds } from '@/ui/race/pacing';
 
 /** O teto do critério de aceite: quatro minutos. */
 const FOUR_MINUTES = 240;

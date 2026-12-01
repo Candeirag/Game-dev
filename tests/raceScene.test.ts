@@ -11,7 +11,7 @@ import type { CategoryId, Driver, Team } from '@/domain/schemas';
 import { getTrack } from '@/data/tracks';
 import { vehicleFor } from '@/data/vehicles';
 import { createSceneMemory, driverCode, placeCars } from '@/ui/race/raceScene';
-import { lapSecondsFor } from '@/ui/race/useRacePlayback';
+import { lapSecondsFor } from '@/ui/race/pacing';
 import {
   CIRCUIT,
   buildCategoryField,

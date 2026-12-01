@@ -1065,6 +1065,48 @@ export const ACHIEVEMENT_RULES = {
   UNDERDOG_CAR_RANK: 4,
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Ritmo e metas de equilíbrio (Fase 8)                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ritmo de uma etapa jogada: o relógio da transmissão da corrida. Não é regra de jogo (o motor não lê
+ * esta tabela): é o que decide quanto tempo de relógio uma corrida toma do jogador. As contas ficam em
+ * `src/ui/race/pacing.ts`, que a transmissão (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e
+ * o simulador usam.
+ *
+ * Os números do relógio estavam soltos em `src/ui/race/useRacePlayback.ts` e vieram para cá na
+ * Fase 8, sem mudar nenhum valor. Com as luzes de largada e os desfechos dos lances, uma corrida
+ * jogada em 1× fica abaixo de 4 minutos em qualquer pista de qualquer categoria.
+ */
+export const ROUND_PACING = {
+  // A corrida roda sozinha e só para nos lances decisivos, então ela inteira tem de caber em poucos
+  // minutos: em 1×, as voltas somam no máximo isto na tela (uma corrida de kart de 22 voltas dá
+  // 7,5 s por volta; uma do topo, de 60, dá 2,75 s).
+  RACE_SECONDS: 165,
+  // Corridas curtas não esticam além do ritmo natural da pista: o traçado percorrido a
+  // LENGTH_PER_SECOND unidades do desenho por segundo, nunca menos que LAP_SECONDS por volta (um
+  // kartódromo) nem mais que MAX_LAP_SECONDS (um autódromo de traçado real, mais longo no desenho).
+  LAP_SECONDS: 24,
+  MAX_LAP_SECONDS: 40,
+  LENGTH_PER_SECOND: 170,
+  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha.
+  MIN_LAP_SECONDS: 2.4,
+  // Velocidades da transmissão: 2×, 4× e 8× dividem o tempo das voltas.
+  SPEEDS: [1, 2, 4, 8],
+  // Tempo de corrida que a imagem continua rodando depois que o último carro termina (fração da volta).
+  TAIL: 0.05,
+  // Largada: quantas luzes acendem, a duração de cada uma e a espera antes de apagarem, em segundos
+  // reais (em 1×; nas outras velocidades, divididas pela raiz da velocidade).
+  LIGHTS: 5,
+  LIGHT_STEP: 0.55,
+  LIGHT_HOLD: 0.75,
+  // Quanto tempo o desfecho de um lance fica na tarja e uma mensagem de rádio do engenheiro fica na
+  // faixa, em segundos reais. A corrida continua andando enquanto isso.
+  MOMENT_RESULT_SECONDS: 4,
+  RADIO_SECONDS: 5,
+} as const;
+
 /**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada

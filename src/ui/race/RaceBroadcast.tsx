@@ -74,7 +74,8 @@ import { driverCode, type CameraMode } from './raceScene';
 import { PlayerTyrePanel, type ShownTyre } from './TyrePanel';
 import { useRaceBanners } from './useRaceBanners';
 import { useRaceFeedback } from './useRaceFeedback';
-import { SPEEDS, useRacePlayback } from './useRacePlayback';
+import { SPEEDS } from './pacing';
+import { useRacePlayback } from './useRacePlayback';
 import { useSettings } from '../settings/useSettings';
 import { systemPrefersReducedMotion } from '../settings/settings';
 
