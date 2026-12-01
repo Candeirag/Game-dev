@@ -23,15 +23,21 @@ import {
 import { STORY_CATEGORIES, type StoryCategory } from '@/domain/storyEvents';
 import { compareText } from '@/domain/text';
 import { RACE_MOMENTS } from '@/config/balance';
-import { APTITUDE_ORDER, BIRTH_TRAITS } from '@/data/birth';
+import { APTITUDE_ORDER, BIRTH_TRAITS, FATHER_PROFESSIONS, MOTHER_PROFESSIONS } from '@/data/birth';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { SPONSOR_PROFILES, STORY_CHAINS, STORY_EVENT_CATALOG } from '@/data/events';
 import type { PlayerBackground } from '@/data/rules';
+import { getTrack } from '@/data/tracks';
 import * as engine from '@/engine';
+import { type PlayedRoundSeconds, playedRoundSeconds } from '@/ui/race/pacing';
 import { continueDynasty, dynastyStats, type DynastySample, type DynastyStats } from './dynasty';
 import { progressSample, progressStats, watchAchievements, type GoalSample, type ProgressSample, type ProgressStats } from './progress';
 import { ACHIEVEMENT_IDS } from '@/data/achievements';
 import { botOffseason, botTraining, playRound, resolvePending, withTalent, type BotDoor, type Choices, type MomentPolicy, type RaceWatch } from './policy';
+import { mean, percentile, sum } from './stats';
+import { type TargetStats, targetStats } from './targets';
+
+export { percentile } from './stats';
 
 /** Data fixa de criação das carreiras: o relógio não entra na simulação. */
 const CREATED_AT = '2027-01-01T00:00:00.000Z';
@@ -113,6 +119,11 @@ export interface SeasonSample {
   reputation: number;
   /** Nota geral do piloto ao fim da temporada. */
   overall: number;
+  /**
+   * Nota geral do piloto no começo da temporada (Fase 8): a dos atributos com que ele abriu o ano
+   * (`playerSeasonStartAttributes`, a mesma referência da variação do ano na ficha do piloto).
+   */
+  overallStart: number;
   /** Etapas em que o piloto não correu (lesão ou suspensão). */
   roundsMissed: number;
   seat: SeatOrigin;
@@ -157,6 +168,11 @@ export type UnlockSample = NonNullable<EventChoice['unlock']>;
 export interface EventSample {
   /** Cartões da Fase 5 gerados depois de cada etapa disputada (posição 0 = etapa 1). */
   perRound: number[];
+  /**
+   * Todos os cartões gerados depois de cada etapa, os da Fase 5 e os de fora dela (Fase 8): é o que o
+   * jogador tem para ler e responder antes da etapa seguinte, e entra no tempo da etapa jogada.
+   */
+  cardsPerRound: number[];
   /** Cartões da Fase 5 do começo da temporada (a de estreia não tem começo). */
   seasonStart: number;
   /** Cartões da Fase 5 por categoria, das etapas e do começo da temporada. */
@@ -198,7 +214,26 @@ export interface RaceSample {
   /** Corrida completa: o piloto recebeu a bandeirada e a prova não foi encerrada antes por bandeira vermelha. */
   completed: boolean;
   moments: MomentSample[];
+  /** O tempo estimado da etapa jogada (Fase 8). */
+  time: RoundTimeSample;
 }
+
+/**
+ * Quanto tempo de relógio a etapa toma de quem a joga em 1× e responde a tudo (`playedRoundSeconds`,
+ * com os passos de ROUND_PACING), em segundos, com o que entrou na conta.
+ */
+export interface RoundTimeSample extends PlayedRoundSeconds {
+  /** Voltas previstas da corrida e as que o jogador assiste (as que ela teve ou, se ele abandonou, até a do abandono). */
+  laps: number;
+  lapsWatched: number;
+  /** O piloto viu a corrida até o fim (false: abandonou). */
+  sawFinish: boolean;
+  /** Cartões de evento que apareceram depois da etapa. */
+  cardCount: number;
+}
+
+/** Uma corrida como o acompanhamento a viu: o tempo da etapa só fecha depois, com os cartões que ela deixou. */
+type RaceSeen = Omit<RaceSample, 'time'> & { circuitLength: number; pitStrategy: boolean } & Pick<RoundTimeSample, 'laps' | 'lapsWatched' | 'sawFinish'>;
 
 export interface CareerProfile {
   background: PlayerBackground;
@@ -215,10 +250,22 @@ export interface BirthSample {
   traitBalance: number;
 }
 
+/** O piloto na criação (Fase 8): é por aqui que a seção 13 separa as carreiras por talento e por renda. */
+export interface CreationSample {
+  /**
+   * Potencial do piloto como o jogo o cria (o do perfil mais o bônus do nascimento), antes do bônus
+   * de talento do simulador (`--talent`), que representa o jogador e não o piloto.
+   */
+  potential: number;
+  /** Renda da família: a soma das faixas de renda da mãe e do pai, de 2 a 6. */
+  income: number;
+}
+
 export interface CareerSample {
   seed: number;
   profile: CareerProfile;
   birth: BirthSample;
+  creation: CreationSample;
   seasons: SeasonSample[];
   /** 'completed' = jogou todas as temporadas pedidas; 'succession' = a carreira passou a um herdeiro antes disso. */
   ended: 'completed' | 'succession';
@@ -294,7 +341,7 @@ function seatMarket(career: CareerState): { made: number; acceptable: number; ca
  * (`race.moments`) diz a opção escolhida; a chance da opção arriscada, escolhida ou não, vem do
  * lance como foi oferecido. Só lê: a corrida é a mesma com ou sem ele.
  */
-function watchMoments(races: RaceSample[]): RaceWatch {
+function watchMoments(races: RaceSeen[]): RaceWatch {
   let moments: MomentSample[] = [];
   return {
     onMoment(moment, record: MomentRecord) {
@@ -314,12 +361,20 @@ function watchMoments(races: RaceSample[]): RaceWatch {
     },
     onRace(race, career) {
       const player = engine.getPlayer(career);
+      const category = getCategory(career.categoryId);
       const car = race.cars.find((c) => c.driverId === player.id);
+      const sawFinish = car?.status === 'running';
       races.push({
         round: career.nextRoundIndex + 1,
-        edge: engine.overallRating(player.attributes) - getCategory(career.categoryId).field.driverLevel,
-        completed: !race.endedEarly && car?.status === 'running',
+        edge: engine.overallRating(player.attributes) - category.field.driverLevel,
+        completed: !race.endedEarly && sawFinish,
         moments,
+        circuitLength: engine.buildCircuit(getTrack(race.trackId), category.vehicle).length,
+        pitStrategy: category.race.pitStops,
+        laps: race.totalLaps,
+        // Quem abandona assiste até a volta do abandono (a que ele não completou) e pula para o resultado.
+        lapsWatched: sawFinish ? race.currentLap : Math.min(race.currentLap, (car?.lapsCompleted ?? 0) + 1),
+        sawFinish,
       });
       moments = [];
     },
@@ -343,6 +398,7 @@ function eventTexts(event: PendingEvent): string[] {
 export function emptyEventSample(): EventSample {
   return {
     perRound: [],
+    cardsPerRound: [],
     seasonStart: 0,
     byCategory: { track: 0, career: 0, money: 0, health: 0, personal: 0 },
     chains: [],
@@ -387,6 +443,7 @@ export function watchEvents(): EventWatch {
         seen.add(event.id);
         const story = event.definitionId.startsWith(STORY_PREFIX);
         for (const text of eventTexts(event)) count(text, event, story);
+        if (event.round > 0) season.cardsPerRound[event.round - 1] = (season.cardsPerRound[event.round - 1] ?? 0) + 1;
         if (!story) {
           season.others++;
           continue;
@@ -401,12 +458,13 @@ export function watchEvents(): EventWatch {
       return fresh;
     },
     closeSeason(career) {
-      const rounds = Math.max(career.rounds.length, season.perRound.length);
+      const rounds = Math.max(career.rounds.length, season.perRound.length, season.cardsPerRound.length);
       const done = engine
         .storyOf(career)
         .chains.filter((c) => c.status === 'done')
         .map((c) => c.id);
-      const sample: EventSample = { ...season, perRound: Array.from({ length: rounds }, (_, i) => season.perRound[i] ?? 0), chainsDone: done };
+      const dense = (counts: readonly number[]) => Array.from({ length: rounds }, (_, i) => counts[i] ?? 0);
+      const sample: EventSample = { ...season, perRound: dense(season.perRound), cardsPerRound: dense(season.cardsPerRound), chainsDone: done };
       season = emptyEventSample();
       return sample;
     },
@@ -427,7 +485,7 @@ function sampleSeason(
   seat: SeatOrigin,
   noSeatCause: NoSeatCause | null,
   door: BotDoor | 'initial',
-  races: RaceSample[],
+  races: readonly RaceSeen[],
   events: EventSample,
 ): SeasonSample {
   const offseason = career.offseason;
@@ -448,6 +506,7 @@ function sampleSeason(
     netWorth: Math.round(engine.netWorth(career.finance)),
     reputation: career.reputation,
     overall: engine.overallRating(player.attributes),
+    overallStart: engine.overallRating(career.playerSeasonStartAttributes),
     roundsMissed: career.rounds.filter((r) => !r.race.entries.some((e) => e.driverId === player.id)).length,
     seat,
     noSeatCause: seat === 'fallback' ? noSeatCause : null,
@@ -461,12 +520,35 @@ function sampleSeason(
     investorShare: career.investor?.share ?? 0,
     sideJob: career.sideJob !== 'none',
     academy: career.academy !== null,
-    races,
+    races: races.map((race) => withRoundTime(race, events.cardsPerRound[race.round - 1] ?? 0)),
     freshRivalries: career.relations.rivalryLog.filter((r) => r.season === career.season && r.fresh).length,
     events,
     goals: career.rounds.flatMap((r) => r.goals.map((g) => ({ kind: g.kind, met: g.met }))),
     awards: engine.playerAwardKinds(offseason.awards, player.id, player.teamId),
   };
+}
+
+/** Fecha a amostra de uma corrida com o tempo da etapa jogada, agora que se sabe quantos cartões ela deixou. */
+function withRoundTime(race: RaceSeen, cardCount: number): RaceSample {
+  const { circuitLength, pitStrategy, laps, lapsWatched, sawFinish, ...seen } = race;
+  const seconds = playedRoundSeconds({ circuitLength, plannedLaps: laps, lapsWatched, sawFinish, pitStrategy, moments: race.moments.length, cards: cardCount });
+  return { ...seen, time: { ...seconds, laps, lapsWatched, sawFinish, cardCount } };
+}
+
+/**
+ * Renda da família de um nascimento: a soma das faixas de renda da mãe e do pai (de 2 a 6), a mesma
+ * conta da conquista de quem nasce pobre (`src/engine/achievements/criteria.ts`); profissão que os
+ * dados não conhecem vale a faixa mais alta, como lá.
+ */
+export function familyIncome(parents: { mother: string; father: string }): number {
+  return (MOTHER_PROFESSIONS.find((p) => p.id === parents.mother)?.income ?? 3) + (FATHER_PROFESSIONS.find((p) => p.id === parents.father)?.income ?? 3);
+}
+
+/** O piloto como o jogo o criou, antes do bônus de talento do simulador. */
+function creationSample(career: CareerState): CreationSample {
+  const birth = career.birth;
+  if (!birth) throw new Error('Carreira do simulador sem nascimento.');
+  return { potential: engine.getPlayer(career).potential, income: familyIncome(birth.parents) };
 }
 
 function birthSample(career: CareerState): BirthSample {
@@ -511,8 +593,12 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
   const seasons: SeasonSample[] = [];
   let index = 1;
   let birth: BirthSample | null = null;
+  let creation: CreationSample | null = null;
   try {
-    let career = createSimCareer(seed, options.talent);
+    // O piloto é medido como o jogo o cria; o bônus de talento do simulador entra depois.
+    const created = createSimCareer(seed);
+    creation = creationSample(created);
+    let career = withTalent(created, options.talent);
     birth = birthSample(career);
     let seat: SeatOrigin = 'initial';
     let cause: NoSeatCause | null = null;
@@ -523,12 +609,21 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
     // Conquistas (Fase 7): olhadas no fechamento de cada temporada, com as etapas do ano ainda à vista.
     const achieved = watchAchievements();
     const done = (c: CareerState, ended: CareerSample['ended']): { sample: CareerSample; career: CareerState } => ({
-      sample: { seed, profile, birth: birth as BirthSample, seasons, ended, texts: events.texts(), progress: progressSample(c, achieved.ids(), null) },
+      sample: {
+        seed,
+        profile,
+        birth: birth as BirthSample,
+        creation: creation as CreationSample,
+        seasons,
+        ended,
+        texts: events.texts(),
+        progress: progressSample(c, achieved.ids(), null),
+      },
       career: c,
     });
     for (; index <= options.seasons; index++) {
       career = botTraining(career);
-      const races: RaceSample[] = [];
+      const races: RaceSeen[] = [];
       const watch = watchMoments(races);
       while (career.nextRoundIndex < career.calendar.length && !career.succession) {
         events.look(career);
@@ -666,6 +761,8 @@ export interface SimSummary {
   dynasty: DynastyStats | null;
   /** Metas, prêmios, conquistas e Hall da Fama (Fase 7). */
   progress: ProgressStats;
+  /** Metas de equilíbrio (Fase 8): as medidas da seção 13 e a situação de cada meta. */
+  targets: TargetStats;
 }
 
 /** Cartões da Fase 5 por etapa disputada e no começo da temporada (a regra é de 1 a 3 por etapa). */
@@ -929,9 +1026,6 @@ function doorStats(samples: readonly CareerSample[]): DoorStats {
   };
 }
 
-const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
-const mean = (values: readonly number[]) => (values.length ? sum(values) / values.length : 0);
-
 function momentCounts(races: readonly RaceSample[]): MomentCountStats {
   const complete = races.filter((r) => r.completed).map((r) => r.moments.length);
   const two = complete.filter((n) => n === 2).length;
@@ -1149,13 +1243,6 @@ function eventStats(samples: readonly CareerSample[], seasonsAsked: number): Eve
   };
 }
 
-/** Percentil pelo método do posto mais próximo (0,5 = mediana). */
-export function percentile(values: readonly number[], fraction: number): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1))] ?? 0;
-}
-
 function longestStay(seasons: readonly SeasonSample[]): number {
   let best = 0;
   let run = 0;
@@ -1263,6 +1350,8 @@ export function summarize(samples: readonly CareerSample[], options: SimOptions)
   const titlesPerCareer = samples.map((c) => c.seasons.filter((s) => s.title).length);
   const noSeatPerCareer = samples.map((c) => c.seasons.filter((s) => s.seat === 'fallback').length);
   const demotionsPerCareer = samples.map((c) => c.seasons.filter((s, i) => i > 0 && s.tier < (c.seasons[i - 1]?.tier ?? s.tier)).length);
+  const doors = doorStats(samples);
+  const dynasty = (options.generations ?? 1) >= 2 ? dynastyStats(samples.flatMap((c) => c.dynasty ?? [])) : null;
 
   return {
     options,
@@ -1317,11 +1406,12 @@ export function summarize(samples: readonly CareerSample[], options: SimOptions)
         samples.filter((c) => c.birth.traitBalance < 0),
       ),
     ].filter((row): row is BirthGroupStats => row !== null),
-    doors: doorStats(samples),
+    doors,
     moments: momentStats(samples),
     events: eventStats(samples, options.seasons),
-    dynasty: (options.generations ?? 1) >= 2 ? dynastyStats(samples.flatMap((c) => c.dynasty ?? [])) : null,
+    dynasty,
     progress: progressStats(samples),
+    targets: targetStats(samples, { longestNoDoorStreak: doors.longestNoDoorStreak, dynasty }),
   };
 }
 

@@ -53,6 +53,7 @@ import { formatReport } from '../sim/report';
 import type { ProgressSample } from '../sim/progress';
 import {
   type CareerSample,
+  type CreationSample,
   DEFAULT_SIM_OPTIONS,
   type EventSample,
   birthTerciles,
@@ -60,6 +61,7 @@ import {
   emptyEventSample,
   type MomentSample,
   type RaceSample,
+  type RoundTimeSample,
   SIM_CHOICES,
   SIM_POPULATION,
   type SeasonSample,
@@ -81,6 +83,10 @@ const small: SimResult = runSimulation(SMALL);
 const NO_REPEATS: TextRepeatSample = { story: 0, all: 0, repeated: [] };
 /** Carreira montada à mão sem nada da Fase 7 (metas, conquistas, Hall da Fama). */
 const NO_PROGRESS: ProgressSample = { achievements: [], dynastyAchievements: null, milestones: [], hallOfFame: { family: 0, world: 0 } };
+/** O piloto na criação das carreiras montadas à mão (Fase 8): talento mediano, renda média. */
+const CREATION: CreationSample = { potential: 89, income: 4 };
+/** Corrida montada à mão sem o tempo da etapa (Fase 8): uma etapa de 4 minutos redondos. */
+const NO_TIME: RoundTimeSample = { laps: 20, lapsWatched: 20, sawFinish: true, cardCount: 0, steps: 60, race: 150, moments: 30, cards: 0, total: 240 };
 const total = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
 
 describe('argumentos da linha de comando', () => {
@@ -303,6 +309,7 @@ describe('agregados de carreiras montadas à mão', () => {
     netWorth: 2000 * number,
     reputation: 30,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: number === 1 ? 'initial' : 'continue',
     noSeatCause: null,
@@ -329,6 +336,7 @@ describe('agregados de carreiras montadas à mão', () => {
     seed: 1,
     profile,
     birth: { score: 60, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     texts: NO_REPEATS,
     progress: NO_PROGRESS,
@@ -346,6 +354,7 @@ describe('agregados de carreiras montadas à mão', () => {
     seed: 2,
     profile: { ...profile, age: 14 },
     birth: { score: 40, region: 'interior', traitBalance: -1 },
+    creation: CREATION,
     ended: 'succession',
     texts: NO_REPEATS,
     progress: NO_PROGRESS,
@@ -444,6 +453,7 @@ describe('portas nos agregados (Fase 3)', () => {
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     seasons,
     ended: 'completed',
     texts: NO_REPEATS,
@@ -462,6 +472,7 @@ describe('portas nos agregados (Fase 3)', () => {
     netWorth: 0,
     reputation: 5,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: 'renewal',
     noSeatCause: null,
@@ -547,11 +558,12 @@ describe('lances decisivos nos agregados (Fase 4)', () => {
     ...extra,
   });
   const lost = { success: false, outcome: 'lost' } as const;
-  const race = (round: number, edge: number, moments: MomentSample[], completed = true): RaceSample => ({ round, edge, completed, moments });
+  const race = (round: number, edge: number, moments: MomentSample[], completed = true): RaceSample => ({ round, edge, completed, moments, time: NO_TIME });
   const career = (seed: number, categoryId: SeasonSample['categoryId'], tier: number, races: RaceSample[], freshRivalries: number): CareerSample => ({
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     seasons: [
       {
@@ -567,6 +579,7 @@ describe('lances decisivos nos agregados (Fase 4)', () => {
         netWorth: 0,
         reputation: 5,
         overall: 60,
+        overallStart: 60,
         roundsMissed: 0,
         seat: 'initial',
         noSeatCause: null,
@@ -791,6 +804,7 @@ describe('eventos nos agregados (Fase 5)', () => {
     netWorth: 0,
     reputation: 5,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: number === 1 ? 'initial' : 'continue',
     noSeatCause: null,
@@ -814,6 +828,7 @@ describe('eventos nos agregados (Fase 5)', () => {
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     seasons,
     texts,
@@ -1231,6 +1246,7 @@ describe('execução em paralelo (--jobs): quem junta as amostras', () => {
       seed,
       profile: { background: 'natural', age: 16, teamId: 'horizonte' },
       birth: { score: 50, region: 'capital', traitBalance: 1 },
+      creation: { potential: 89, income: 4 },
       seasons: [],
       ended: 'completed',
       texts: { story: 0, all: 0, repeated: [] },
@@ -1337,6 +1353,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
     wins: 0,
     title: false,
     familyTeam: false,
+    overallStart: 70,
     ...extra,
   });
   const generation = (startAge: number, seasons: DynastySeason[], end: GenerationEnd = 'retired'): GenerationSample => ({
@@ -1386,6 +1403,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
     seed,
     profile: { background: 'natural', age: dynasty.gen1.startAge, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     seasons: [],
     ended: 'completed',
     texts: NO_REPEATS,
@@ -1743,7 +1761,15 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
       if (!dynasty) continue;
       // A 1ª geração começa pelas temporadas da amostra e corre até pendurar o capacete.
       expect(dynasty.gen1.seasons.slice(0, 15)).toEqual(
-        sample.seasons.map((s) => ({ age: s.age, tier: s.tier, position: s.position, wins: s.wins, title: s.title, familyTeam: false })),
+        sample.seasons.map((s) => ({
+          age: s.age,
+          tier: s.tier,
+          position: s.position,
+          wins: s.wins,
+          title: s.title,
+          familyTeam: false,
+          overallStart: s.overallStart,
+        })),
       );
       expect(dynasty.gen1.end).toBe('retired');
       expect(dynasty.gen1.seasons.at(-1)?.age).toBe(SIM_DYNASTY.RETIRE_AGE);

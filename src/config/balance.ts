@@ -1153,6 +1153,68 @@ export const ROUND_PACING = {
 } as const;
 
 /**
+ * Metas de equilíbrio da Fase 8 (Parte A): a faixa em que cada medida do simulador tem de cair. É a
+ * seção 13 do relatório (`npm run sim`; as contas estão em `sim/targets.ts`). Não é regra de jogo: o
+ * motor não lê esta tabela, e mexer nela não muda carreira nenhuma, só o que o relatório chama de
+ * "dentro" e "fora". Quem calibra o jogo mexe nas regras até as medidas caírem nas faixas daqui; quem
+ * decide que uma meta era outra muda a faixa aqui. A amostra de referência da fase é
+ * `npm run sim -- --seeds 200 --seasons 20`.
+ */
+export const BALANCE_TARGETS = {
+  // Faixas de talento, pelo potencial do piloto na criação (o do perfil escolhido mais o bônus do
+  // nascimento, de 0 a 100; o bônus de talento do simulador não conta): "alto" a partir de
+  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. Hoje o potencial é quase todo do
+  // perfil (92 no talento natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira
+  // um ponto, raramente dois: com estes cortes, "alto" é o talento natural, "mediano" é o lutador
+  // (e o técnico que nasceu com +1) e "fraco" é o resto dos técnicos. A seção 13 mostra quantas
+  // carreiras de cada perfil caem em cada faixa.
+  TALENT: { HIGH_FROM: 91, LOW_UP_TO: 86 },
+  // Faixas de renda da família (a soma das faixas da mãe e do pai, de 2 a 6): "pobre" até
+  // ACHIEVEMENT_RULES.POOR_INCOME_MAX, o mesmo corte da conquista de quem nasce pobre e chega ao
+  // topo; "rica" a partir desta; "média" entre as duas.
+  RICH_INCOME_FROM: 5,
+  // Parcela das carreiras que chega ao último degrau nas temporadas da amostra (a 1ª geração; é a
+  // medida da seção 4), por grupo. Faixas [de, até], com as pontas valendo.
+  TOP_SHARE: {
+    // Pobre com talento alto: chegar ao topo tem de ser provável, sem ser garantido.
+    POOR_HIGH_TALENT: [0.5, 0.7],
+    // Talento mediano, com qualquer renda: possível, mas para poucos.
+    MEDIUM_TALENT: [0.1, 0.25],
+    // Talento fraco, com qualquer renda: menos que isto (quase ninguém).
+    LOW_TALENT_UNDER: 0.05,
+  },
+  // Piloto de elite: nota geral no começo da temporada a partir de RATING. Das temporadas de piloto
+  // assim (das duas gerações), a parcela que termina com o título tem de cair em TITLE_SHARE [de,
+  // até]: quem é muito bom ganha bastante, mas não sempre. "Nunca automático": nenhuma carreira com
+  // pelo menos AUTOMATIC_MIN_SEASONS temporadas de elite pode ter levado o título em todas elas.
+  ELITE: { RATING: 90, TITLE_SHARE: [0.3, 0.5], AUTOMATIC_MIN_SEASONS: 5 },
+  // Cortes das faixas de nota geral no começo da temporada, para a tabela "nota × resultado" (cada
+  // faixa vai do corte, inclusive, até o seguinte: abaixo de 70, de 70 a 75, …, de 95 em diante). A
+  // última é "a faixa mais alta", cuja taxa de título a seção mostra à parte.
+  RATING_BANDS: [70, 75, 80, 85, 90, 95],
+  // Cortes das faixas de vantagem sobre o grid (a nota geral no começo da temporada menos o nível
+  // médio dos pilotos da categoria, `field.driverLevel`): até −5, de −5 a 0, …, acima de 15 (cada
+  // faixa vai até o corte, inclusive).
+  EDGE_BANDS: [-5, 0, 5, 10, 15],
+  // Atributos × resultado, "relação clara": a posição média no campeonato tem de melhorar a cada
+  // faixa de vantagem sobre o grid (só contam as faixas com pelo menos MIN_SEASONS temporadas: menos
+  // que isso é ruído), e a correlação de postos (Spearman) entre a vantagem e a posição final tem de
+  // ser no máximo SPEARMAN_MAX (negativa: mais vantagem, posição menor).
+  EDGE: { SPEARMAN_MAX: -0.5, MIN_SEASONS: 30 },
+  // Maior sequência de temporadas sem nenhuma porta numa carreira (a medida da seção 8). É a regra de
+  // ouro da Fase 3: o investidor de último recurso aparece depois de INVESTOR.LAST_RESORT_AFTER.
+  NO_DOOR_STREAK_MAX: 2,
+  // 2ª geração: tem de chegar mais longe que a 1ª (degrau mais alto, em média) sem ganhar tudo: a
+  // parcela das temporadas dela com título fica abaixo de TITLE_SEASON_SHARE_UNDER e ninguém passa
+  // de CAREER_TITLES_UNDER − 1 títulos numa carreira (as medidas da seção 11).
+  SECOND_GENERATION: { TITLE_SEASON_SHARE_UNDER: 0.15, CAREER_TITLES_UNDER: 8 },
+  // Tempo de uma etapa jogada, do "Iniciar fim de semana" às mensagens (`playedRoundSeconds`, com os
+  // passos de ROUND_PACING): a mediana tem de cair em SECONDS [de, até] (de 2 a 4 minutos) e pelo
+  // menos MIN_SHARE_WITHIN das etapas disputadas, também.
+  ROUND_TIME: { SECONDS: [120, 240], MIN_SHARE_WITHIN: 0.8 },
+} as const;
+
+/**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada
  * sistema, no próprio módulo do motor.

@@ -95,6 +95,8 @@ export interface DynastySeason {
   title: boolean;
   /** Correu pela equipe da família (a participação de 100% na equipe do contrato). */
   familyTeam: boolean;
+  /** Nota geral do piloto no começo da temporada (Fase 8: a seção 13 cruza a nota com o resultado). */
+  overallStart: number;
 }
 
 /**
@@ -183,6 +185,7 @@ const fromSeasonSample = (s: SeasonSample): DynastySeason => ({
   wins: s.wins,
   title: s.title,
   familyTeam: false,
+  overallStart: s.overallStart,
 });
 
 /** A temporada de piloto que acabou de fechar. */
@@ -196,6 +199,7 @@ function closedSeason(career: CareerState): DynastySeason {
     wins: off.wins,
     title: off.playerPosition === 1,
     familyTeam: engine.racesForFamilyTeam(career),
+    overallStart: engine.overallRating(career.playerSeasonStartAttributes),
   };
 }
 

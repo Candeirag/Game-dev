@@ -3,6 +3,7 @@
  * execuções com os mesmos argumentos dão o mesmo texto, letra por letra, enquanto nenhuma regra
  * do jogo mudar, e dá para comparar o relatório de uma fase com o da anterior num diff.
  */
+import { ACHIEVEMENT_RULES, BALANCE_TARGETS } from '@/config/balance';
 import { categoryRef } from '@/domain/categoryNames';
 import { EVENT_CATEGORY_LABELS, MOMENT_KIND_LABELS, MOMENT_RISK_LABELS } from '@/domain/labels';
 import { formatMoney } from '@/domain/money';
@@ -11,12 +12,14 @@ import { counted } from '@/domain/text';
 import { APTITUDE_INFO, APTITUDE_ORDER, BIRTH_TRAITS } from '@/data/birth';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { RELATIVE_PATH_INFO } from '@/data/dynasty';
+import { PLAYER_BACKGROUNDS } from '@/data/rules';
 import { MOMENT_TEXTS } from '@/data/raceMoments';
 import { TRANSITION_ROLE_INFO } from '@/data/transition';
 import { type DynastyStats, type GenerationStats, type InheritanceStats, PAIRED_MEASURES, type PairedMeasure, SIM_DYNASTY } from './dynasty';
 import { BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
 import type { BirthGroupStats, EventCountStats, MomentCountStats, MomentEdgeStats, SimSummary, UnlockSample } from './run';
 import type { ProgressStats } from './progress';
+import type { BandStats, GridCell, IncomeBand, RoundTimeStats, TalentBand, TargetId, TargetStats, TargetStatus } from './targets';
 import { achievementInfo } from '@/data/achievements';
 import { AWARD_INFO, MILESTONE_INFO } from '@/data/awards';
 
@@ -426,7 +429,202 @@ export function formatReport(summary: SimSummary): string {
   section('12. Metas, prêmios, conquistas e Hall da Fama');
   out.push(...progressSection(summary.progress, summary.careers));
 
+  section('13. Metas de equilíbrio');
+  out.push(...targetsSection(summary.targets, summary));
+
   return `${out.join('\n')}\n`;
+}
+
+const TALENT_LABELS: Readonly<Record<TalentBand, string>> = { low: 'Fraco', medium: 'Mediano', high: 'Alto' };
+const INCOME_LABELS: Readonly<Record<IncomeBand | 'any', string>> = { poor: 'Pobre', middle: 'Média', rich: 'Rica', any: 'Qualquer renda' };
+/** A situação de uma meta, sempre por escrito. */
+const STATUS_LABELS: Readonly<Record<TargetStatus, string>> = { inside: 'dentro', outside: 'fora', noData: 'sem dados' };
+
+/** Porcentagem com uma casa: as metas são faixas, e 49,6% não é 50%. */
+const percent1 = (fraction: number) => `${decimal(fraction * 100)}%`;
+/** Número inteiro ou com uma casa, com o sinal de menos tipográfico (os cortes das faixas). */
+const plain = (value: number) => `${value < 0 ? '−' : ''}${Number.isInteger(value) ? Math.abs(value) : decimal(Math.abs(value))}`;
+/** Tempo de relógio em minutos e segundos ("4 min 07 s"). */
+function duration(seconds: number): string {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)} min ${String(total % 60).padStart(2, '0')} s`;
+}
+
+/** O nome de uma faixa de nota (do corte, inclusive, até o seguinte). */
+const ratingBandLabel = (band: BandStats) =>
+  band.from === null ? `Abaixo de ${plain(band.to ?? 0)}` : band.to === null ? `${plain(band.from)} ou mais` : `De ${plain(band.from)} a ${plain(band.to)}`;
+/** O nome de uma faixa de vantagem sobre o grid (até o corte, inclusive). */
+const edgeBandLabel = (band: BandStats) =>
+  band.from === null ? `Até ${plain(band.to ?? 0)}` : band.to === null ? `Acima de ${plain(band.from)}` : `De ${plain(band.from)} a ${plain(band.to)}`;
+
+/** A seção 13 (Fase 8): cada meta de BALANCE_TARGETS com a faixa, o que a amostra mediu e a situação, e as tabelas de apoio. */
+function targetsSection(t: TargetStats, summary: SimSummary): string[] {
+  const targets = BALANCE_TARGETS;
+  const top = categoryRef(summary.top.categoryId, 'a');
+  const eliteLabel = `${targets.ELITE.RATING}+`;
+  const cell = (income: GridCell['income'], talent: TalentBand) => t.grid.find((c) => c.income === income && c.talent === talent)?.stats;
+  const reach = (income: GridCell['income'], talent: TalentBand) => {
+    const stats = cell(income, talent);
+    return stats && stats.careers > 0
+      ? `${percent1(stats.topShare)} (${stats.reachedTop} de ${counted(stats.careers, 'carreira', 'carreiras')})`
+      : 'nenhuma carreira no grupo';
+  };
+  const range = ([from, to]: readonly [number, number]) => `${percent(from)} a ${percent(to)}`;
+  const [minSeconds, maxSeconds] = targets.ROUND_TIME.SECONDS;
+  const minutes = (seconds: number) => plain(seconds / 60);
+  const second = t.secondGeneration;
+  const longCareers = counted(t.elite.longCareers, 'carreira', 'carreiras');
+
+  const rows: Readonly<Record<TargetId, readonly [string, string, string]>> = {
+    poorHighTalent: [`Pobre com talento alto chega ${top}`, range(targets.TOP_SHARE.POOR_HIGH_TALENT), reach('poor', 'high')],
+    mediumTalent: [`Talento mediano chega ${top}`, range(targets.TOP_SHARE.MEDIUM_TALENT), reach('any', 'medium')],
+    lowTalent: [`Talento fraco chega ${top}`, `menos de ${percent(targets.TOP_SHARE.LOW_TALENT_UNDER)}`, reach('any', 'low')],
+    eliteTitles: [
+      `Nota ${eliteLabel}: temporadas com título`,
+      range(targets.ELITE.TITLE_SHARE),
+      t.elite.all.seasons > 0
+        ? `${percent1(t.elite.all.titleShare)} (${t.elite.all.titles} de ${counted(t.elite.all.seasons, 'temporada', 'temporadas')})`
+        : `nenhuma temporada ${eliteLabel}`,
+    ],
+    neverAutomatic: [
+      `Nunca automático (${targets.ELITE.AUTOMATIC_MIN_SEASONS} ou mais temporadas ${eliteLabel})`,
+      'nenhuma carreira com título em todas',
+      t.elite.longCareers > 0 ? `${t.elite.automaticCareers} de ${longCareers}` : 'nenhuma carreira assim',
+    ],
+    attributes: [
+      'Atributos × posição média',
+      `melhora a cada faixa; correlação até ${signed(targets.EDGE.SPEARMAN_MAX, 2)}`,
+      t.edgeMonotonic === null || t.edgeSpearman === null
+        ? 'temporadas de menos'
+        : `${t.edgeMonotonic ? 'melhora a cada faixa' : 'não melhora a cada faixa'}; correlação ${signed(t.edgeSpearman, 2)}`,
+    ],
+    noDoor: ['Temporadas seguidas sem porta', `no máximo ${targets.NO_DOOR_STREAK_MAX}`, summary.careers > 0 ? String(t.noDoorStreak) : 'nenhuma carreira'],
+    secondGeneration: [
+      '2ª geração mais longe, sem ganhar tudo',
+      `acima do degrau da 1ª; título em menos de ${percent(targets.SECOND_GENERATION.TITLE_SEASON_SHARE_UNDER)} das temporadas; menos de ${targets.SECOND_GENERATION.CAREER_TITLES_UNDER} por carreira`,
+      second
+        ? `${decimal(second.gen2Tier, 2)} contra ${decimal(second.gen1Tier, 2)}; título em ${percent1(second.titleSeasonShare)}; máximo de ${second.maxTitles}`
+        : 'sem 2ª geração na amostra',
+    ],
+    roundTime: [
+      'Tempo de uma etapa jogada',
+      `mediana de ${minutes(minSeconds)} a ${minutes(maxSeconds)} minutos; ${percent(targets.ROUND_TIME.MIN_SHARE_WITHIN)} das etapas na faixa`,
+      t.roundTime.all.rounds > 0
+        ? `mediana de ${duration(t.roundTime.all.median)}; ${percent1(t.roundTime.all.withinShare)} na faixa`
+        : 'nenhuma etapa disputada',
+    ],
+  };
+
+  const reachRow = (c: GridCell) => [
+    INCOME_LABELS[c.income],
+    TALENT_LABELS[c.talent],
+    String(c.stats.careers),
+    c.stats.careers ? `${c.stats.reachedTop} (${percent1(c.stats.topShare)})` : '-',
+    c.stats.careers ? decimal(c.stats.averageHighestTier, 2) : '-',
+    c.stats.careers ? decimal(c.stats.titlesPerCareer, 2) : '-',
+  ];
+  const bandRow = (label: string, band: BandStats) => [
+    label,
+    String(band.seasons),
+    band.seasons ? decimal(band.averagePosition) : '-',
+    band.seasons ? percent1(band.top3Share) : '-',
+    band.seasons ? percent1(band.titleShare) : '-',
+  ];
+  const timeRow = (label: string, time: RoundTimeStats) => [
+    label,
+    String(time.rounds),
+    duration(time.p10),
+    duration(time.median),
+    duration(time.p90),
+    percent1(time.withinShare),
+    `${Math.round(time.steps)} s`,
+    `${Math.round(time.race)} s`,
+    `${Math.round(time.moments)} s`,
+    `${Math.round(time.cards)} s`,
+  ];
+  const generations = t.drivingSeasons.length;
+  const drivingSeasons = t.drivingSeasons.reduce((total, seasons) => total + seasons, 0);
+  const topBand = t.ratingBands[t.ratingBands.length - 1];
+  const eliteByGeneration = t.elite.byGeneration
+    .map((e, g) => `${g + 1}ª geração: ${counted(e.seasons, 'temporada', 'temporadas')}${e.seasons ? `, ${percent1(e.titleShare)} com título` : ''}`)
+    .join(' · ');
+
+  return [
+    ...table(
+      ['Meta', 'Faixa', 'Medido', 'Situação'],
+      t.checks.map((check) => [...rows[check.id], STATUS_LABELS[check.status]]),
+      ['left', 'left', 'left', 'left'],
+    ),
+    '',
+    `Metas dentro da faixa: ${t.inside} de ${t.checks.length}${t.outside ? ` · fora: ${t.outside}` : ''}${t.noData ? ` · sem dados nesta amostra: ${t.noData}` : ''}.`,
+    '',
+    ...table(['Renda da família', 'Talento', 'Carreiras', `Chegaram ${top}`, 'Degrau mais alto', 'Títulos por carreira'], t.grid.map(reachRow), [
+      'left',
+      'left',
+    ]),
+    '',
+    `Potencial na criação: mínimo ${plain(t.potential.min)} · 1º quartil ${plain(t.potential.q1)} · mediana ${plain(t.potential.median)} · 3º quartil ${plain(t.potential.q3)} · máximo ${plain(t.potential.max)}.`,
+    `Carreiras por potencial: ${t.potential.counts.map((c) => `${plain(c.potential)}: ${c.careers}`).join(' · ') || 'nenhuma'}.`,
+    `Faixas de talento: fraco até ${plain(targets.TALENT.LOW_UP_TO)} · alto a partir de ${plain(targets.TALENT.HIGH_FROM)} · mediano entre os dois. Faixas de renda (de 2 a 6): pobre até ${ACHIEVEMENT_RULES.POOR_INCOME_MAX} · rica a partir de ${targets.RICH_INCOME_FROM} · média entre as duas.`,
+    '',
+    ...table(
+      ['Perfil do piloto', 'Carreiras', 'Potencial', 'Fraco', 'Mediano', 'Alto'],
+      t.profiles.map((profile) => [
+        PLAYER_BACKGROUNDS.find((b) => b.id === profile.background)?.name ?? profile.background,
+        String(profile.careers),
+        profile.minPotential === profile.maxPotential ? plain(profile.minPotential) : `${plain(profile.minPotential)} a ${plain(profile.maxPotential)}`,
+        String(profile.low),
+        String(profile.medium),
+        String(profile.high),
+      ]),
+    ),
+    '',
+    `Temporadas de piloto na nota × resultado: ${drivingSeasons}${
+      generations >= 2 ? ` (${t.drivingSeasons.map((seasons, g) => `${g + 1}ª geração: ${seasons}`).join(' · ')})` : ' (só as da amostra: uma geração)'
+    }.`,
+    '',
+    ...table(
+      ['Nota no começo da temporada', 'Temporadas', 'Posição média', 'Entre os 3', 'Com título'],
+      t.ratingBands.map((band) => bandRow(ratingBandLabel(band), band)),
+    ),
+    '',
+    ...table(
+      ['Vantagem sobre o grid', 'Temporadas', 'Posição média', 'Entre os 3', 'Com título'],
+      t.edgeBands.map((band) => bandRow(edgeBandLabel(band), band)),
+    ),
+    '',
+    `Correlação de postos (Spearman) entre a vantagem sobre o grid e a posição final: ${t.edgeSpearman === null ? 'não dá para medir' : signed(t.edgeSpearman, 2)}. A posição média melhora a cada faixa de vantagem com pelo menos ${counted(targets.EDGE.MIN_SEASONS, 'temporada', 'temporadas')}: ${t.edgeMonotonic === null ? 'faixas de menos para dizer' : t.edgeMonotonic ? 'sim' : 'não'}.`,
+    `Nota ${eliteLabel}: ${counted(t.elite.all.seasons, 'temporada', 'temporadas')}, ${t.elite.all.titles} com título${eliteByGeneration ? ` (${eliteByGeneration})` : ''}.`,
+    `Nunca automático: ${longCareers} com ${targets.ELITE.AUTOMATIC_MIN_SEASONS} ou mais temporadas ${eliteLabel}; com título em todas elas: ${t.elite.automaticCareers}. Maior sequência de títulos seguidos numa carreira: ${t.elite.longestTitleStreak}. Na faixa mais alta (${topBand ? ratingBandLabel(topBand).toLowerCase() : '-'}): ${counted(topBand?.seasons ?? 0, 'temporada', 'temporadas')}${topBand?.seasons ? `, ${percent1(topBand.titleShare)} com título` : ''}.`,
+    '',
+    ...table(
+      ['Tempo de uma etapa jogada', 'Etapas', '10% mais curtas', 'Mediana', '10% mais longas', 'Na faixa', 'Passos', 'Corrida', 'Lances', 'Cartões'],
+      [timeRow('Todas as categorias', t.roundTime.all), ...t.roundTime.byCategory.map((c) => timeRow(getCategory(c.categoryId).name, c))],
+    ),
+    '',
+    ...paragraph(
+      [
+        'As faixas e os cortes desta seção estão em BALANCE_TARGETS (src/config/balance.ts): mexer lá muda o que conta como',
+        '"dentro" e "fora", não o jogo. "Sem dados" é a meta que esta amostra não tem como medir (nenhuma carreira no grupo, uma',
+        `geração só). As três primeiras metas e a grade de renda e talento contam as carreiras da 1ª geração nas temporadas da`,
+        `amostra, como a seção 4: chegar ${top} é disputar uma temporada lá. "Talento" é o potencial do piloto na criação (o do`,
+        'perfil mais o bônus do nascimento, sem o bônus de talento do simulador); "renda", a soma das faixas de renda da mãe e do',
+        'pai. Hoje o potencial é quase todo do perfil: a tabela dos perfis mostra quantas carreiras de cada um caem em cada faixa.',
+        'A nota × resultado conta as temporadas de piloto das duas gerações, a 1ª com a vida de piloto inteira (com',
+        '--generations 1, só as temporadas da amostra): a nota é a geral no começo da temporada, e a vantagem sobre o grid é ela',
+        'menos o nível médio dos pilotos da categoria (a nota sozinha se confunde com a categoria, porque quem melhora sobe de',
+        'degrau; por isso a meta de atributos olha a vantagem). "Entre os 3" e "com título" são as parcelas das temporadas',
+        'terminadas no pódio do campeonato e em 1º. "Nunca automático" olha cada geração de cada carreira como uma carreira de',
+        'piloto. As temporadas sem porta e a 2ª geração repetem as medidas das seções 8 e 11.',
+        'O tempo de uma etapa jogada é uma estimativa para cada etapa disputada nas temporadas da amostra (etapa sem o piloto,',
+        'por lesão ou suspensão, fica de fora): os passos do fim de semana (abrir, treino, classificação, estratégia de pneus onde',
+        'há parada, resultado, mensagens e classificação), a corrida na tela em 1× com as voltas que ela teve, a decisão de cada',
+        'lance e a leitura de cada cartão que a etapa deixou; os segundos de cada passo estão em ROUND_PACING, no mesmo arquivo.',
+        'Quem abandona assiste até a volta do abandono e pula para o resultado. As quatro últimas colunas são as médias de cada',
+        'parcela: é por elas que se vê onde cortar quando a etapa passa da faixa.',
+      ].join(' '),
+    ),
+  ];
 }
 
 const GOAL_LABELS: Readonly<Record<ProgressStats['goals'][number]['kind'], string>> = {
