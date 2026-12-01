@@ -1065,6 +1065,82 @@ export const ACHIEVEMENT_RULES = {
   UNDERDOG_CAR_RANK: 4,
 } as const;
 
+/* ------------------------------------------------------------------ */
+/* Mercado de pilotos e contratos (Fase 8)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Mercado dos pilotos da IA entre as temporadas (`aiDepartures` e `runAiMarket`, em
+ * `src/engine/career/market.ts`). Só a chance do contrato de duas temporadas é da Fase 8; os outros
+ * números estavam soltos no meio da conta e vieram para cá com o mesmo valor.
+ */
+export const AI_MARKET = {
+  // Sobem de categoria os três melhores pilotos da IA no campeonato que terminaram até o 5º lugar.
+  PROMOTED: 3,
+  PROMOTED_MAX_POSITION: 5,
+  // Fora do topo, sai da categoria quem passou da idade máxima dela em mais de um ano.
+  AGE_TOLERANCE: 1,
+  // No topo, aposenta-se quem chega aos 38 anos, ou aos 34 com nota geral mais de 5 pontos abaixo do
+  // nível do grid.
+  RETIREMENT_AGE: 38,
+  EARLY_RETIREMENT_AGE: 34,
+  EARLY_RETIREMENT_GAP: 5,
+  // Valor de mercado de um piloto: a nota geral, mais até 6 pontos pelos pontos no campeonato (em
+  // relação ao campeão), mais 0,3 por ano abaixo dos 22.
+  VALUE_POINTS: 6,
+  VALUE_YOUTH_AGE: 22,
+  VALUE_PER_YOUNG_YEAR: 0.3,
+  // Segundo piloto insatisfeito: pede para sair quem fez mais que 1,25 vez os pontos do primeiro
+  // piloto da equipe, mais 5.
+  UNHAPPY_FACTOR: 1.25,
+  UNHAPPY_MARGIN: 5,
+  // Estreantes que chegam ao mercado: um para cada saída e mais três de margem, com o nível de uma
+  // equipe da 5ª à 9ª posição na ordem de forças (índices 4 a 8), em rodízio.
+  SPARE_ROOKIES: 3,
+  ROOKIE_FIRST_RANK: 4,
+  ROOKIE_RANKS: 5,
+  // Chance de o contrato novo de um piloto valer duas temporadas (senão, uma). Sorteio
+  // 'contract-years', por piloto e temporada. Até a Fase 7 a duração saía do resto da divisão de um
+  // hash por 2, que alternava de um ano para o outro quase como relógio; a chance é a mesma (metade).
+  TWO_YEAR_CHANCE: 0.5,
+  // Reserva de cada equipe: o piloto livre mais bem cotado que ainda está nos primeiros 60% da faixa
+  // de idade da categoria.
+  RESERVE_AGE_SHARE: 0.6,
+  // Movimentações que entram na notícia do mercado (tamanho do texto, não regra de jogo).
+  NEWS_LIMIT: 8,
+} as const;
+
+/**
+ * Mercado do dirigente no fechamento do ano (`buildTeamListings` e `buildDriverCandidates`, em
+ * `src/engine/management/executive.ts`). As duas chances sorteadas são da Fase 8; os outros números
+ * estavam soltos no meio da conta e vieram para cá com o mesmo valor. A idade-limite dos candidatos
+ * é a do mercado da IA (`AI_MARKET`), e o peso de quem já corre pela equipe continua em
+ * `MANAGEMENT.CANDIDATE_ATTRACTION`.
+ */
+export const EXECUTIVE_MARKET = {
+  // Equipes à venda em cada categoria: as duas mais fracas e uma do meio do grid (posição na ordem
+  // de forças, a partir de 0).
+  LISTING_RANKS: [5, 8, 9],
+  // Preço pedido: o valor de tabela da posição com uma variação de −5% a +5%. Sorteio
+  // 'listing-price', por equipe e temporada. Até a Fase 7 a variação saía do resto da divisão de um
+  // hash por 11 (os mesmos limites, em degraus de 1 ponto percentual).
+  LISTING_PRICE_RANGE: [0.95, 1.05],
+  // Atração da equipe sobre os candidatos: a reputação dela, mais 0,3 por ponto do diretor esportivo
+  // acima de 60.
+  DIRECTOR_PIVOT: 60,
+  DIRECTOR_WEIGHT: 0.3,
+  // Candidatos de fora: os 8 melhores pilotos livres do campeonato e 3 estreantes, com o nível de
+  // uma equipe da 3ª, da 6ª e da 9ª posição na ordem de forças (índices 2, 5 e 8).
+  FREE_CANDIDATES: 8,
+  ROOKIE_CANDIDATES: 3,
+  ROOKIE_FIRST_RANK: 2,
+  ROOKIE_RANK_STEP: 3,
+  // Chance de o candidato pedir contrato de duas temporadas (senão, uma). Sorteio 'deal-years', por
+  // piloto e temporada. Até a Fase 7 saía do resto da divisão de um hash por 2, como no mercado da
+  // IA; a chance é a mesma (metade).
+  TWO_YEAR_CHANCE: 0.5,
+} as const;
+
 /**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada

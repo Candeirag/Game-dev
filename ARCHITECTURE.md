@@ -417,6 +417,22 @@ O save subiu para a versão 11 (`migrateV10.ts`, só de dados, pode rodar duas v
 | ------------- | --------------------- | ------------------------------------------------------------------------ |
 | `round-goals` | `goals/roundGoals.ts` | se há olheiro e patrocinador na etapa, e qual equipe e qual patrocinador |
 
+## Correções da Fase 8
+
+A Fase 8 não tem sistema novo: acerta números, corrige defeitos e fecha pendências das fases anteriores.
+
+### Mercado de pilotos: sorteios com semente
+
+Até a Fase 7, três valores saíam do resto da divisão de um `hashSeed`, sem passar pelo gerador. A paridade do hash acompanha o último algarismo da temporada, então a duração do contrato de um mesmo piloto alternava um e dois anos em cerca de 90% das viradas. Agora cada um tem sorteio próprio, e as chances estão em `AI_MARKET` e `EXECUTIVE_MARKET` (`src/config/balance.ts`), junto com os números que estavam soltos nas mesmas funções:
+
+| Nome             | Onde                                     | O que sorteia                                              |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------- |
+| `contract-years` | `runAiMarket` (`career/market.ts`)       | o contrato novo de um piloto da IA: uma ou duas temporadas |
+| `deal-years`     | `buildDriverCandidates` (`executive.ts`) | o contrato que um candidato pede ao dirigente              |
+| `listing-price`  | `buildTeamListings` (`executive.ts`)     | a variação do preço de uma equipe à venda, de −5% a +5%    |
+
+Os três são por temporada e por piloto (ou por categoria e equipe) e não consomem número de nenhum outro sorteio. `tests/market.test.ts` confere a chance e que o mesmo piloto não alterna como relógio.
+
 ## Determinismo e isolamento da sorte
 
 - `hashSeed(seed, temporada, etapa, 'qualifying')` gera a semente de cada sessão.

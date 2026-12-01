@@ -159,3 +159,11 @@ pontos.
   etapa 8 em diante, os resultados das corridas, os pontos e a classificação também divergem. Caixa,
   patrimônio, totais do ano e a posição do piloto no campeonato são os mesmos nos 65. A carreira C
   não mudou.
+- **Pendência 15, duração dos contratos pelo gerador com semente.** O contrato novo de um piloto da
+  IA (`contract-years`), o que um candidato pede ao dirigente (`deal-years`) e o preço de uma equipe
+  à venda (`listing-price`) deixaram de sair do resto da divisão de um hash. Nos 65 pontos, 43
+  ficaram idênticos e 22 mudaram só o `hash` (o fim de contrato de pilotos da IA, a partir da
+  primeira virada de ano); resultados, pontos, classificações, finanças e reputação são os mesmos.
+  Nas carreiras de referência o piloto troca de campeonato quase todo ano, e o grid novo não depende
+  desses contratos; o efeito aparece em quem fica vários anos no mesmo campeonato (relatório do
+  simulador).

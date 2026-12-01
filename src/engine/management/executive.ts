@@ -36,7 +36,7 @@ import { MANAGEMENT, TEAM_ECONOMY, teamValue } from '@/data/management';
 import { seasonAwards } from '../awards/awards';
 import { recordExecutiveMilestones } from '../milestones/milestones';
 import { TEAM_TARGETS } from '@/data/teams';
-import { AWARDS, RELATIVES } from '@/config/balance';
+import { AI_MARKET, AWARDS, EXECUTIVE_MARKET, RELATIVES } from '@/config/balance';
 import { computeDriverStandings, computeTeamStandings } from '../championship/standings';
 import { conditionAfterRace, recoverInjury, rollInjury } from '../career/condition';
 import { buildCalendar } from '../career/createCareer';
@@ -75,7 +75,7 @@ import {
   transitionStartText,
 } from '../dynasty/transition';
 import { closeAssetsYear, liquidateAssets, settleAssetsRound } from '../economy/assets';
-import { createRng, gaussian, hashSeed } from '../rng';
+import { chance, createRng, gaussian, hashSeed, uniform } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { buildCategoryField, generateDriver, generateReserve, rankTeams } from '../world/generation';
 import { managementRoundEvent } from './events';
@@ -408,15 +408,20 @@ export function buildJobOffers(career: CareerState): JobOffer[] {
   return offers;
 }
 
-/** Equipes à venda: em cada categoria, as duas mais fracas e uma do meio do grid. */
+/**
+ * Equipes à venda: em cada categoria, as duas mais fracas e uma do meio do grid
+ * (`EXECUTIVE_MARKET.LISTING_RANKS`). O preço varia em torno do valor de tabela pelo sorteio
+ * 'listing-price', por equipe e temporada (Fase 8; antes saía do resto da divisão de um hash).
+ */
 export function buildTeamListings(career: CareerState): TeamListing[] {
   const listings: TeamListing[] = [];
+  const [low, high] = EXECUTIVE_MARKET.LISTING_PRICE_RANGE;
   for (const category of CATEGORIES) {
     const ranked = rankTeams(teamsOfCategory(career, category.id));
-    for (const rank of [5, 8, 9]) {
+    for (const rank of EXECUTIVE_MARKET.LISTING_RANKS) {
       const team = ranked[rank];
       if (!team || (career.management?.teamId === team.id && career.management.categoryId === category.id)) continue;
-      const variation = 0.95 + (hashSeed(career.seed, career.season, 'listing', team.id) % 11) / 100;
+      const variation = uniform(createRng(hashSeed(career.seed, career.season, 'listing-price', category.id, team.id)), low, high);
       // O preço inclui o caixa com que a equipe é entregue.
       const cashOnHand = TEAM_ECONOMY[category.id].operations * MANAGEMENT.STARTING_BUDGET;
       listings.push({
@@ -446,7 +451,9 @@ export function foundingCost(categoryId: CategoryId): number {
  * Quanto melhor o piloto, mais ele custa: no Grand Prix Mundial, o salário pedido cresce com
  * a nota; nas categorias de base, é o piloto que paga, e os melhores pagam
  * menos (de 105% a 65% do preço de tabela da vaga; ver driverTerms). Um piloto só aceita se a
- * equipe estiver à altura da ambição dele.
+ * equipe estiver à altura da ambição dele. O contrato pedido vale uma ou duas temporadas, pelo
+ * sorteio 'deal-years' (por piloto e temporada). Os números estão em `EXECUTIVE_MARKET` e, a
+ * idade-limite, em `AI_MARKET` (`src/config/balance.ts`).
  */
 export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
   const m = career.management;
@@ -458,10 +465,11 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
     ranked.findIndex((t) => t.id === m.teamId),
   );
   const nextSeason = career.season + 1;
-  const attractiveness = m.reputation + (staffRating(m, 'sportingDirector') - 60) * 0.3;
+  const attractiveness = m.reputation + (staffRating(m, 'sportingDirector') - EXECUTIVE_MARKET.DIRECTOR_PIVOT) * EXECUTIVE_MARKET.DIRECTOR_WEIGHT;
   const grid = fieldRatings(career);
   // Idade-limite: no Grand Prix Mundial, quem chega aos 38 se aposenta; nas outras, vale a idade máxima da categoria.
-  const tooOld = (ageNextSeason: number) => (category.tier === 7 ? ageNextSeason >= 38 : ageNextSeason > category.field.maxAge + 1);
+  const tooOld = (ageNextSeason: number) =>
+    category.tier === 7 ? ageNextSeason >= AI_MARKET.RETIREMENT_AGE : ageNextSeason > category.field.maxAge + AI_MARKET.AGE_TOLERANCE;
   const candidate = (driver: Driver, origin: DriverCandidate['origin'], inWorld: boolean, childId: string | null): DriverCandidate => {
     const t = driverTerms(m.categoryId, rank, driver, grid);
     const family = origin === 'child';
@@ -479,7 +487,9 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
       origin,
       salary: family ? 0 : t.salary,
       seatFee: family ? 0 : t.seatFee,
-      years: 1 + (hashSeed(career.seed, 'deal', driver.id, nextSeason) % 2),
+      // Sorteio próprio por piloto e temporada (Fase 8). Antes saía do resto da divisão de um hash
+      // por 2, que alternava de um ano para o outro quase como relógio.
+      years: chance(createRng(hashSeed(career.seed, nextSeason, 'deal-years', driver.id)), EXECUTIVE_MARKET.TWO_YEAR_CHANCE) ? 2 : 1,
       willing,
       driver: inWorld ? null : driver,
       childId,
@@ -501,10 +511,10 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
         !tooOld(d.age + 1),
     )
     .sort((a, b) => overallRating(b.attributes) - overallRating(a.attributes))
-    .slice(0, 8);
+    .slice(0, EXECUTIVE_MARKET.FREE_CANDIDATES);
   for (const d of free) list.push(candidate(d, 'market', true, null));
   const usedNames = new Set(career.drivers.map(fullName));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < EXECUTIVE_MARKET.ROOKIE_CANDIDATES; i++) {
     const id = `${category.id}-s${nextSeason}-cand-${i}`;
     list.push(
       candidate(
@@ -512,7 +522,7 @@ export function buildDriverCandidates(career: CareerState): DriverCandidate[] {
           id,
           seed: hashSeed(career.seed, 'driver', id),
           category,
-          teamRank: 2 + i * 3,
+          teamRank: EXECUTIVE_MARKET.ROOKIE_FIRST_RANK + i * EXECUTIVE_MARKET.ROOKIE_RANK_STEP,
           teamId: null,
           role: 'second',
           season: nextSeason,
