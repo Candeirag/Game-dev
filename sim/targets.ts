@@ -18,7 +18,7 @@ import { CATEGORIES } from '@/data/categories';
 import { PLAYER_BACKGROUNDS, type PlayerBackground } from '@/data/rules';
 import type { DynastyStats } from './dynasty';
 import type { CareerSample, RoundTimeSample } from './run';
-import { mean, percentile, spearman, sum } from './stats';
+import { mean, percentile, spearman } from './stats';
 
 /* ------------------------------------------------------------------ */
 /* Faixas                                                              */
@@ -420,6 +420,3 @@ export function targetStats(samples: readonly CareerSample[], measured: { longes
     roundTime,
   };
 }
-
-/** Soma das temporadas de piloto contadas (todas as gerações). */
-export const drivingSeasonsTotal = (stats: TargetStats) => sum(stats.drivingSeasons);
