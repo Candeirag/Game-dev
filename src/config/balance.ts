@@ -1070,6 +1070,15 @@ export const ACHIEVEMENT_RULES = {
 /* ------------------------------------------------------------------ */
 
 /**
+ * O primeiro contrato da carreira (`createCareer`). O número era uma constante solta do módulo
+ * (`ROOKIE_SEAT_DISCOUNT`) e veio para cá na Fase 8, com o mesmo valor.
+ */
+export const ROOKIE_CONTRACT = {
+  // Desconto no custo da vaga para o estreante: as equipes de entrada apostam em jovens.
+  SEAT_DISCOUNT: 0.25,
+} as const;
+
+/**
  * Mercado dos pilotos da IA entre as temporadas (`aiDepartures` e `runAiMarket`, em
  * `src/engine/career/market.ts`). Só a chance do contrato de duas temporadas é da Fase 8; os outros
  * números estavam soltos no meio da conta e vieram para cá com o mesmo valor.

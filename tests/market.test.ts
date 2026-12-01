@@ -7,8 +7,9 @@
  * temporada, então o mesmo piloto alternava um e dois anos em cerca de 90% das viradas.
  */
 import { describe, expect, it } from 'vitest';
-import { AI_MARKET, EXECUTIVE_MARKET } from '@/config/balance';
-import type { CareerState } from '@/domain/schemas';
+import { AI_MARKET, EXECUTIVE_MARKET, ROOKIE_CONTRACT } from '@/config/balance';
+import type { CareerState, Offer } from '@/domain/schemas';
+import { getCategory } from '@/data/categories';
 import { TEAM_ECONOMY, MANAGEMENT, teamValue } from '@/data/management';
 import { runAiMarket } from '@/engine/career/market';
 import * as engine from './engineApi';
@@ -209,5 +210,58 @@ describe('os números do mercado continuam os de antes', () => {
     // Até o limite ele fica (a regra é "mais que"); com o primeiro ponto acima, pede para sair.
     expect(stays(Math.floor(limit))).toBe(true);
     expect(stays(Math.floor(limit) + 1)).toBe(false);
+  });
+});
+
+describe('números de contrato que estavam soltos (pendência 16)', () => {
+  const offer: Offer = {
+    id: 'o',
+    teamId: 't',
+    teamName: 'Equipe',
+    categoryId: 'f3',
+    kind: 'transfer',
+    role: 'second',
+    years: 2,
+    salary: 100_000,
+    seatCost: 400_000,
+    bonuses: { win: 1000, podium: 400, point: 20, title: 5000 },
+    clauses: { releaseFee: 50_000, performanceTarget: 12 },
+    interest: 90,
+    conceded: 0,
+    patience: 3,
+    status: 'open',
+    firstDriverPossible: true,
+    scholarship: 0,
+  };
+
+  it('melhorar os bônus soma BONUS_STEP (25%) a cada um dos quatro', () => {
+    expect(engine.CONTRACT_RULES.BONUS_STEP).toBe(0.25);
+    const better = engine.negotiate(offer, 'bonus');
+    expect(better.accepted).toBe(true);
+    expect(better.offer.bonuses).toEqual({ win: 1250, podium: 500, point: 25, title: 6250 });
+    expect(better.offer.conceded).toBe(engine.CONTRACT_RULES.DEMAND_COST.bonus);
+    // De novo: 25% sobre o valor já melhorado, arredondado ao inteiro.
+    expect(engine.negotiate(better.offer, 'bonus').offer.bonuses).toEqual({ win: 1563, podium: 625, point: 31, title: 7813 });
+  });
+
+  it('contrato mais longo: até MAX_YEARS temporadas, e só com interesse a partir de LONGER_MIN_INTEREST', () => {
+    expect(engine.CONTRACT_RULES).toMatchObject({ MAX_YEARS: 3, LONGER_MIN_INTEREST: 60 });
+    const three = engine.negotiate(offer, 'longer');
+    expect(three.accepted).toBe(true);
+    expect(three.offer.years).toBe(3);
+    expect(engine.negotiate(three.offer, 'longer').accepted).toBe(false);
+    expect(engine.negotiate({ ...offer, interest: 60 }, 'longer').accepted).toBe(true);
+    expect(engine.negotiate({ ...offer, interest: 59 }, 'longer').accepted).toBe(false);
+  });
+
+  it('o estreante paga a vaga com o desconto de ROOKIE_CONTRACT (25% do preço de tabela)', () => {
+    expect(ROOKIE_CONTRACT.SEAT_DISCOUNT).toBe(0.25);
+    const career = newCareer(5, { teamId: 'cerrado' });
+    const [top, bottom] = getCategory('kart-regional').economy.seatCost;
+    const team = engine.getPlayer(career).teamId;
+    const rank = engine.rankTeams(career.teams).findIndex((t) => t.id === team);
+    const listPrice = top + (bottom - top) * (rank / 9);
+    expect(career.contract.seatCost).toBe(Math.round((listPrice * 0.75) / 500) * 500);
+    expect(career.contract.seatCost).toBeLessThan(listPrice);
   });
 });

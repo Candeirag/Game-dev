@@ -148,7 +148,6 @@ const KNOWN_PRIVATE: Readonly<Record<string, readonly string[]>> = {
   ],
   'src/engine/broadcast/timeline.ts': ['LAUNCH', 'LAUNCH_NORM'],
   'src/engine/career/condition.ts': ['INJURIES'],
-  'src/engine/career/createCareer.ts': ['ROOKIE_SEAT_DISCOUNT'],
   'src/engine/career/development.ts': ['DECLINING'],
   'src/engine/career/offseason.ts': ['DEBT_CEILING_SHARE', 'OFFSEASON_TRAINING_CYCLES', 'TRUST_TERMINATION'],
   'src/engine/career/sponsors.ts': ['NAMES'],
