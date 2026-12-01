@@ -1297,6 +1297,13 @@ describe('execução em paralelo (--jobs): quem junta as amostras', () => {
   it('um trabalhador que cai por inteiro encerra a execução com erro, sem ficar esperando', async () => {
     await expect(runParallel(OPTIONS, 2, workerFile({ crash: 42 }))).rejects.toThrow(/Um trabalhador do simulador parou: trabalhador derrubado de propósito/);
   });
+
+  it('um arquivo de trabalhador que não serve vira erro, e não uma execução pendurada', async () => {
+    // Arquivo que não existe: o trabalhador nasce e cai ao carregar.
+    await expect(runParallel(OPTIONS, 2, join(folder, 'nao-existe.mjs'))).rejects.toThrow(/Um trabalhador do simulador parou: /);
+    // Caminho que o Node recusa na hora (relativo, sem "./"): nem chega a nascer.
+    await expect(runParallel(OPTIONS, 2, 'trabalhador-sem-caminho.mjs')).rejects.toThrow(/Não deu para criar um trabalhador do simulador: /);
+  });
 });
 
 describe('execução em paralelo (--jobs): o simulador montado', () => {

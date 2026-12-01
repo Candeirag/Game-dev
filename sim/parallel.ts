@@ -92,11 +92,26 @@ export function runParallel(options: SimOptions, jobs: number, workerFile: strin
       if (busy > 0) return;
       const first = failures.reduce<{ seed: number; message: string } | null>((lowest, f) => (lowest === null || f.seed < lowest.seed ? f : lowest), null);
       if (first) finish(() => reject(new Error(first.message)));
-      else finish(() => resolve({ samples, summary: summarize(samples, options) }));
+      else
+        finish(() => {
+          // Um defeito ao montar o resumo também tem de sair como erro, e não deixar a execução pendurada.
+          try {
+            resolve({ samples, summary: summarize(samples, options) });
+          } catch (error) {
+            reject(error);
+          }
+        });
     };
 
     for (let i = 0; i < Math.max(1, Math.min(jobs, total)); i++) {
-      const worker = new Worker(workerFile, { workerData: setup });
+      let worker: Worker;
+      try {
+        worker = new Worker(workerFile, { workerData: setup });
+      } catch (error) {
+        // Sem conseguir criar um trabalhador, os que já existem são encerrados: nada fica rodando por trás do erro.
+        finish(() => reject(new Error(`Não deu para criar um trabalhador do simulador: ${reason(error)}`)));
+        return;
+      }
       workers.push(worker);
       worker.on('message', (reply: WorkerReply) => {
         busy--;
