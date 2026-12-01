@@ -1566,8 +1566,11 @@ describe('o robô na sucessão (Fase 6)', () => {
 });
 
 describe('dinastia em carreiras de verdade (Fase 6)', () => {
-  // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra).
-  const SEEDS = [7, 16] as const;
+  // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra) e
+  // que trazem os cenários dos testes abaixo. Eram a 7 e a 16; na Fase 8, com os contratos da IA
+  // sorteados pelo gerador, a 16 deixou de ter um herdeiro com duas propostas aceitáveis na mesma
+  // categoria, e a 1 é a primeira que tem.
+  const SEEDS = [7, 1] as const;
   const OPTIONS = { seasons: 15, talent: 0, generations: 2 } as const;
   const steps: { seed: number; season: number; generation: number; problems: string[]; valid: boolean }[] = [];
   const opened: CareerState[] = [];
