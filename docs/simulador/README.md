@@ -28,6 +28,7 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 | `fase-7.txt` | `npm run sim -- --seeds 50 --seasons 15`, com as metas da etapa e os prêmios de fim de temporada (seção 12 nova: metas oferecidas e cumpridas por tipo, prêmios do jogador, momentos marcantes, entradas no Hall da Fama e em quantas carreiras cada uma das 40 conquistas saiu, nas 15 temporadas e com a dinastia) |
 | `fase-7-talento-4.txt` | o mesmo, com `--talent 4` |
 | `fase-7-talento-8.txt` | o mesmo, com `--talent 8` |
+| `fase-8-antes-200x20.txt` | `npm run sim -- --seeds 200 --seasons 20`: o "antes" da Fase 8 (equilíbrio). As regras ainda são as da Fase 7 (no comando padrão, as seções 1 a 12 saem idênticas às de `fase-7.txt`); o relatório ganha a seção 13, com as metas de equilíbrio medidas na amostra de referência da fase (200 carreiras de 20 temporadas, duas gerações) |
 
 ## Como usar numa fase
 
@@ -40,15 +41,22 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
    Desde a Fase 6, o comando joga duas gerações por padrão, e o relatório ganha a linha "Dinastia:"
    no cabeçalho e a seção 11; a comparação de uma fase nova é com `fase-6.txt`, no comando padrão.
    Para comparar com os relatórios da Fase 0 à Fase 5, que têm uma geração só, rode com
-   `--generations 1` (sai idêntico ao formato antigo e leva uns 30 s, contra 2 a 3 minutos das duas
-   gerações):
+   `--generations 1` (as seções 1 a 10 saem no formato antigo, e leva uns 30 s com um trabalhador,
+   contra 2 a 3 minutos das duas gerações):
 
    ```
    npm run sim --silent -- --generations 1 > /tmp/agora.txt && diff docs/simulador/fase-5.txt /tmp/agora.txt
    ```
 
    As seções 1 a 10 do comando padrão saem iguais às de `--generations 1`: a 2ª geração só entra
-   na seção 11.
+   na seção 11. (As seções que vieram depois, a 12 e a 13, aparecem também com uma geração só.)
+
+   Desde a Fase 8, o relatório termina com a seção 13 (metas de equilíbrio), que os relatórios até a
+   Fase 7 não têm. Para comparar só as seções 1 a 12 com `fase-7.txt`:
+
+   ```
+   npm run sim --silent | sed -n '/^13\. METAS DE EQUILÍBRIO$/q;p' | sed '$d' | diff docs/simulador/fase-7.txt -
+   ```
 
 2. Depois da mudança, gere o relatório da fase (`--out docs/simulador/fase-N.txt`) e cole no PR
    o que mudou em relação ao anterior. Mudança que afeta as categorias de cima aparece melhor
@@ -66,7 +74,13 @@ linhas de progresso, que vão para a saída de erro, junto com a linha final ("�
 tempo"). Se uma carreira quebrar, o comando para com o erro da menor semente que falhou, como na
 execução de uma em uma.
 
-O ganho depende da máquina: os trabalhadores só rendem o que os núcleos entregam de verdade.
+O ganho depende da máquina: os trabalhadores só rendem o que os núcleos entregam de verdade. Tempos
+de referência, numa máquina virtual de 4 núcleos (dezembro de 2026): a amostra de referência da Fase 8
+(`--seeds 200 --seasons 20`, duas gerações) levou 5 min 52 s com quatro trabalhadores, e o comando
+padrão (50 × 15), 1 min 21 s. A mesma amostra medida das duas formas, uma depois da outra: 16 × 15 em
+80 s com `--jobs 1` e em 42 s com `--jobs 4`. Com a máquina dividida com outro processo pesado, o
+ganho cai (24 × 20 em 98 s contra 71 s). Com duas gerações, o tempo muda pouco com `--seasons`: cada
+carreira vai até o fim da 2ª geração de qualquer jeito.
 
 ## Como ler
 
@@ -158,3 +172,35 @@ O ganho depende da máquina: os trabalhadores só rendem o que os núcleos entre
     temporadas pela equipe da família;
   - em cada fechamento da dinastia o simulador confere a integridade da carreira e o formato do
     save: um estado inválido para o comando com a semente e a temporada.
+- A seção 13 (Fase 8) põe as medidas ao lado das metas de equilíbrio. As faixas e os cortes estão em
+  `BALANCE_TARGETS` (`src/config/balance.ts`) e as contas, em `sim/targets.ts`: mexer na tabela muda o
+  que o relatório chama de "dentro" e "fora", não o jogo (as seções 1 a 12 não dependem dela). A
+  amostra de referência das metas é `npm run sim -- --seeds 200 --seasons 20`: em 15 temporadas menos
+  carreiras chegam ao topo, e com 50 sementes os grupos ficam pequenos. O que conferir:
+  - a tabela-resumo traz, para cada meta, a faixa, o que a amostra mediu e a situação por escrito:
+    "dentro", "fora" ou "sem dados" (a amostra não tem como medir: nenhuma carreira no grupo, ou uma
+    geração só, com `--generations 1`);
+  - as três metas de chegar ao topo e a grade de renda × talento contam as carreiras da 1ª geração
+    nas temporadas da amostra, como a seção 4. "Talento" é o potencial do piloto na criação (o do
+    perfil mais o bônus do nascimento; o bônus de `--talent` não conta) e "renda", a soma das faixas
+    de renda da mãe e do pai (de 2 a 6; "pobre" é o corte da conquista de quem nasce pobre e chega
+    ao topo). Hoje o potencial é quase todo do perfil: a linha "carreiras por potencial" e a tabela
+    dos perfis mostram como a amostra se divide pelos cortes;
+  - a nota × resultado conta as temporadas de piloto das duas gerações (a 1ª com a vida de piloto
+    inteira), pela nota geral no começo da temporada e pela vantagem sobre o grid (a nota menos o
+    nível médio dos pilotos da categoria). A meta de atributos olha a vantagem: a posição média tem
+    de melhorar a cada faixa com temporadas bastantes, e a correlação de postos (Spearman) entre a
+    vantagem e a posição final tem de ser forte e negativa. A meta "nota 90+" é a parcela das
+    temporadas de elite que terminam com o título, e "nunca automático", que nenhuma carreira com
+    cinco ou mais temporadas assim tenha levado o título em todas;
+  - as temporadas seguidas sem porta e a 2ª geração repetem as medidas das seções 8 e 11, com a
+    faixa ao lado;
+  - o tempo de uma etapa jogada é uma estimativa para cada etapa disputada nas temporadas da
+    amostra: os passos do fim de semana, a corrida na tela em 1× com as voltas que ela teve, a
+    decisão de cada lance e a leitura de cada cartão (`playedRoundSeconds`, em
+    `src/ui/race/pacing.ts`, com os segundos de cada passo em `ROUND_PACING`). A tabela por
+    categoria mostra os percentis, a parcela na faixa e a média de cada parcela: é por ela que se vê
+    onde cortar.
+- O `--json` guarda o que a seção 13 usa: por carreira, `creation` (potencial e renda na criação);
+  por temporada, `overallStart` (a nota geral no começo dela); por corrida, `time` (o tempo estimado
+  da etapa, as parcelas, as voltas e os cartões); e, no resumo, `targets`.
