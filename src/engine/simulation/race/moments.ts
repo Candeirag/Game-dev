@@ -357,8 +357,8 @@ export function upcomingMoment(state: RaceSimState, ctx: RaceContext): RaceMomen
   if (lap === 1) return startMoment(state, ctx, me);
   const done = state.moments;
   if (done.length >= M.MAX_PER_RACE) return null;
-  // Atrás do safety car (ou sob o virtual) ninguém disputa: não há lance. Uma corrida que termina
-  // assim pode ficar só com o da largada.
+  // Atrás do safety car (ou sob o virtual) ninguém disputa: não há lance. A última volta nunca é
+  // neutralizada (`RACE.GREEN_FINISH_LAPS`), então o lance que fecha a conta não se perde.
   if (state.neutralization.type !== 'none') return null;
 
   const rules = ctx.category.race;

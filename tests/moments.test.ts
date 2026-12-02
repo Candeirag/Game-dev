@@ -95,7 +95,7 @@ interface Resolved {
 interface Played {
   final: RaceSimState;
   resolved: Resolved[];
-  /** A última volta foi disputada em bandeira verde (sem safety car e sem relargada). */
+  /** A última volta foi disputada: sem safety car, real ou virtual (pode ser uma relargada). */
   lastLapGreen: boolean;
 }
 
@@ -106,7 +106,7 @@ function play(start: RaceSimState, ctx: RaceContext, answer: Answer, input: Omit
   let lastLapGreen = false;
   while (!isRaceFinished(state)) {
     const moment = state.pendingMoment;
-    if (state.currentLap === state.totalLaps - 1) lastLapGreen = state.neutralization.type === 'none' && state.restart === 'none';
+    if (state.currentLap === state.totalLaps - 1) lastLapGreen = state.neutralization.type === 'none';
     const next = stepRaceLap(state, ctx, { ...input, moment: moment ? answer(moment, state) : null });
     if (moment) resolved.push({ before: state, after: next, moment, record: next.moments.at(-1)! });
     state = next;
@@ -1200,18 +1200,42 @@ describe('orçamento: de 2 a 4 lances por corrida', () => {
     }
   });
 
-  it('toda corrida que o jogador termina sob bandeira verde tem pelo menos o mínimo de lances', () => {
+  it('toda corrida que o jogador termina tem pelo menos o mínimo de lances: a última volta nunca é neutralizada', () => {
     for (const { setup, races } of corpus()) {
       const id = setup.ctx.category.id;
-      let green = 0;
+      let finished = 0;
       for (const { seed, final, lastLapGreen } of races) {
-        // Fora da regra: abandono do jogador, bandeira vermelha final e safety car (ou relargada) na última volta.
-        if (carOf(final, setup.playerId).status !== 'running' || final.endedEarly || !lastLapGreen) continue;
-        green++;
+        // Fora da regra: abandono do jogador e bandeira vermelha que encerra a prova.
+        if (carOf(final, setup.playerId).status !== 'running' || final.endedEarly) continue;
+        finished++;
+        expect(lastLapGreen, `${id}, semente ${seed}`).toBe(true);
         expect(final.moments.length, `${id}, semente ${seed}`).toBeGreaterThanOrEqual(M.MIN_PER_RACE);
       }
-      expect(green / races.length, id).toBeGreaterThan(0.7);
+      expect(finished / races.length, id).toBeGreaterThan(0.7);
     }
+  });
+
+  it('safety car perto do fim: a corrida relarga a tempo e a última volta fecha a conta dos lances', () => {
+    // Fórmula Júnior em Budapeste: 17 voltas. Era o caso das corridas completas só com a largada: o
+    // safety car saía nas últimas voltas, a prova terminava atrás dele e o lance da última volta se perdia.
+    const short = raceSetup('f4', 'budapest');
+    let lateSafetyCars = 0;
+    let closedByLastLap = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const final = simulateRemainingRace(short.start(seed), short.ctx, AUTO);
+      if (carOf(final, short.playerId).status !== 'running' || final.endedEarly) continue;
+      const where = `semente ${seed}`;
+      expect(final.moments.length, where).toBeGreaterThanOrEqual(M.MIN_PER_RACE);
+      expect(final.moments.length, where).toBeLessThanOrEqual(M.MAX_PER_RACE);
+      const late = final.events.some((e) => (e.type === 'safetyCar' || e.type === 'vsc') && e.lap >= final.totalLaps - RACE.SC_LAPS[1]);
+      if (!late) continue;
+      lateSafetyCars++;
+      // Com o safety car nas últimas voltas não há disputa de meio de corrida: quem fecha a conta é a última volta.
+      if (final.moments.length === M.MIN_PER_RACE && final.moments.at(-1)?.kind === 'lastLap') closedByLastLap++;
+      expect(final.moments.at(-1)?.lap, where).toBeLessThanOrEqual(final.totalLaps);
+    }
+    expect(lateSafetyCars).toBeGreaterThan(5);
+    expect(closedByLastLap).toBeGreaterThan(0);
   });
 
   it('lances de disputa respeitam o máximo, o intervalo e ficam fora das primeiras voltas e da penúltima', () => {

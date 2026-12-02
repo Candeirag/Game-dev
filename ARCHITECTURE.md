@@ -118,7 +118,8 @@ Ordem de cada volta em `stepRaceLap`:
    passados sem disputa.
 3. Consequências: danos, punições, abandonos.
 4. Direção de prova: safety car, safety car virtual ou bandeira vermelha
-   conforme os incidentes; relargada lançada ou parada.
+   conforme os incidentes; relargada lançada ou parada. Nenhuma neutralização
+   cobre a última volta (`RACE.GREEN_FINISH_LAPS`): a corrida termina disputada.
 5. Ordens de equipe para a volta seguinte.
 6. Rádio do engenheiro e lance decisivo da volta seguinte (só para o jogador).
 ```

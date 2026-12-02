@@ -952,6 +952,10 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       if (rank[outcome] > rank[call]) call = outcome;
     }
     const lapsRoll = rng.next();
+    // A corrida termina em bandeira verde: a neutralização que sai agora dura no máximo até a volta
+    // anterior às últimas, e um incidente tarde demais para isso não neutraliza a prova.
+    const neutralLaps = Math.max(0, state.totalLaps - RACE.GREEN_FINISH_LAPS - lap);
+    if (neutralLaps === 0 && call !== 'red') call = 'none';
 
     if (call === 'red') {
       redFlags++;
@@ -985,16 +989,16 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       }
     } else if (call === 'sc') {
       if (neutralization.type === 'sc') {
-        neutralization = { type: 'sc', lapsLeft: Math.max(neutralization.lapsLeft, 2) };
+        neutralization = { type: 'sc', lapsLeft: Math.min(neutralLaps, Math.max(neutralization.lapsLeft, 2)) };
       } else {
         safetyCars++;
-        neutralization = { type: 'sc', lapsLeft: Math.round(lerp(RACE.SC_LAPS, lapsRoll)) };
+        neutralization = { type: 'sc', lapsLeft: Math.min(neutralLaps, Math.round(lerp(RACE.SC_LAPS, lapsRoll))) };
         restart = 'none';
         events.push({ lap, type: 'safetyCar', driverId: leaderId, message: 'Safety car na pista! O pelotão se reagrupa.' });
       }
     } else if (call === 'vsc' && neutralization.type === 'none' && restart === 'none') {
       virtualSafetyCars++;
-      neutralization = { type: 'vsc', lapsLeft: Math.round(lerp(RACE.VSC_LAPS, lapsRoll)) };
+      neutralization = { type: 'vsc', lapsLeft: Math.min(neutralLaps, Math.round(lerp(RACE.VSC_LAPS, lapsRoll))) };
       events.push({ lap, type: 'vsc', driverId: leaderId, message: 'Safety car virtual: todos reduzem o ritmo e as posições ficam congeladas.' });
     }
   }
