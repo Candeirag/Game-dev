@@ -202,23 +202,22 @@ export interface PitSituation {
 
 /**
  * Decide se o carro para nesta volta e com qual composto. Ordem das regras:
- * 1. Pneu errado para a pista (perda ≥ 3% da volta).
+ * 1. Pneu errado para a pista (perda ≥ 3% da volta), ou pneu de chuva em pista seca enquanto a
+ *    parada ainda compensa.
  * 2. Dano que vale o reparo.
  * 3. Parada planejada, antecipada em até 10 voltas se houver neutralização.
  * 4. Pneu além do penhasco com corrida suficiente pela frente.
  * 5. Última chance de cumprir a regra dos dois compostos.
+ *
+ * Em toda parada o carro sai com o tipo de pneu certo para a pista de agora: quem para de pneu de
+ * chuva com a pista seca volta de pneu de seco (até a Fase 7, voltava com outro jogo de chuva).
  */
 export function decidePit(car: RaceCar, rules: RaceRules, s: PitSituation): TyreCompound | null {
   if (!rules.pitStops) return null;
   const lapsRemaining = s.totalLaps - s.lap + 1;
   if (s.lap <= 1 || lapsRemaining <= 1) return null;
   const next = car.plan[0];
-
-  const current = tyreConditionEffect(car.tyre.compound, s.wetness);
-  const ideal = bestCompoundFor(rules, s.wetness, next?.compound);
-  if (lapsRemaining >= 3 && ideal !== car.tyre.compound && current.pace - tyreConditionEffect(ideal, s.wetness).pace >= WRONG_TYRE_THRESHOLD) {
-    return ideal;
-  }
+  const onRainTyres = TYRES[car.tyre.compound].rain;
 
   const dryPick = (): TyreCompound => {
     if (next && !TYRES[next.compound].rain) return next.compound;
@@ -231,11 +230,23 @@ export function decidePit(car: RaceCar, rules: RaceRules, s: PitSituation): Tyre
       car.tyre.compound
     );
   };
-  const sameType = (): TyreCompound => (TYRES[car.tyre.compound].rain ? car.tyre.compound : dryPick());
+  const current = tyreConditionEffect(car.tyre.compound, s.wetness);
+  const ideal = bestCompoundFor(rules, s.wetness, next?.compound);
+  /** O pneu certo para a pista de agora: o de chuva que ela pede ou, em pista seca, o de seco da estratégia. */
+  const fitting = (): TyreCompound => (TYRES[ideal].rain ? ideal : dryPick());
+  /** Parada sem troca de tipo: quem está de pneu de seco fica no de seco; quem está de chuva, no que a pista pede. */
+  const sameType = (): TyreCompound => (onRainTyres ? fitting() : dryPick());
+
+  if (lapsRemaining >= 3 && ideal !== car.tyre.compound && current.pace - tyreConditionEffect(ideal, s.wetness).pace >= WRONG_TYRE_THRESHOLD) {
+    return fitting();
+  }
+  // Pneu de chuva em pista seca: o intermediário perde menos que o limite acima, mas se desmancha em
+  // poucas voltas. Troca já, se a corrida que falta paga a parada.
+  if (onRainTyres && !TYRES[ideal].rain && lapsRemaining >= TYRE_CURVE.PIT_MIN_LAPS_LEFT) return dryPick();
 
   if (car.damage >= REPAIR_THRESHOLD && lapsRemaining >= 5) return sameType();
 
-  if (next && !TYRES[car.tyre.compound].rain) {
+  if (next && !onRainTyres) {
     if (s.lap >= next.lap) return next.compound;
     if (s.neutralized && next.lap - s.lap <= 10 && car.tyre.age >= 3) return next.compound;
   }

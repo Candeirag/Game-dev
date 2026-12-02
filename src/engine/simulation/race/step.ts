@@ -36,7 +36,6 @@ import {
   expectedLapTime,
   lapNoiseSigma,
   mechanicalFailureProbability,
-  tyreCliff,
   tyreWearPerLap,
   type ConditionEffects,
 } from '../performance';
@@ -268,9 +267,10 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       : chooseAiRaceMode(a, {
           lapsRemaining,
           tyreWear: car.tyre.wear,
-          tyreCliff: tyreCliff(car.tyre.compound),
-          projectedWear: car.tyre.wear + balancedWear * stintLapsLeft,
+          compound: car.tyre.compound,
+          wearPerLap: balancedWear,
           stintLapsLeft,
+          canPit: rules.pitStops,
           gapAhead: ahead ? car.totalTime - ahead.totalTime : null,
           gapBehind: behind ? behind.totalTime - car.totalTime : null,
         });

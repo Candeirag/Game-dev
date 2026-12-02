@@ -300,7 +300,10 @@ describe('corrida de F1', () => {
     const after = stepRaceLap(restarted, f1.ctx, AUTO);
     expect(after.events.some((e) => e.type === 'restart' && e.lap === after.currentLap)).toBe(true);
 
-    const ended = simulateRemainingRace(f1.start(251), f1.ctx, AUTO);
+    // A primeira semente em que a bandeira vermelha sai depois de 75% da prova (procurada aqui, e não
+    // fixa: qualquer ajuste de corrida muda em que semente isso acontece).
+    let ended = simulateRemainingRace(f1.start(1), f1.ctx, AUTO);
+    for (let seed = 2; seed <= 600 && !ended.endedEarly; seed++) ended = simulateRemainingRace(f1.start(seed), f1.ctx, AUTO);
     expect(ended.endedEarly).toBe(true);
     expect(ended.currentLap).toBeLessThan(ended.totalLaps);
     expect(ended.currentLap / ended.totalLaps).toBeGreaterThanOrEqual(RACE.RED_FLAG_END_PROGRESS);

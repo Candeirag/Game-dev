@@ -374,11 +374,16 @@ export const TYRE_CURVE = {
   // até o penhasco; "no limite" a esta distância do penhasco; "acabado" dali em diante.
   GOOD_UNTIL: 0.6,
   LIMIT_MARGIN: 0.08,
-  // A IA (e o engenheiro automático) passa a poupar quando o pneu entra no limite e para nos boxes
-  // assim que ele passa do penhasco, se ainda faltarem estas voltas: com menos que isso, a parada
-  // (perto de 25 s) custa mais do que arrastar o pneu acabado até a bandeirada.
+  // A IA (e o engenheiro automático) para nos boxes assim que o pneu passa do penhasco, se ainda
+  // faltarem estas voltas: com menos que isso, a parada (perto de 25 s) custa mais do que arrastar o
+  // pneu acabado até a bandeirada.
   PIT_PAST_CLIFF: 0,
   PIT_MIN_LAPS_LEFT: 6,
+  // A IA poupa pneu (ritmo conservador) só quando poupar fecha a conta do stint (`aiSavesTyres`, em
+  // `src/engine/ai/decisions.ts`), e só com mais que estas voltas de stint pela frente: nas últimas,
+  // o que se economiza de pneu não volta em tempo. O número estava solto na conta e veio para cá na
+  // Fase 8, com o mesmo valor.
+  SAVE_MIN_STINT_LAPS: 3,
   // Janela ideal de parada: as últimas voltas antes do penhasco.
   PIT_WINDOW_LAPS: 4,
   // Estratégias que deixariam mais que esta fração da corrida depois do penhasco são descartadas.

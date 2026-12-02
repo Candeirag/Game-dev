@@ -16,6 +16,7 @@ import {
   type RaceMoment,
   canAcceptOffer,
   childScoutReport,
+  financeProjection,
   getPlayer,
   heirOutlook,
   heirSeatOptions,
@@ -1895,7 +1896,9 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
 
   it('a 2ª geração prefere a equipe da família quando ela está no degrau mais alto ao alcance; sem a preferência, a mais forte', () => {
     // Uma das sucessões da amostra em que, no primeiro fechamento do herdeiro, há outra proposta
-    // aceitável na categoria da escolhida (o cenário do teste).
+    // aceitável na categoria da escolhida, que também não deixa o herdeiro devendo no fim do ano (o
+    // robô põe as contas antes da equipe da família), e nenhuma das duas é de uma equipe em que a
+    // família já tem participação (o cenário do teste).
     const scenario = opened
       .map((state) => {
         // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas.
@@ -1903,10 +1906,20 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
         while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playRound(c, SIM_CHOICES);
         c = resolvePending(c);
         const off = c.offseason;
-        const plain = off?.offers.find((o) => o.id === pickBestOffer(c));
-        // Outra equipe da mesma categoria, com proposta aceitável, passa a ser da família (participação de 100%).
+        const plain = off?.offers.find((o) => o.id === pickBestOffer(c) && !isFamilyTeamOffer(c, o));
+        // Outra equipe da mesma categoria, com proposta aceitável e sem dívida no fim do ano, passa a ser
+        // da família (participação de 100%).
+        const sound = (o: NonNullable<typeof plain>) => o.kind === 'continue' || financeProjection(c, o).projected >= 0;
         const rival = plain
-          ? off?.offers.find((o) => o.id !== plain.id && o.categoryId === plain.categoryId && o.kind !== 'fallback' && canAcceptOffer(c, o))
+          ? off?.offers.find(
+              (o) =>
+                o.id !== plain.id &&
+                o.categoryId === plain.categoryId &&
+                o.kind !== 'fallback' &&
+                canAcceptOffer(c, o) &&
+                sound(o) === sound(plain) &&
+                !isFamilyTeamOffer(c, o),
+            )
           : undefined;
         return off && plain && rival ? { c, off, plain, rival } : null;
       })
