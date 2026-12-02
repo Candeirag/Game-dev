@@ -1076,22 +1076,30 @@ export const ACHIEVEMENT_RULES = {
  * (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e o simulador (seção 13 do relatório) usam.
  *
  * Os números do relógio estavam soltos em `src/ui/race/useRacePlayback.ts` e vieram para cá na
- * Fase 8, sem mudar nenhum valor. Com as luzes de largada e os desfechos dos lances, uma corrida
- * jogada em 1× fica abaixo de 4 minutos em qualquer pista de qualquer categoria.
+ * Fase 8. No fim da fase o relógio foi acertado pela meta da etapa jogada (de 2 a 4 minutos,
+ * `BALANCE_TARGETS.ROUND_TIME`): fora da corrida, uma etapa já toma de 1 min 50 s a 3 min 20 s (os
+ * passos, de 2 a 4 lances e de 1 a 3 cartões), então a corrida em 1× tem de caber em pouco mais de
+ * um minuto. Até ali ela levava 165 s (24 s e 40 s no ritmo natural, 2,4 s no mínimo por volta) e a
+ * etapa mediana, 5 minutos.
  */
 export const ROUND_PACING = {
-  // A corrida roda sozinha e só para nos lances decisivos, então ela inteira tem de caber em poucos
-  // minutos: em 1×, as voltas somam no máximo isto na tela (uma corrida de kart de 22 voltas dá
-  // 7,5 s por volta; uma do topo, de 60, dá 2,75 s).
-  RACE_SECONDS: 165,
+  // A corrida roda sozinha e só para nos lances decisivos. Em 1×, as voltas somam no máximo isto na
+  // tela: é o maior valor com que a etapa mais carregada que a meta ainda aceita (4 lances e 2
+  // cartões numa categoria com estratégia de pneus: 71 + 40 + 60 s fora da corrida, mais 3,5 s de
+  // luzes) fecha em 4 minutos. Uma corrida de kart de 22 voltas dá 2,95 s por volta; uma da Fórmula
+  // Elite, de 40, dá 1,6 s.
+  RACE_SECONDS: 65,
   // Corridas curtas não esticam além do ritmo natural da pista: o traçado percorrido a
   // LENGTH_PER_SECOND unidades do desenho por segundo, nunca menos que LAP_SECONDS por volta (um
   // kartódromo) nem mais que MAX_LAP_SECONDS (um autódromo de traçado real, mais longo no desenho).
-  LAP_SECONDS: 24,
-  MAX_LAP_SECONDS: 40,
-  LENGTH_PER_SECOND: 170,
-  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha.
-  MIN_LAP_SECONDS: 2.4,
+  // Os três encolheram na mesma proporção de RACE_SECONDS (65 ÷ 165).
+  LAP_SECONDS: 10,
+  MAX_LAP_SECONDS: 16,
+  LENGTH_PER_SECOND: 430,
+  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha. Só as corridas de
+  // 60 voltas ou mais (as mais longas do Grand Prix Mundial) batem neste piso e passam de
+  // RACE_SECONDS: a maior, de 69 voltas, soma 76 s.
+  MIN_LAP_SECONDS: 1.1,
   // Velocidades da transmissão: 2×, 4× e 8× dividem o tempo das voltas.
   SPEEDS: [1, 2, 4, 8],
   // Tempo de corrida que a imagem continua rodando depois que o último carro termina (fração da volta).
