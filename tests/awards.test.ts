@@ -5,9 +5,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { AWARDS } from '@/config/balance';
-import type { CareerState } from '@/domain/schemas';
+import type { CareerState, MomentRecord, RaceEvent } from '@/domain/schemas';
 import {
   awardInterest,
+  awardOvertakes,
   awardReputation,
   familyAwards,
   generateOffers,
@@ -19,6 +20,7 @@ import {
   recordRoundMilestones,
   recordSeasonMilestones,
   seasonAwards,
+  trackGain,
 } from './engineApi';
 import { botCareer, newCareer, playRound } from './helpers';
 import { archived, entry, roundRecord, withHistory } from './phase7Helpers';
@@ -85,7 +87,103 @@ describe('prêmios de fim de temporada', () => {
     const award = seasonAwards(seasonWith(rounds)).find((a) => a.kind === 'overtake');
     expect(award?.driverId).toBe(underdog.id);
     // A pista entra com a preposição contraída com o artigo do nome ("no Kartódromo…", "na Pista…").
-    expect(award?.detail).toMatch(/^De 13º a 3º n[oa] .+, na chuva$/);
+    expect(award?.detail).toMatch(/^De 13º a 3º n[oa] .+, na chuva, com 10 ultrapassagens$/);
+  });
+
+  it('ultrapassagem do ano: só valem as posições ganhas na pista, em ultrapassagens (Fase 8)', () => {
+    if (!ace || !underdog) throw new Error('Grid sem pilotos.');
+    // O que conta é o menor entre o que o piloto subiu e as ultrapassagens que fez.
+    expect(trackGain({ grid: 13, position: 2, overtakes: 1 })).toBe(1);
+    expect(trackGain({ grid: 9, position: 8, overtakes: 8 })).toBe(1);
+    expect(trackGain({ grid: 8, position: 3, overtakes: 5 })).toBe(5);
+    expect(trackGain({ grid: 3, position: 6, overtakes: 2 })).toBe(0);
+    // ace sobe de 13º a 2º porque os outros pararam nos boxes: passou um carro só (1 + 1,5 = 2,5).
+    // underdog sobe de 8º a 3º passando cinco carros na pista (5 + 1,5 = 6,5): a ultrapassagem do ano é dele.
+    const rounds = [roundRecord(1, 1, [entry(ace.id, strong, 2, 13, { overtakes: 1, pitStops: 1 }), entry(underdog.id, weak, 3, 8, { overtakes: 5 })])];
+    const award = seasonAwards(seasonWith(rounds)).find((a) => a.kind === 'overtake');
+    expect(award?.driverId).toBe(underdog.id);
+    expect(award?.detail).toMatch(/^De 8º a 3º n[oa] .+, com 5 ultrapassagens$/);
+    // Pela conta antiga (grid menos chegada), levaria quem subiu nos boxes.
+    const old = (grid: number, position: number) => grid - position + AWARDS.OVERTAKE_PODIUM;
+    expect(old(13, 2)).toBeGreaterThan(old(8, 3));
+    // Sem nenhuma posição ganha na pista até o pódio, vale a maior escalada na pista de qualquer um.
+    const noPodium = [roundRecord(1, 1, [entry(ace.id, strong, 1, 5, { overtakes: 0 }), entry(underdog.id, weak, 9, 12, { overtakes: 3 })])];
+    expect(seasonAwards(seasonWith(noPodium)).find((a) => a.kind === 'overtake')?.driverId).toBe(underdog.id);
+    // E sem nenhuma, quem mais ultrapassou no ano (sobe e desce, mas passou mais gente).
+    const none = [roundRecord(1, 1, [entry(ace.id, strong, 1, 1, { overtakes: 2 }), entry(underdog.id, weak, 12, 9, { overtakes: 6 })])];
+    const most = seasonAwards(seasonWith(none)).find((a) => a.kind === 'overtake');
+    expect(most?.driverId).toBe(underdog.id);
+    expect(most?.detail).toBe('6 ultrapassagens no ano');
+  });
+
+  it('ultrapassagem do ano: as disputas do jogador nas voltas de lance decisivo não contam, para nenhum dos lados (Fase 8)', () => {
+    if (!ace || !underdog) throw new Error('Grid sem pilotos.');
+    const me = getPlayer(base);
+    const team = me.teamId ?? weak;
+    const moment = (lap: number, kind: MomentRecord['kind'], success: boolean): MomentRecord => ({
+      lap,
+      kind,
+      option: kind === 'start' ? 'inside' : 'dive',
+      chance: 0.6,
+      success,
+      auto: true,
+      outcome: success ? 'won' : 'lost',
+      contact: false,
+      penaltySeconds: 0,
+      message: '',
+    });
+    const pass = (lap: number, by: string, on: string): RaceEvent => ({ lap, type: 'overtake', driverId: by, otherDriverId: on, message: '' });
+    // Lances na largada (volta 1, deu certo) e na volta 6 (deu errado). Contam: a ultrapassagem do jogador
+    // na volta 3 e a de ace sobre underdog na volta 6 (o jogador não está nela). Não contam: as duas do
+    // jogador na largada e a de ace sobre o jogador na volta 6, seja qual for o desfecho do lance.
+    const race = roundRecord(
+      1,
+      1,
+      [entry(P, team, 2, 9, { overtakes: 3 }), entry(ace.id, strong, 1, 4, { overtakes: 2 }), entry(underdog.id, weak, 5, 3, { overtakes: 0 })],
+      {
+        moments: [moment(1, 'start', true), moment(6, 'attack', false)],
+        events: [pass(1, P, underdog.id), pass(1, P, 'outro'), pass(3, P, 'mais-um'), pass(6, ace.id, P), pass(6, ace.id, underdog.id)],
+      },
+    ).race;
+    const counts = awardOvertakes(race, P);
+    expect(counts.get(P)).toBe(1);
+    expect(counts.get(ace.id)).toBe(1);
+    expect(counts.get(underdog.id)).toBe(0);
+    // Corrida sem lances (a do reserva, a de save antigo) conta tudo.
+    expect(awardOvertakes({ ...race, moments: [] }, P).get(P)).toBe(3);
+
+    // O jogador sobe de 14º a 2º com 12 ultrapassagens, 5 delas na volta do lance de ataque que deu certo:
+    // contam 7 (7 + 1,5 = 8,5). underdog sobe de 12º a 3º com 9, sem lance nenhum (9 + 1,5 = 10,5): o prêmio é dele.
+    const attackLaps = [moment(1, 'start', false), moment(12, 'attack', true)];
+    const fivePasses = Array.from({ length: 5 }, (_, i) => pass(12, P, `carro-${i}`));
+    const season = [
+      roundRecord(1, 1, [entry(P, team, 2, 14, { overtakes: 12 }), entry(underdog.id, weak, 3, 12, { overtakes: 9 })], {
+        moments: attackLaps,
+        events: fivePasses,
+      }),
+    ];
+    const award = seasonAwards(seasonWith(season)).find((a) => a.kind === 'overtake');
+    expect(award?.driverId).toBe(underdog.id);
+    expect(award?.detail).toMatch(/^De 12º a 3º n[oa] .+, com 9 ultrapassagens$/);
+    // Com as 12 na conta, como até a Fase 7, levaria o jogador.
+    expect(12 + AWARDS.OVERTAKE_PODIUM).toBeGreaterThan(9 + AWARDS.OVERTAKE_PODIUM);
+    // Quando o jogador leva, o detalhe diz quantas contaram e avisa que as dos lances ficaram fora.
+    const mine = [roundRecord(1, 1, [entry(P, team, 1, 14, { overtakes: 12 })], { moments: attackLaps, events: fivePasses })];
+    expect(seasonAwards(seasonWith(mine)).find((a) => a.kind === 'overtake')?.detail).toMatch(
+      /^De 14º a 1º n[oa] .+, com 7 ultrapassagens, fora dos lances decisivos$/,
+    );
+
+    // Sucessão no meio do ano: os lances das etapas de antes são do personagem anterior, que ainda corria nelas.
+    const founder = base.dynasty.lineage[0];
+    if (!founder) throw new Error('Carreira sem fundador.');
+    const heir = { ...base, playerDriverId: 'herdeiro', dynasty: { ...base.dynasty, lineage: [founder, { ...founder, driverId: 'herdeiro' }] } };
+    const before = [
+      roundRecord(1, 1, [entry(P, team, 2, 14, { overtakes: 12 }), entry(underdog.id, weak, 3, 12, { overtakes: 9 })], {
+        moments: attackLaps,
+        events: fivePasses,
+      }),
+    ];
+    expect(seasonAwards({ ...heir, rounds: before }).find((a) => a.kind === 'overtake')?.driverId).toBe(underdog.id);
   });
 
   it('equipe do ano: pontos e o que a equipe tirou acima da força do carro', () => {

@@ -2,16 +2,23 @@
  * Revelação dos talentos e defeitos ocultos.
  *
  * Cada traço fica como "?" na ficha até o jogo mostrar, na pista, que ele existe: "gênio na chuva"
- * na primeira corrida molhada, "esquentado" no primeiro toque. Os dois lados de um par têm o
- * mesmo tipo de gatilho, então o jogador não sabe qual dos dois tem até acontecer. Depois de cada
- * etapa, `revealTraits` confere os gatilhos dos traços ainda ocultos; revelar não muda o efeito
- * (o traço já agia desde a primeira corrida), só o mostra.
+ * numa corrida molhada, "esquentado" num toque. Os dois lados de um par têm o mesmo tipo de gatilho,
+ * então o jogador não sabe qual dos dois tem até acontecer. Depois de cada etapa, `revealTraits`
+ * confere os gatilhos dos traços ainda ocultos; revelar não muda o efeito (o traço já agia desde a
+ * primeira corrida), só o mostra.
+ *
+ * As revelações vêm espaçadas (Fase 8): no máximo TRAIT_REVEAL.MAX_PER_SEASON por temporada. Um
+ * gatilho que acontece numa temporada que já teve a sua revelação não se perde: o traço continua
+ * oculto e sai na próxima vez que a situação se repetir, numa temporada seguinte. Quando a mesma etapa
+ * aciona mais gatilhos do que cabe, um sorteio próprio ('trait-reveal') escolhe quais saem agora; ele
+ * só existe nesse caso e não consome número de nenhum outro sorteio.
  */
 import { TRAIT_REVEAL } from '@/config/balance';
 import type { CareerState, InboxMessage, RaceEntryResult, RoundRecord, TraitId } from '@/domain/schemas';
 import { BIRTH_TRAITS } from '@/data/birth';
 import { getTrack } from '@/data/tracks';
 import { pushMessages } from '../career/inbox';
+import { createRng, hashSeed } from '../rng';
 import { activeBirth, isDebutRound } from './effects';
 
 export interface RevealContext {
@@ -49,7 +56,11 @@ function qualifyingGapToTeammate(record: RoundRecord, playerId: string): number 
 // Corrida que larga molhada, ou em que a chuva chegou no meio (o lance "chuva começando" da Fase 4).
 const wetRace = (c: RevealContext) => c.entry !== null && (c.record.race.weather.condition !== 'dry' || c.record.race.moments.some((m) => m.kind === 'rain'));
 const highWearFinish = (c: RevealContext) => c.entry?.status === 'finished' && getTrack(c.record.trackId).tyreWear >= TRAIT_REVEAL.HIGH_WEAR_TRACK;
-const crash = (c: RevealContext) => c.entry?.status === 'dnf' && (c.entry.dnfReason === 'crash' || c.entry.dnfReason === 'collision');
+// Batida: o abandono por batida ou colisão, ou a corrida que deixou dano forte no carro (Fase 8: só o
+// abandono acontecia em 30% das temporadas, e o traço ficava anos sem aparecer).
+const crash = (c: RevealContext) =>
+  c.entry !== null &&
+  ((c.entry.status === 'dnf' && (c.entry.dnfReason === 'crash' || c.entry.dnfReason === 'collision')) || c.entry.damage >= TRAIT_REVEAL.HARD_HIT_DAMAGE);
 const contact = (c: RevealContext) =>
   c.record.race.events.some(
     (e) => (e.type === 'collision' || (e.type === 'dnf' && e.otherDriverId !== undefined)) && (e.driverId === c.playerId || e.otherDriverId === c.playerId),
@@ -80,10 +91,28 @@ export const revealTriggers: Readonly<Record<TraitId, (c: RevealContext) => bool
   debutNerves: debut,
 };
 
-/** Revela os traços cujos gatilhos a etapa acionou e avisa o jogador por mensagem. */
+/**
+ * Quantas revelações ainda cabem na temporada: TRAIT_REVEAL.MAX_PER_SEASON menos as que o personagem
+ * já teve nela, na pista. As marcas de antes de ele assumir o carro (o teste no kart e a carreira
+ * própria de um herdeiro) são de temporadas anteriores e não entram na conta.
+ */
+export function revealsLeftThisSeason(career: CareerState, season: number = career.season): number {
+  const birth = activeBirth(career);
+  if (!birth) return 0;
+  const done = birth.traits.filter((t) => t.revealedSeason === season).length;
+  return Math.max(0, TRAIT_REVEAL.MAX_PER_SEASON - done);
+}
+
+/**
+ * Revela os traços cujos gatilhos a etapa acionou, até o que ainda cabe na temporada
+ * (`revealsLeftThisSeason`), e avisa o jogador por mensagem. Com mais gatilhos do que vagas, o sorteio
+ * 'trait-reveal' da etapa escolhe; os outros continuam ocultos até o gatilho deles se repetir.
+ */
 export function revealTraits(career: CareerState, record: RoundRecord): CareerState {
   const birth = activeBirth(career);
   if (!birth || birth.traits.every((t) => t.revealedSeason !== null)) return career;
+  const room = revealsLeftThisSeason(career, record.season);
+  if (room <= 0) return career;
   const playerId = career.playerDriverId;
   const context: RevealContext = {
     career,
@@ -92,13 +121,17 @@ export function revealTraits(career: CareerState, record: RoundRecord): CareerSt
     playerId,
     seasonEnded: record.round >= career.calendar.length,
   };
-  const revealed: TraitId[] = [];
-  const traits = birth.traits.map((trait) => {
-    if (trait.revealedSeason !== null || !revealTriggers[trait.id](context)) return trait;
-    revealed.push(trait.id);
-    return { ...trait, revealedSeason: record.season, revealedRound: record.round };
-  });
-  if (revealed.length === 0) return career;
+  const triggered = birth.traits.filter((t) => t.revealedSeason === null && revealTriggers[t.id](context)).map((t) => t.id);
+  if (triggered.length === 0) return career;
+  let revealed: TraitId[] = triggered;
+  if (triggered.length > room) {
+    // Mais gatilhos do que cabe: o sorteio tira um por vez da lista (na ordem dos traços do nascimento).
+    const rng = createRng(hashSeed(career.seed, record.season, record.round, 'trait-reveal'));
+    const pool = [...triggered];
+    revealed = [];
+    for (let i = 0; i < room; i++) revealed.push(...pool.splice(Math.floor(rng.next() * pool.length), 1));
+  }
+  const traits = birth.traits.map((trait) => (revealed.includes(trait.id) ? { ...trait, revealedSeason: record.season, revealedRound: record.round } : trait));
   const messages: InboxMessage[] = revealed.map((id) => {
     const info = BIRTH_TRAITS[id];
     return {

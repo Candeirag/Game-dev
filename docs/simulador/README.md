@@ -120,7 +120,12 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   também quando elas deixam a subida mais em conta e só fecha com o investidor na terceira
   temporada seguida ao alcance dele sem conseguir subir, ou com o de último recurso.
 - A seção 7 (Fase 2) separa as carreiras pela nota de nascença, a média das cinco aptidões, em três
-  grupos do mesmo tamanho. É ali que se confere que nascer melhor rende carreira melhor.
+  grupos do mesmo tamanho. É ali que se confere que nascer melhor rende carreira melhor. Desde a
+  Fase 8, a terceira tabela conta as revelações dos talentos e defeitos ocultos em cada uma das
+  cinco primeiras temporadas (por carreira, em média; quantas carreiras tiveram nenhuma, uma ou mais
+  de uma; e quantos traços continuavam ocultos no fechamento). A meta da fase é cerca de uma por
+  temporada nas três primeiras (de 0,7 a 1,3 em cada uma), com pelo menos um traço ainda oculto no
+  fim da primeira na grande maioria das carreiras; até a Fase 7, quase todas saíam na primeira.
 - A Fase 4 muda todas as corridas, e com elas todas as seções: a curva de pneus nova (o pneu perde
   pouco no começo, estabiliza e cai do penhasco no fim da vida) vale para todos os carros, do kart
   ao topo, e os lances decisivos mexem no resultado do piloto do jogador. Não espere o relatório da
@@ -144,7 +149,9 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   - "rivalidade nova" é o toque num lance com um piloto que ainda não era rival.
 - A seção 11 (Fase 6) mede a dinastia. Desde a Fase 6, a linha de comando joga duas gerações por
   padrão (`--generations 2`): depois das temporadas pedidas, cada carreira continua com o mesmo
-  robô. A 1ª geração corre até os 36 anos, faz o ano de transição, vira dirigente (compra uma
+  robô. A 1ª geração corre até os 36 anos, faz o ano de transição (desde a Fase 8, no papel que
+  mais rende para o robô: o cachê do ano e o legado que serve ao que vem depois; até a Fase 7, o
+  primeiro da lista, e a TV saía em quase todas as carreiras), vira dirigente (compra uma
   equipe se o caixa permitir, aceita um cargo ou acompanha de fora) e passa o comando em vida quando
   um filho com carreira de piloto chega aos 18 anos, mas espera enquanto um filho mais novo, que já
   corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e
@@ -152,12 +159,17 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   ou, sem filho piloto, ao parente jovem (morrer antes também abre a sucessão). O robô escolhe o
   herdeiro entre os filhos que já correm, sobretudo pela avaliação dos treinadores e pelo teste no
   kart (o degrau em que corre, os talentos e defeitos revelados e a idade também contam); o parente
-  jovem só herda quando nenhum filho corre. A vaga: uma equipe da
-  frente, se o patrimônio cobrir; senão, a da família; senão, a equipe em que já corria. A 2ª
+  jovem só herda quando nenhum filho corre. Desde a Fase 8, o robô também espera, até os 22 anos do
+  herdeiro, enquanto ele não alcança a equipe da família (a categoria dela ou um degrau vizinho), se
+  ela corre acima dele. A vaga: a da família, quando está ao alcance; senão, uma equipe da frente, se
+  o patrimônio cobrir; senão, a equipe em que já corria (até a Fase 7, a da frente vinha antes). A 2ª
   geração corre até os 36 anos ou 22 temporadas e, no fim de cada uma, fica com a proposta da
   equipe da família quando ela está no degrau mais alto ao alcance (senão, a equipe mais forte,
   como o robô de sempre). O bônus de talento (`--talent`) vale para o piloto de cada geração: o
-  herdeiro o recebe ao assumir o carro, como o piloto da semente na criação. As seções 1 a 10
+  da semente o recebe na criação; o herdeiro, ao assumir o carro, só a parte do potencial (desde a
+  Fase 8: no piloto da semente, os pontos de atributo do bônus somem no teto do desenvolvimento antes
+  do topo; no herdeiro, que assume perto dele, eram anos de treino de graça, e com o talento 8 a 2ª
+  geração era campeã em cerca de 30% das temporadas). As seções 1 a 10
   continuam medindo só as temporadas pedidas da 1ª geração: com `--generations 1`, o relatório
   traz só as seções 1 a 10, como até a Fase 5, e leva uns 30 s; com as duas gerações, cerca de
   2 min (quase 3 com `--talent 8`, em que as carreiras vão mais longe). Com as duas gerações,

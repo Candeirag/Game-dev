@@ -16,7 +16,7 @@ import { PLAYER_BACKGROUNDS } from '@/data/rules';
 import { MOMENT_TEXTS } from '@/data/raceMoments';
 import { TRANSITION_ROLE_INFO } from '@/data/transition';
 import { type DynastyStats, type GenerationStats, type InheritanceStats, PAIRED_MEASURES, type PairedMeasure, SIM_DYNASTY } from './dynasty';
-import { BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
+import { BOT_FAMILY_WAIT_AGE, BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
 import type { BirthGroupStats, EventCountStats, MomentCountStats, MomentEdgeStats, SimSummary, UnlockSample } from './run';
 import type { ProgressStats } from './progress';
 import type { BandStats, GridCell, IncomeBand, RoundTimeStats, TalentBand, TargetId, TargetStats, TargetStatus } from './targets';
@@ -206,16 +206,35 @@ export function formatReport(summary: SimSummary): string {
       decimal(g.noSeatPerCareer, 2),
     ]);
   const birthHeaders = ['Grupo', 'Carreiras', 'Nota de nascença', 'Posição na estreia', 'Degrau mais alto', 'Monopostos', 'Topo', 'Títulos', 'Sem vaga'];
+  const reveals = summary.reveals;
   out.push(
     ...table(birthHeaders, birthRows(summary.byBirth)),
     '',
     ...table(birthHeaders, birthRows(summary.byOrigin)),
     '',
+    ...table(
+      ['Revelações por temporada', 'Carreiras', 'Por carreira', 'Nenhuma', 'Uma', 'Duas ou mais', 'Ocultos no fim'],
+      reveals.bySeason.map((r) => [
+        `${r.season}ª temporada`,
+        String(r.careers),
+        decimal(r.perCareer, 2),
+        String(r.none),
+        String(r.one),
+        String(r.more),
+        decimal(r.hiddenAfter, 2),
+      ]),
+    ),
+    '',
+    `Talentos e defeitos ocultos (${reveals.traits} por piloto): no fim da 1ª temporada, ${reveals.hiddenAfterFirst} de ${counted(reveals.firstSeasonCareers, 'carreira', 'carreiras')} ainda tinham pelo menos um oculto${reveals.firstSeasonCareers ? ` (${percent(reveals.hiddenAfterFirst / reveals.firstSeasonCareers)})` : ''}. Revelaram todos na amostra: ${reveals.complete} de ${careers}${reveals.complete ? ` (o último, na temporada ${decimal(reveals.averageLastSeason)} em média)` : ''}.`,
+    '',
     'Nota de nascença: a média das cinco aptidões de corpo e mente (reflexo, físico, inteligência, frieza e carisma; 50 é o',
     'piloto comum). As carreiras ficam em três grupos do mesmo tamanho pela nota. "Posição na estreia" é a posição média no',
     'campeonato da primeira temporada; "degrau mais alto", a média do degrau mais alto alcançado; "monopostos" e "topo", a',
     'parcela das carreiras que chegou ao 4º degrau e ao último; "títulos" e "sem vaga", por carreira. A segunda tabela separa',
-    'quem nasceu na capital de quem nasceu no interior e quem nasceu com dois talentos de quem nasceu com dois defeitos.',
+    'quem nasceu na capital de quem nasceu no interior e quem nasceu com dois talentos de quem nasceu com dois defeitos. A',
+    'terceira conta, em cada uma das primeiras temporadas da carreira, quantos dos talentos e defeitos ocultos a pista revelou',
+    '(por carreira, em média, e quantas carreiras tiveram nenhuma, uma ou mais de uma revelação) e quantos continuavam',
+    'ocultos no fechamento: as descobertas têm de vir espaçadas, cerca de uma por temporada nas três primeiras.',
   );
 
   section('8. Economia e portas');
@@ -784,15 +803,19 @@ function dynastySection(d: DynastyStats): string[] {
     ...paragraph(
       [
         'Cada carreira continua depois das temporadas da amostra, com o mesmo robô.',
-        `A 1ª geração corre até os ${SIM_DYNASTY.RETIRE_AGE} anos, faz o ano de transição (o primeiro papel ao alcance, na ordem da linha do ano de transição),`,
+        `A 1ª geração corre até os ${SIM_DYNASTY.RETIRE_AGE} anos, faz o ano de transição no papel que mais rende para o robô (o cachê do ano, que pesa`,
+        'menos com o caixa folgado, e o legado que serve ao que vem depois: a mentoria de um filho que corre, ou de um jovem do grid',
+        'para quem vai comprar equipe; a TV para quem vai procurar cargo; a marca, que paga mais, com um filho que corre ou quer correr),',
         'vira dirigente (compra uma equipe se o preço couber no caixa com folga, senão aceita um cargo, senão acompanha de fora) e',
         `passa o comando em vida quando um filho com carreira de piloto chega aos ${SIM_DYNASTY.HEIR_RACING_AGE} anos, mas espera enquanto um filho`,
         'mais novo, que já corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e pelos',
-        `talentos e defeitos revelados). Aos ${SIM_DYNASTY.HANDOVER_AGE} anos, a espera acaba: passa o comando ao filho piloto ou, sem filho`,
+        `talentos e defeitos revelados) e, até os ${BOT_FAMILY_WAIT_AGE} anos do herdeiro, enquanto ele não alcança a equipe da família (a`,
+        'categoria dela ou um degrau vizinho), se ela corre acima dele.',
+        `Aos ${SIM_DYNASTY.HANDOVER_AGE} anos, a espera acaba: passa o comando ao filho piloto ou, sem filho`,
         'piloto, ao parente jovem. Morrer antes também abre a sucessão. O robô escolhe o herdeiro entre os filhos que já correm,',
         'sobretudo pela avaliação dos treinadores e pelo teste no kart (o degrau em que corre, os talentos e defeitos revelados e a',
-        'idade também contam); o parente jovem só herda quando nenhum filho corre. A vaga: uma equipe da frente, se o patrimônio herdado cobrir;',
-        'senão, a da família; senão, a equipe em que o herdeiro já corria. A 2ª geração corre até os',
+        'idade também contam); o parente jovem só herda quando nenhum filho corre. A vaga: a da família, quando está ao alcance;',
+        'senão, uma equipe da frente, se o patrimônio herdado cobrir; senão, a equipe em que o herdeiro já corria. A 2ª geração corre até os',
         `${SIM_DYNASTY.RETIRE_AGE} anos ou ${SIM_DYNASTY.GEN2_MAX_SEASONS} temporadas e, no fim de cada uma, fica com a proposta da equipe da família quando ela está`,
         'no degrau mais alto ao alcance (senão, a equipe mais forte, como sempre). Aqui a 1ª geração conta a vida de piloto',
         'inteira: as temporadas da amostra e as que vieram até parar (as seções 1 a 10 contam só as da amostra). "Temporadas"',
@@ -805,7 +828,8 @@ function dynastySection(d: DynastyStats): string[] {
         'carreiras chegam ao topo e o degrau mais alto empata: aí valem os títulos, as vitórias e as temporadas no topo); as',
         'três últimas colunas contam só as carreiras em que um filho herdou. A herança é o patrimônio de quem passou a família',
         'adiante (com a equipe própria, se houver), o imposto, a parte dos irmãos e o que ficou com o herdeiro. O bônus de',
-        'talento vale para o piloto de cada geração: o herdeiro o recebe ao assumir o carro, como o piloto da semente na criação.',
+        'talento vale para o piloto de cada geração: o da semente o recebe na criação; o herdeiro, ao assumir o carro, só a parte',
+        'que dura a carreira, a do potencial (desde a Fase 8: nos atributos, perto do topo, o bônus eram anos de treino de graça).',
       ].join(' '),
     ),
   ];

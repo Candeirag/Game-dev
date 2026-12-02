@@ -1,7 +1,7 @@
 /** Ajuda: tutorial em passos e um resumo de como o jogo funciona, um assunto por vez. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Briefcase, Check, CircleUser, Flag, Heart, ListChecks, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
-import { BAD_INVESTMENT, FAMILY_TEAM, HEIR_START, HERITAGE, RACE_MOMENTS, RELATIVES, SURNAME, TRANSITION } from '@/config/balance';
+import { BAD_INVESTMENT, FAMILY_TEAM, HEIR_START, HERITAGE, RACE_MOMENTS, RELATIVES, SURNAME, TRAIT_REVEAL, TRANSITION } from '@/config/balance';
 import { TRANSITION_ROLES } from '@/domain/schemas';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, FIRST_FORMULA_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize, counted } from '@/domain/text';
@@ -95,7 +95,7 @@ function familyItems(): string[] {
     `A herança paga imposto de ${percent(ASSET_RULES.INHERITANCE_TAX)} sobre o que passa de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)} (${percent(ASSET_RULES.HANDOVER_TAX)} quando o comando passa em vida). Quando quem assume é um dos filhos, os outros levam ${percent(ASSET_RULES.SIBLING_SHARE)} cada do dinheiro líquido depois do imposto (caixa e aplicações; até ${counted(ASSET_RULES.SIBLING_SHARE_MAX, 'irmão', 'irmãos')}). A equipe, os imóveis e as empresas ficam inteiros com quem herda.`,
     `Os filhos que não assumem seguem caminho próprio (${paths}) e continuam na árvore da família. A partir dos ${RELATIVES.WORK_FROM_AGE} anos, quem foi para a engenharia ou para a direção esportiva aparece entre os profissionais que a equipe da família pode contratar, por um salário menor, e abre portas em outras equipes; quem foi para os negócios pode patrocinar quem corre.`,
     `Da segunda geração em diante, o sobrenome pesa: quem herda começa com pelo menos ${percent(FAMILY.NAME_PRESTIGE)} da maior reputação da família. Se alguém que veio antes ficou conhecido (reputação máxima acima de ${SURNAME.FAME_FLOOR}), vêm também mais contatos nas equipes, a imprensa compara com essa pessoa e resultado ruim custa mais reputação e moral; quanto maior a fama, maior o peso.`,
-    `O patrimônio paga o começo: só quem herda pode comprar uma vaga numa equipe da frente, ${percent(HEIR_START.TOP_SEAT_PREMIUM)} mais cara que a tabela e paga na hora, se a herança cobrir a vaga e uma reserva para viver. Se a família é dona de uma equipe na categoria, dá para correr por ela${FAMILY_TEAM.SEAT_SHARE === 0 ? ', com a vaga paga pela família' : ''}; a imprensa fala em favorecimento, e ficar atrás do companheiro custa moral e reputação.`,
+    `O patrimônio paga o começo: só quem herda pode comprar uma vaga numa equipe da frente, ${percent(HEIR_START.TOP_SEAT_PREMIUM)} mais cara que a tabela e paga na hora, se a herança cobrir a vaga e uma reserva para viver. Se a família é dona de uma equipe na categoria, ou num degrau vizinho (no de cima, se quem herda já cumprir os requisitos de entrada), dá para correr por ela${FAMILY_TEAM.SEAT_SHARE === 0 ? ', com a vaga paga pela família' : ''}; a imprensa fala em favorecimento, e ficar atrás do companheiro custa moral e reputação.`,
     'Quem passa o comando em vida continua por perto: segue no controle da equipe, cuida das participações da família ou acompanha de longe.',
     `Dinheiro de família tem freio: além do imposto, da segunda geração em diante, quem tem patrimônio de pelo menos ${BAD_INVESTMENT.MIN_WEALTH} vezes o custo de vida de um ano pode receber a proposta de negócio de um conhecido no começo do ano (${percent(BAD_INVESTMENT.CHANCE)} de chance por ano), e ${percent(BAD_INVESTMENT.LOSS_CHANCE)} desses negócios terminam em prejuízo.`,
     'A árvore da família e o placar de cada geração (títulos, vitórias, pódios e equipes) ficam na tela Dinastia, aberta pelo botão "Árvore e placar" em Família.',
@@ -114,7 +114,7 @@ const TOPICS: { id: string; title: string; icon: LucideIcon; items: readonly str
       'A partir dos 31 anos, velocidade e reflexos caem um pouco a cada ano.',
       'O nascimento é sorteado: cidade, profissão dos pais e quanto a família pode ajudar (pouco e por poucos anos). Dá para sortear de novo três vezes antes de começar.',
       'Reflexo, físico, inteligência, frieza e carisma mexem nos atributos iniciais; o físico pesa nas provas longas e na chuva, a frieza nas disputas e na última volta, o carisma nos patrocinadores.',
-      'Três talentos ou defeitos ficam ocultos ("?" na ficha do piloto) e já agem desde a primeira corrida. A pista revela cada um: o de chuva na primeira corrida molhada, o de toque no primeiro toque.',
+      `Três talentos ou defeitos ficam ocultos ("?" na ficha do piloto) e já agem desde a primeira corrida. A pista revela cada um (o de chuva numa corrida molhada, o de toque num toque com outro carro), aos poucos: no máximo ${counted(TRAIT_REVEAL.MAX_PER_SEASON, 'descoberta', 'descobertas')} por temporada.`,
       'Quem nasce no interior começa na equipe menor do regional e paga viagens a cada etapa até se mudar para São Paulo.',
     ],
   },
@@ -171,6 +171,7 @@ const TOPICS: { id: string; title: string; icon: LucideIcon; items: readonly str
     items: [
       'O Painel mostra as metas em três tempos: esta etapa, esta temporada e longo prazo. A da etapa pode trazer um olheiro de uma equipe de cima (cumprida, o interesse dela sobe até o fim do ano), um patrocinador pedindo resultado e o rival que é preciso bater.',
       'No fim de cada temporada saem os prêmios do ano na categoria: piloto do ano, revelação, ultrapassagem do ano e equipe do ano. Ganhar entra no currículo (tela Histórico), aumenta a reputação e chama a atenção das equipes nas propostas.',
+      'A ultrapassagem do ano vai para a corrida de recuperação mais bonita: contam as posições ganhas na pista, em ultrapassagens. As disputas dos lances decisivos ficam de fora, para os dois lados: só o seu piloto tem lances, e o júri compara todo o grid pela mesma régua.',
       'A primeira vitória, o primeiro título e a estreia no topo ganham uma tela própria, que dá para salvar como imagem e compartilhar.',
       'As 40 conquistas e o Hall da Fama ficam guardados neste aparelho, fora dos saves: valem entre carreiras e continuam lá mesmo se você apagar um save. Algumas conquistas liberam capacetes, escolhidos na tela Conquistas.',
       'O jogo salva a cada passo e "Continuar" volta à tela em que você estava. No aplicativo, um aviso só quando algo importante espera por você, e só se você permitir.',

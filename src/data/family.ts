@@ -181,6 +181,14 @@ export const FAMILY = {
   TALENT_CHANCE_MEAN: 78,
   TALENT_CHANCE_SD: 9,
   TALENT_NOISE_SD: 4,
+  /**
+   * Fase 8: o talento excepcional não se herda inteiro. Do nível do pai ou da mãe acima de
+   * TALENT_PARENT_CEILING, só TALENT_PARENT_ABOVE_CEILING entra na conta da herança (um pai de teto 98
+   * conta como 95). É o freio da dinastia no topo: com o robô excelente, a 2ª geração era campeã em
+   * cerca de 30% das temporadas, com até 18 títulos numa carreira; abaixo do teto, nada muda.
+   */
+  TALENT_PARENT_CEILING: 92,
+  TALENT_PARENT_ABOVE_CEILING: 0.5,
 
   /** Formação no kart: dos 8 aos 13 anos. Custo anual e rendimento por nível de investimento. */
   KART_START_AGE: 8,

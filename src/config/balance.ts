@@ -176,6 +176,19 @@ export const TRAIT_REVEAL = {
   // Desgaste de pneus da pista (1 = médio) a partir do qual uma corrida completa revela o poupador
   // ou o gastador: 3 das 10 pistas do kart regional.
   HIGH_WEAR_TRACK: 1.1,
+  // Dano no carro numa corrida (a soma dos toques e rodadas; um abandono por batida vale 1) a partir do
+  // qual ela conta como batida e revela o corpo de ferro ou o frágil, mesmo sem abandono (Fase 8). 0,3 é
+  // o teto do toque de disputa lado a lado (`RACE_MOMENTS.CONTACT.PLAYER_DAMAGE`): daí para cima foi
+  // pancada. Só com o abandono, o gatilho acontecia em 30% das temporadas e 4 em cada 10 pilotos com o
+  // traço chegavam à 5ª temporada sem saber dele; com o dano forte, acontece em 64% das temporadas.
+  HARD_HIT_DAMAGE: 0.3,
+  // Revelações por temporada, no máximo (Fase 8). Quase todos os gatilhos acontecem cedo (a estreia
+  // na etapa 1, a classificação contra o companheiro nas duas primeiras, o balanço do ano na última)
+  // e os três traços saíam quase todos na primeira temporada: no simulador (50 carreiras), 2,64 das 3
+  // revelações eram dela e só 34% das carreiras a fechavam com algum traço oculto. Com uma por
+  // temporada, o traço cujo gatilho aconteceu numa temporada já servida espera o gatilho se repetir
+  // numa seguinte, e as três revelações se espalham pelas três primeiras temporadas.
+  MAX_PER_SEASON: 1,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -866,8 +879,14 @@ export const HERITAGE = {
 export const TRANSITION = {
   // Cachê por etapa, em custos de vida anuais de referência. Comentarista e embaixador também
   // ganham pela reputação (cada ponto acima de FEE_REPUTATION_FLOOR soma esta fração, por etapa).
-  FEE_SHARE: { mentor: 0.04, commentator: 0.06, ambassador: 0.08 },
-  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.001, ambassador: 0.002 },
+  // Fase 8: eram 0,06 + 0,001 (TV) e 0,08 + 0,002 (marca), e um comentarista de reputação alta numa
+  // temporada de 14 etapas recebia perto de dois anos de custo de vida (a marca, três): o cachê
+  // decidia sozinho. Agora, com reputação 100 e 14 etapas, a mentoria paga 0,56 ano, a TV 1,09 e a
+  // marca 1,62; com reputação 50, 0,56, 0,81 e 1,06. A marca segue a que mais paga, com a vida em
+  // viagem; a mentoria, a que menos paga, com o legado para quem tem um filho nas pistas ou vai
+  // comprar equipe; a TV fica no meio, com o prestígio para quem vai procurar cargo.
+  FEE_SHARE: { mentor: 0.04, commentator: 0.05, ambassador: 0.06 },
+  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.0004, ambassador: 0.0008 },
   FEE_REPUTATION_FLOOR: 30,
   // Reputação mínima para cada papel (o embaixador precisa de um nome que venda).
   MIN_REPUTATION: { mentor: 0, commentator: 15, ambassador: 30 },
@@ -1068,8 +1087,13 @@ export const AWARDS = {
   // Revelação: o melhor no campeonato entre os titulares mais jovens do grid (este tanto).
   ROOKIE_POOL: 6,
   // Ultrapassagem do ano: a escalada que terminou até esta posição (o pódio); sem nenhuma, qualquer
-  // escalada. Nota: posições ganhas numa corrida × OVERTAKE_GAIN, mais os bônus da corrida terminada
-  // em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS).
+  // escalada. Nota: posições ganhas na pista numa corrida × OVERTAKE_GAIN, mais os bônus da corrida
+  // terminada em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS). Desde a Fase 8,
+  // "na pista" é o que o piloto subiu do grid à chegada em ultrapassagens (`trackGain`: a parada na
+  // hora certa não conta), fora das disputas do piloto do jogador nas voltas de lance decisivo, que só
+  // ele tem (`awardOvertakes`). O robô levava o prêmio em 74% das carreiras (50 × 15, talento 0; 90%
+  // com talento 4 e 88% com talento 8); agora, em 30%, 52% e 68%. Os pesos não mudaram: a causa não
+  // estava neles, e nenhuma combinação deles trazia o prêmio para menos de metade das carreiras.
   OVERTAKE_PODIUM_UP_TO: 3,
   OVERTAKE_GAIN: 1,
   OVERTAKE_WIN: 3,

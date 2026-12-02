@@ -4,7 +4,7 @@
  * sorteou.
  */
 import { describe, expect, it } from 'vitest';
-import { APTITUDE_EFFECTS, APTITUDE_LINKS, BIRTH, TRAIT_EFFECTS } from '@/config/balance';
+import { APTITUDE_EFFECTS, APTITUDE_LINKS, BIRTH, TRAIT_EFFECTS, TRAIT_REVEAL } from '@/config/balance';
 import { TRAIT_IDS, type Birth, type CareerState, type RaceEvent, type RoundRecord, type TraitId } from '@/domain/schemas';
 import { BIRTH_ORIGIN_INFO, BIRTH_ORIGIN_ORDER, BIRTH_TRAITS, FATHER_PROFESSIONS, HOMETOWNS, MOTHER_PROFESSIONS } from '@/data/birth';
 import { getTrack } from '@/data/tracks';
@@ -33,6 +33,7 @@ import {
   resolveEvent,
   revealTraits,
   revealTriggers,
+  revealsLeftThisSeason,
   simulateRemainingRace,
   sponsorValueFactor,
   startNextSeason,
@@ -341,7 +342,7 @@ describe('revelação dos traços: um teste por gatilho', () => {
   const wet = { condition: 'wet' as const, wetness: 0.8, trackTemp: 18 };
   const dry = { condition: 'dry' as const, wetness: 0, trackTemp: 30 };
 
-  it('gênio na chuva e medo de chuva: a primeira corrida com pista molhada', () => {
+  it('gênio na chuva e medo de chuva: uma corrida com pista molhada', () => {
     for (const id of ['rainMaster', 'rainFear'] as const) {
       expect(revealTriggers[id](context({ race: { weather: wet } }))).toBe(true);
       expect(revealTriggers[id](context({ race: { weather: dry } }))).toBe(false);
@@ -362,7 +363,7 @@ describe('revelação dos traços: um teste por gatilho', () => {
     expect(revealTriggers.slowStarter(gained)).toBe(false);
   });
 
-  it('poupador e gastador de pneus: a primeira corrida completa numa pista de alto desgaste', () => {
+  it('poupador e gastador de pneus: uma corrida completa numa pista de alto desgaste', () => {
     const high = getCategory('kart-regional').trackIds.find((id) => getTrack(id).tyreWear >= 1.1)!;
     const low = getCategory('kart-regional').trackIds.find((id) => getTrack(id).tyreWear < 1.1)!;
     for (const id of ['tyreSaver', 'tyreEater'] as const) {
@@ -372,7 +373,7 @@ describe('revelação dos traços: um teste por gatilho', () => {
     }
   });
 
-  it('aprende rápido e aprende devagar: o balanço da primeira temporada', () => {
+  it('aprende rápido e aprende devagar: o balanço da temporada', () => {
     for (const id of ['quickLearner', 'slowLearner'] as const) {
       expect(revealTriggers[id](context({ seasonEnded: true }))).toBe(true);
       expect(revealTriggers[id](context({ seasonEnded: false }))).toBe(false);
@@ -400,16 +401,21 @@ describe('revelação dos traços: um teste por gatilho', () => {
     expect(revealTriggers.qualifyingNerves(withLaps(50, 50))).toBe(false);
   });
 
-  it('corpo de ferro e frágil: a primeira batida', () => {
+  it('corpo de ferro e frágil: uma batida (abandono por batida ou colisão, ou dano forte no carro)', () => {
+    const hard = TRAIT_REVEAL.HARD_HIT_DAMAGE;
     for (const id of ['ironBody', 'fragile'] as const) {
-      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'crash' } }))).toBe(true);
-      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'collision' } }))).toBe(true);
-      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'mechanical' } }))).toBe(false);
-      expect(revealTriggers[id](context({ entry: { status: 'finished' } }))).toBe(false);
+      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'crash', damage: 1 } }))).toBe(true);
+      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'collision', damage: 0 } }))).toBe(true);
+      expect(revealTriggers[id](context({ entry: { status: 'dnf', dnfReason: 'mechanical', damage: 0 } }))).toBe(false);
+      expect(revealTriggers[id](context({ entry: { status: 'finished', damage: 0 } }))).toBe(false);
+      // Fase 8: a pancada que não tira da corrida também conta; o toque leve de uma disputa, não.
+      expect(revealTriggers[id](context({ entry: { status: 'finished', damage: hard } }))).toBe(true);
+      expect(revealTriggers[id](context({ entry: { status: 'finished', damage: hard - 0.01 } }))).toBe(false);
+      expect(revealTriggers[id](context({ entry: null }))).toBe(false);
     }
   });
 
-  it('piloto limpo e esquentado: o primeiro toque', () => {
+  it('piloto limpo e esquentado: um toque', () => {
     const touch: RaceEvent = { lap: 4, type: 'collision', driverId: rival, otherDriverId: playerId, message: '' };
     const crashOut: RaceEvent = { lap: 4, type: 'dnf', driverId: playerId, otherDriverId: rival, message: '' };
     const others: RaceEvent = { lap: 4, type: 'collision', driverId: rival, otherDriverId: 'outro', message: '' };
@@ -430,29 +436,167 @@ describe('revelação dos traços: um teste por gatilho', () => {
 
   it('a revelação marca temporada e etapa, avisa por mensagem e não se repete', () => {
     const career = withBirth(played, { traits: traits('rainMaster', 'hothead', 'bigStage') });
-    const revealed = revealTraits(career, { ...record, race: { ...record.race, weather: wet, events: [] } });
-    const byId = Object.fromEntries(revealed.birth!.traits.map((t) => [t.id, t]));
-    expect(byId.rainMaster).toMatchObject({ revealedSeason: 1, revealedRound: 1 });
-    expect(byId.bigStage).toMatchObject({ revealedSeason: 1, revealedRound: 1 });
-    expect(byId.hothead).toMatchObject({ revealedSeason: null, revealedRound: null });
-    expect(revealed.inbox[0]?.title).toMatch(/^Talento descoberto: (Gênio na chuva|Brilha nas estreias)$/);
-    // Duas mensagens novas, uma por traço revelado. (A etapa disputada já pode ter deixado na caixa a
+    const wetDebut = { ...record, race: { ...record.race, weather: wet, events: [] } };
+    const revealed = revealTraits(career, wetDebut);
+    // A etapa acionou dois gatilhos (a chuva e a estreia), mas só cabe uma revelação por temporada.
+    const shown = revealed.birth!.traits.filter((t) => t.revealedSeason !== null);
+    expect(shown).toHaveLength(1);
+    expect(['rainMaster', 'bigStage']).toContain(shown[0]!.id);
+    expect(shown[0]).toMatchObject({ revealedSeason: 1, revealedRound: 1 });
+    expect(revealed.birth!.traits.find((t) => t.id === 'hothead')).toMatchObject({ revealedSeason: null, revealedRound: null });
+    expect(revealed.inbox[0]?.title).toBe(`Talento descoberto: ${BIRTH_TRAITS[shown[0]!.id].name}`);
+    expect(revealed.inbox[0]?.body).toContain(`Ficou claro ${BIRTH_TRAITS[shown[0]!.id].reveal}.`);
+    // Uma mensagem nova, a do traço revelado. (A etapa disputada já pode ter deixado na caixa a
     // revelação de um traço do nascimento sorteado, que este teste trocou: essa não conta.)
     const known = new Set(career.inbox.map((m) => m.id));
     const fresh = revealed.inbox.filter((m) => !known.has(m.id));
-    expect(fresh).toHaveLength(2);
+    expect(fresh).toHaveLength(1);
     expect(fresh.every((m) => m.title.includes('descoberto'))).toBe(true);
     // De novo, com o mesmo gatilho, nada muda.
-    expect(revealTraits(revealed, { ...record, race: { ...record.race, weather: wet, events: [] } })).toBe(revealed);
+    expect(revealTraits(revealed, wetDebut)).toBe(revealed);
   });
 
-  it('pela carreira: a estreia revela o traço de estreia e uma corrida molhada revela o de chuva', () => {
+  it('pela carreira: a estreia já revela um dos traços, e só um', () => {
     const seed = seedWhere((b) => b.traits.some((t) => t.id === 'debutNerves' || t.id === 'bigStage'));
     const after = playRound(newCareer(seed));
-    const debutTrait = after.birth!.traits.find((t) => t.id === 'debutNerves' || t.id === 'bigStage')!;
-    expect(debutTrait).toMatchObject({ revealedSeason: 1, revealedRound: 1 });
-    expect(after.inbox.some((m) => m.title.endsWith(BIRTH_TRAITS[debutTrait.id].name))).toBe(true);
+    const shown = after.birth!.traits.filter((t) => t.revealedSeason !== null);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ revealedSeason: 1, revealedRound: 1 });
+    expect(after.inbox.some((m) => m.title.endsWith(BIRTH_TRAITS[shown[0]!.id].name))).toBe(true);
   });
+});
+
+describe('revelações espaçadas: no máximo uma por temporada (Fase 8)', () => {
+  const played = playRound(newCareer(4107));
+  const base = played.rounds[0]!;
+  const playerId = played.playerDriverId;
+  const mine = base.qualifying.entries.find((e) => e.driverId === playerId)!;
+  const mate = base.qualifying.entries.find((e) => e.teamId === mine.teamId && e.driverId !== playerId)!;
+  const lastRound = played.calendar.length;
+  /** Uma etapa montada: temporada, etapa, clima e quem foi mais rápido na classificação (o jogador, por padrão). */
+  function round(season: number, number: number, options: { wet?: boolean; behindMate?: boolean } = {}): RoundRecord {
+    const [own, other] = options.behindMate ? [50.2, 50] : [50, 50.2];
+    return {
+      ...base,
+      season,
+      round: number,
+      race: {
+        ...base.race,
+        events: [],
+        weather: options.wet ? { condition: 'wet', wetness: 0.8, trackTemp: 18 } : { condition: 'dry', wetness: 0, trackTemp: 30 },
+        entries: base.race.entries.map((e) => (e.driverId === playerId ? { ...e, status: 'finished' as const, damage: 0 } : e)),
+      },
+      qualifying: {
+        ...base.qualifying,
+        entries: base.qualifying.entries.map((e) =>
+          e.driverId === playerId ? { ...e, bestLap: own } : e.driverId === mate.driverId ? { ...e, bestLap: other } : e,
+        ),
+      },
+    };
+  }
+  const hidden = (career: CareerState) => career.birth!.traits.filter((t) => t.revealedSeason === null).map((t) => t.id);
+  const mark = (career: CareerState, id: TraitId) => career.birth!.traits.find((t) => t.id === id)!;
+
+  it('a regra é de uma revelação por temporada', () => {
+    expect(TRAIT_REVEAL.MAX_PER_SEASON).toBe(1);
+  });
+
+  it('o gatilho que acontece numa temporada já servida não se perde: o traço sai quando a situação se repete numa seguinte', () => {
+    let career = withBirth(played, { traits: traits('rainMaster', 'qualifyingKing', 'quickLearner') });
+    expect(revealsLeftThisSeason(career)).toBe(1);
+    // 1ª temporada: a classificação à frente do companheiro, na etapa 2, é a revelação do ano.
+    career = revealTraits(career, round(1, 2));
+    expect(mark(career, 'qualifyingKing')).toMatchObject({ revealedSeason: 1, revealedRound: 2 });
+    expect(revealsLeftThisSeason(career)).toBe(0);
+    // Depois dela, a corrida molhada e o balanço do ano não revelam nada: a temporada já teve a sua.
+    expect(revealTraits(career, round(1, 5, { wet: true }))).toBe(career);
+    expect(revealTraits(career, round(1, lastRound))).toBe(career);
+    expect(hidden(career)).toEqual(['rainMaster', 'quickLearner']);
+    // 2ª temporada: chove de novo, e agora o gênio na chuva aparece; o balanço do ano espera mais uma.
+    career = { ...career, season: 2 };
+    expect(revealsLeftThisSeason(career)).toBe(1);
+    expect(revealTraits(career, round(2, 3))).toBe(career);
+    career = revealTraits(career, round(2, 4, { wet: true }));
+    expect(mark(career, 'rainMaster')).toMatchObject({ revealedSeason: 2, revealedRound: 4 });
+    expect(career.inbox[0]?.body).toContain('Ficou claro numa corrida com pista molhada.');
+    expect(revealTraits(career, round(2, lastRound))).toBe(career);
+    // 3ª temporada: sem outro gatilho, o balanço do ano mostra quem aprende rápido.
+    career = { ...career, season: 3 };
+    career = revealTraits(career, round(3, lastRound));
+    expect(mark(career, 'quickLearner')).toMatchObject({ revealedSeason: 3, revealedRound: lastRound });
+    expect(hidden(career)).toEqual([]);
+    expect(career.birth!.traits.map((t) => t.revealedSeason)).toEqual([2, 1, 3]);
+  });
+
+  it('com mais gatilhos do que cabe, o sorteio próprio escolhe: o mesmo para a mesma semente e etapa, e não sempre o mesmo traço', () => {
+    const picks = new Map<TraitId, number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const career = withBirth({ ...played, seed }, { traits: traits('rainMaster', 'qualifyingKing', 'hothead') });
+      // Chuva e classificação à frente do companheiro na mesma etapa: dois gatilhos, uma vaga.
+      const record = round(1, 3, { wet: true });
+      const revealed = revealTraits(career, record);
+      const shown = revealed.birth!.traits.filter((t) => t.revealedSeason !== null);
+      expect(shown).toHaveLength(1);
+      expect(revealTraits(career, record)).toEqual(revealed);
+      picks.set(shown[0]!.id, (picks.get(shown[0]!.id) ?? 0) + 1);
+    }
+    expect([...picks.keys()].sort()).toEqual(['qualifyingKing', 'rainMaster']);
+    // Meio a meio, com a folga de 60 sorteios.
+    expect(picks.get('rainMaster')).toBeGreaterThan(15);
+    expect(picks.get('qualifyingKing')).toBeGreaterThan(15);
+  });
+
+  it('com um gatilho só, nada é sorteado: a semente não muda o que a etapa revela', () => {
+    for (const seed of [1, 2, 3]) {
+      const career = withBirth({ ...played, seed }, { traits: traits('rainMaster', 'qualifyingNerves', 'hothead') });
+      const revealed = revealTraits(career, round(1, 3, { wet: true }));
+      expect(mark(revealed, 'rainMaster')).toMatchObject({ revealedSeason: 1, revealedRound: 3 });
+    }
+  });
+
+  it('o herdeiro: o que o teste no kart e a carreira própria revelaram antes de assumir não ocupa a temporada dele', () => {
+    // Um herdeiro que assume na temporada 9: dois traços do teste no kart (os dois na temporada 5) e um oculto.
+    const heirTraits = [
+      { id: 'qualifyingKing' as const, revealedSeason: 5, revealedRound: 0 },
+      { id: 'hothead' as const, revealedSeason: 5, revealedRound: 0 },
+      { id: 'rainMaster' as const, revealedSeason: null, revealedRound: null },
+    ];
+    let career = withBirth({ ...played, season: 9 }, { traits: heirTraits });
+    expect(revealsLeftThisSeason(career)).toBe(1);
+    career = revealTraits(career, round(9, 1, { wet: true }));
+    expect(mark(career, 'rainMaster')).toMatchObject({ revealedSeason: 9, revealedRound: 1 });
+    // As marcas de antes ficam como estavam.
+    expect(mark(career, 'qualifyingKing')).toMatchObject({ revealedSeason: 5, revealedRound: 0 });
+    expect(mark(career, 'hothead')).toMatchObject({ revealedSeason: 5, revealedRound: 0 });
+    // Sem nascimento ativo (save antigo, ou quem assumiu sem ser de sangue), não há o que revelar.
+    expect(revealsLeftThisSeason({ ...career, birth: null })).toBe(0);
+  });
+
+  it('pela carreira: em 8 sementes, nenhuma temporada tem mais de uma revelação e as três vêm em três temporadas', () => {
+    const seasons = 3;
+    const perSeason = Array.from({ length: seasons }, () => 0);
+    const seeds = [11, 12, 13, 14, 15, 16, 17, 18];
+    for (const seed of seeds) {
+      let career = newCareer(seed);
+      for (let s = 1; s <= seasons; s++) {
+        career = botTraining(career);
+        while (career.nextRoundIndex < career.calendar.length) career = playRound(career);
+        const now = career.birth!.traits.filter((t) => t.revealedSeason === s).length;
+        expect(now, `semente ${seed}, temporada ${s}`).toBeLessThanOrEqual(TRAIT_REVEAL.MAX_PER_SEASON);
+        perSeason[s - 1] = (perSeason[s - 1] ?? 0) + now;
+        // No fim da 1ª temporada, sempre sobra traço oculto (antes da Fase 8, os três costumavam sair nela).
+        if (s === 1) expect(career.birth!.traits.filter((t) => t.revealedSeason === null).length).toBeGreaterThanOrEqual(2);
+        if (s < seasons) {
+          const settled = resolvePending(career);
+          career = startNextSeason(settled, pickBestOffer(settled));
+        }
+      }
+    }
+    // Cerca de uma por temporada: a 1ª e a 2ª quase sempre, a 3ª na maioria das carreiras.
+    expect(perSeason[0]).toBeGreaterThanOrEqual(seeds.length - 1);
+    expect(perSeason[1]).toBeGreaterThanOrEqual(seeds.length - 2);
+    expect(perSeason[2]).toBeGreaterThanOrEqual(seeds.length / 2);
+  }, 120_000);
 });
 
 describe('mudança para São Paulo', () => {
