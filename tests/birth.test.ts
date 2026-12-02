@@ -99,9 +99,10 @@ describe('sorteio do nascimento', () => {
       expect(ids.filter((id) => BIRTH_TRAITS[id].kind === 'talent').length).toBeGreaterThanOrEqual(1);
       expect(ids.filter((id) => BIRTH_TRAITS[id].kind === 'defect').length).toBeGreaterThanOrEqual(1);
       expect(b.traits.every((t) => t.revealedSeason === null)).toBe(true);
-      // Pouco e por pouco tempo: menos do que os R$ 30.000 e os R$ 24.000 por cinco anos de antes.
+      // Pouco e por pouco tempo: menos do que os R$ 30.000 e os R$ 24.000 por cinco anos de antes. Desde
+      // a Fase 8 a ajuda por ano vai até R$ 28 mil, mas por quatro anos no máximo: no total, menos.
       expect(b.savings).toBeLessThan(33_000);
-      expect(b.support.perSeason).toBeLessThanOrEqual(24_000);
+      expect(b.support.perSeason * b.support.seasons).toBeLessThan(24_000 * 5);
       expect(b.support.seasons).toBeLessThan(5);
     }
     // Todos os traços aparecem em algum nascimento.

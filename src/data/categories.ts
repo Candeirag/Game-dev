@@ -201,7 +201,9 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
     fastestLapTop10Only: false,
     race: KART_RACE,
     field: { driverLevel: 72, driverSpread: 14, minAge: 14, maxAge: 21 },
-    economy: { seatCost: [140_000, 80_000], salary: [0, 0], living: 10_000, sponsorBase: 110_000, damageBill: 6_000, trainingCost: 600, winBonus: 0 },
+    // Vaga de R$ 100 a 60 mil (era de R$ 140 a 80 mil até a Fase 8): só o campeão regional pagava
+    // a de 80 mil, e o Brasileiro virava um muro para quem terminava do 2º ao 5º.
+    economy: { seatCost: [100_000, 60_000], salary: [0, 0], living: 10_000, sponsorBase: 110_000, damageBill: 6_000, trainingCost: 600, winBonus: 0 },
     requirements: { minAge: 13, licensePoints: 2, minReputation: 10, minExperience: 26, licenseName: CATEGORY_NAMES['kart-national'].licenseName },
     licensePoints: [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
   },

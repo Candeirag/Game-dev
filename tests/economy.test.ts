@@ -267,11 +267,17 @@ describe('patrocinadores em escada', () => {
     expect(careerTitles(heir)).toBe(0);
   });
 
-  it('o comércio do bairro não acompanha o preço dos degraus de cima; a empresa regional, sim', () => {
+  it('o comércio do bairro acompanha o piloto até o Brasileiro e não além; a empresa regional vai até o topo', () => {
     const regional = getCategory('kart-regional');
+    const national = getCategory('kart-national');
     const junior = getCategory('f4');
-    expect(sponsorBaseFor(1, junior)).toBe(regional.economy.sponsorBase);
+    expect(sponsorBaseFor(1, regional)).toBe(regional.economy.sponsorBase);
+    expect(sponsorBaseFor(1, national)).toBe(national.economy.sponsorBase);
+    expect(sponsorBaseFor(1, junior)).toBe(national.economy.sponsorBase);
     expect(sponsorBaseFor(2, junior)).toBe(junior.economy.sponsorBase);
+    // Quem sobe do regional leva o comércio do bairro com o valor do Brasileiro.
+    const climbing = renewSponsors([sponsorOf(1)], 1, regional, national).kept[0]!;
+    expect(climbing.perSeason).toBe(Math.round((9_000 * national.economy.sponsorBase) / regional.economy.sponsorBase / 100) * 100);
     const local = sponsorOf(1);
     const company = sponsorOf(2, { perSeason: 40_000 });
     const up = renewSponsors([local, company], 1, getCategory('kart-national'), junior).kept;
@@ -599,6 +605,66 @@ describe('robô do simulador: o investidor só sem outra saída razoável', () =
   });
 });
 
+describe('robô do simulador: não desce por prudência e sobe pela porta mais em conta', () => {
+  /** Caixa com que a proposta deixaria o ano em `target` (a projeção anda junto com o caixa). */
+  const cashFor = (career: CareerState, offer: Offer, target: number) => target - financeProjection({ ...career, finance: emptyFinance(0) }, offer).projected;
+
+  it('com a vaga do mesmo degrau na mão, não troca por uma de baixo só para não terminar o ano devendo', () => {
+    const offer = juniorSixth.offseason!.offers.find((o) => o.kind !== 'fallback' && o.categoryId === 'f4')!;
+    const base: CareerState = {
+      ...juniorSixth,
+      offseason: { ...juniorSixth.offseason!, offers: [offer, ...juniorSixth.offseason!.offers.filter((o) => o.kind === 'fallback')] },
+    };
+    const { creditLimit } = financeProjection(base, offer);
+    // A equipe aceita (o saldo projetado fica dentro do limite de crédito), mas o ano termina devendo.
+    const career: CareerState = { ...base, finance: emptyFinance(cashFor(base, offer, -creditLimit / 2)) };
+    expect(canAcceptOffer(career, offer)).toBe(true);
+    expect(financeProjection(career, offer).projected).toBeLessThan(0);
+    const rental = career.offseason!.offers.find((o) => o.kind === 'fallback')!;
+    expect(rental.categoryId).toBe('kart-national');
+    expect(financeProjection(career, rental).projected).toBeGreaterThanOrEqual(0);
+    expect(pickBestOffer(career)).toBe(offer.id);
+  });
+
+  it('a academia, quando deixa as contas do ano melhores do que pagar a vaga de cima sozinho', () => {
+    const sprint = getCategory('f3');
+    const ranked = rankTeams(teamsOfCategory(juniorSixth, sprint.id));
+    const promotion: Offer = { ...buildOffer(juniorSixth, sprint, ranked[8]!, 8, 'promotion', 60), id: 'offer-subida' };
+    const base: CareerState = finishing(2, {
+      ...juniorSixth,
+      drivers: juniorSixth.drivers.map((d) => (d.isPlayer ? { ...d, age: ACADEMY_DOOR.MAX_AGE - 1 } : d)),
+      offseason: { ...juniorSixth.offseason!, offers: [promotion, ...juniorSixth.offseason!.offers] },
+    });
+    // Dinheiro para pagar a vaga sozinho sem terminar o ano devendo: antes da Fase 8, o robô nem olhava a academia.
+    const career: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, 100_000)) };
+    expect(canAcceptOffer(career, promotion)).toBe(true);
+    expect(canJoinAcademy(career)).toBe(true);
+    const choice = botOffseason(career);
+    expect(choice).toMatchObject({ door: 'academy', offerId: 'offer-subida' });
+    expect(choice.career.academy).not.toBeNull();
+  });
+
+  it('a vaquinha, só quando ele subiria devendo e com ela não deve', () => {
+    const national = getCategory('kart-national');
+    const ranked = rankTeams(teamsOfCategory(closed, national.id));
+    const promotion: Offer = { ...buildOffer(closed, national, ranked[8]!, 8, 'promotion', 60), id: 'offer-subida' };
+    const base: CareerState = finishing(4, {
+      ...closed,
+      sponsors: familyOnly,
+      birth: closed.birth ? { ...closed.birth, aptitudes: { ...closed.birth.aptitudes, charisma: 80 } } : closed.birth,
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 4, points: 5 }] },
+      offseason: { ...offseason, reputationAfter: 20, offers: [promotion, ...offseason.offers] },
+    });
+    const owing: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, -crowdfundAmount(base) / 2)) };
+    expect(canAcceptOffer(owing, promotion)).toBe(true);
+    expect(canLaunchCrowdfund(owing)).toBe(true);
+    expect(botOffseason(owing)).toMatchObject({ door: 'crowdfund', offerId: 'offer-subida' });
+    // Com a vaga paga sem dever, ele guarda a vaquinha para quando precisar.
+    const solvent: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, 1_000)) };
+    expect(botOffseason(solvent)).toMatchObject({ door: 'own', offerId: 'offer-subida' });
+  });
+});
+
 describe('último recurso: nunca uma parede sem porta', () => {
   const stuck: CareerState = finishing(19, { ...closed, finance: emptyFinance(-10_000), sponsors: [], noDoorSeasons: INVESTOR.LAST_RESORT_AFTER });
 
@@ -902,8 +968,9 @@ describe('vaquinha da cidade', () => {
     expect(canLaunchCrowdfund(good)).toBe(true);
     expect(canLaunchCrowdfund(charismatic(CROWDFUND.MIN_CHARISMA - 1, finishing(4)))).toBe(false);
     expect(canLaunchCrowdfund(charismatic(70, finishing(CROWDFUND.MAX_POSITION + 1)))).toBe(false);
-    // Quem não teve nascimento sorteado conta como carisma 50: abaixo do mínimo.
-    expect(canLaunchCrowdfund({ ...good, birth: null })).toBe(false);
+    // Quem não teve nascimento sorteado conta como carisma 50, o do piloto comum: desde a Fase 8, é o mínimo.
+    expect(CROWDFUND.MIN_CHARISMA).toBe(50);
+    expect(canLaunchCrowdfund({ ...good, birth: null })).toBe(true);
   });
 
   it('o dinheiro entra uma vez, cresce com o carisma, e a cidade passa a esperar um resultado', () => {

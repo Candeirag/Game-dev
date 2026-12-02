@@ -73,13 +73,13 @@ O sorteio pode ser refeito três vezes antes de começar (os extras ficam com a 
 
 | Renda somada | Economias (caixa inicial) | Ajuda por ano | Por quantos anos |
 | ------------ | ------------------------- | ------------- | ---------------- |
-| 2            | € 16 mil (±15%)           | € 16 mil      | 3                |
-| 3            | € 19 mil                  | € 18 mil      | 3                |
-| 4            | € 22 mil                  | € 20 mil      | 4                |
-| 5            | € 25 mil                  | € 22 mil      | 4                |
-| 6            | € 28 mil                  | € 24 mil      | 4                |
+| 2            | € 16 mil (±15%)           | € 20 mil      | 3                |
+| 3            | € 19 mil                  | € 22 mil      | 3                |
+| 4            | € 22 mil                  | € 24 mil      | 4                |
+| 5            | € 25 mil                  | € 26 mil      | 4                |
+| 6            | € 28 mil                  | € 28 mil      | 4                |
 
-Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durante cinco anos. A família pobre ajuda menos e por menos tempo.
+Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durante cinco anos. A família pobre ajuda menos e por menos tempo. A ajuda por ano subiu € 4 mil na Fase 8: com os cartões de dinheiro da Fase 5, a mediana do caixa no fim do primeiro ano tinha caído de € 17 mil para € 13,7 mil.
 
 **Interior.** Quem nasce no interior começa na equipe menor do kart regional (a única que aceita um piloto que mora longe), paga € 500 de viagens a cada etapa e treina 10% menos (menos estrutura) enquanto correr no Brasil. Depois da segunda etapa vem a **Mudança para São Paulo**: mudar com a família (€ 8 mil, −5 de moral), morar com os tios (€ 3 mil, −12 de moral) ou ficar mais um ano (a pergunta volta na temporada seguinte).
 
@@ -402,7 +402,7 @@ Os valores deste documento estão em euros, a moeda de referência do balanceame
 | Patrocínios e bônus de pódio                                         | Custo de vida e estrutura                               |
 | Bônus de contrato (vitória, pódio, pontos, título)                   | Treino (pela intensidade)                               |
 | Apoio da academia (70% da vaga)                                      | Conta de danos (categorias de base)                     |
-| Apoio da família (do nascimento: € 16 a 24 mil por ano, 3 ou 4 anos) | Impostos, juros, multas, taxas de eventos               |
+| Apoio da família (do nascimento: € 20 a 28 mil por ano, 3 ou 4 anos) | Impostos, juros, multas, taxas de eventos               |
 | Dividendos, aluguéis, lucro de empresas                              | Formação e carreira dos filhos, parcelas de empréstimos |
 
 - **Patrocinadores.** Três cotas. O porte de quem procura o piloto vem dos resultados (entre os três primeiros: grande; entre os oito: médio) e da fama. Pagam 20%, 36% ou 60% do valor de referência da categoria e esperam top 15, top 10 ou top 5. A satisfação sobe e desce a cada etapa; abaixo de 35 há pressão (evento), e só renovam com 60 ou mais. Ao mudar de categoria, o valor acompanha a nova vitrine.

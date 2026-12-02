@@ -188,3 +188,12 @@ com os mesmos 65 pontos.
   semente (`birthAttempt: 0`): duas temporadas no kart regional (4º e 2º), uma no kart nacional
   (2º) e duas na Fórmula Júnior (5º e 6º), subindo para a Fórmula Sprint na última virada, que é o
   caminho que o teste confere. A carreira C (o save de Fórmula Elite, sem nascimento) não mudou.
+- **A economia do kart e o robô das portas.** O apoio da família por ano subiu R$ 4 mil, o comércio
+  do bairro passou a pagar valor de Brasileiro no Brasileiro, a vaga do Brasileiro ficou mais
+  barata (de R$ 140 a 80 mil para R$ 100 a 60 mil), e o robô deixou de descer de degrau por
+  prudência e passou a usar a academia e a vaquinha quando elas deixam a subida mais em conta. A
+  carreira A mudou inteira. **Carreira A: sorteio novo.** No primeiro sorteio o robô passou a ficar
+  na Fórmula Júnior na última virada (com a vaga da Fórmula Júnior na mão, ele não sobe para a
+  Fórmula Sprint terminando o ano devendo). A carreira A usa agora o sexto sorteio da mesma semente
+  (`birthAttempt: 5`): duas temporadas no kart regional (4º e 2º), uma no Brasileiro (3º) e duas na
+  Fórmula Júnior (9º e 6º), subindo para a Fórmula Sprint na última virada. A carreira C não mudou.

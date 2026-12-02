@@ -63,7 +63,11 @@ export const BIRTH = {
   SAVINGS_BY_INCOME: [16_000, 19_000, 22_000, 25_000, 28_000],
   // Variação das economias em torno do valor da linha (±15%), arredondada a R$ 500.
   SAVINGS_VARIATION: 0.15,
-  SUPPORT_PER_SEASON_BY_INCOME: [16_000, 18_000, 20_000, 22_000, 24_000],
+  // Ajuda por ano. Na Fase 8 cada linha subiu R$ 4 mil (eram 16 a 24 mil): com os cartões de
+  // dinheiro da Fase 5, a mediana do caixa no fim da primeira temporada tinha caído de R$ 17 mil
+  // para R$ 13,7 mil. Subir as economias não resolvia: com mais caixa no começo, o robô dispensa o
+  // trabalho paralelo e termina o ano com menos.
+  SUPPORT_PER_SEASON_BY_INCOME: [20_000, 22_000, 24_000, 26_000, 28_000],
   SUPPORT_SEASONS_BY_INCOME: [3, 3, 4, 4, 4],
   // Talentos e defeitos de cada piloto: um talento, um defeito e um terceiro de qualquer tipo.
   TALENTS: 1,
@@ -224,10 +228,13 @@ export const SPONSOR_LADDER = {
   // Marca grande antes das fórmulas de cima: só com um título na carreira e esta reputação.
   BIG_BRAND_MIN_REPUTATION: 30,
   // Degrau até onde o valor pago por cada porte acompanha o preço do campeonato (índice = porte).
-  // O comércio do bairro paga valor de kart regional onde quer que o piloto corra; a empresa
+  // O comércio do bairro acompanha o piloto até o Campeonato Brasileiro de Kart (R$ 9 mil no
+  // regional, R$ 22 mil no Brasileiro) e dali para cima paga o valor do Brasileiro; a empresa
   // regional e a marca grande acompanham o piloto até o topo (a regional paga 36% do valor de
-  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE).
-  VALUE_CEILING_TIER: [7, 1, 7, 7],
+  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE). Até a Fase 7 o comércio
+  // do bairro pagava valor de kart regional em qualquer degrau, e só o campeão regional conseguia
+  // pagar o Brasileiro: o resto ficava anos no regional e o robô ganhava o campeonato de lá.
+  VALUE_CEILING_TIER: [7, 2, 7, 7],
   // Patrocínio esperado ao subir de degrau: a equipe de cima conta com esta fração do valor de um
   // patrocinador do porte que o resultado do piloto atrai no campeonato novo (se ele tiver cota
   // livre ou um patrocinador menor para trocar). É o que deixa o campeão pobre subir com
@@ -248,8 +255,10 @@ export const ACADEMY_DOOR = {
   // Do Campeonato Brasileiro de Kart (2º degrau) à Fórmula Elite (6º).
   MIN_TIER: 2,
   MAX_TIER: 6,
-  // Idade máxima na temporada seguinte e pior posição final aceita.
-  MAX_AGE: 21,
+  // Idade máxima na temporada seguinte e pior posição final aceita. A idade era 21 até a Fase 8:
+  // o piloto que começa no kart aos 14 a 17 anos chega ao Brasileiro perto dos 21, e a porta quase
+  // nunca abria (o robô sem talento passou por uma academia em 1 a 4 de 200 carreiras).
+  MAX_AGE: 23,
   MAX_POSITION: 3,
   // Fração da vaga que a academia paga, e a posição final que ela exige a cada temporada.
   SUPPORT_SHARE: 1,
@@ -302,11 +311,14 @@ export const CROWDFUND = {
   // Do kart regional à Fórmula Júnior (4º degrau): depois disso os valores são grandes demais para uma cidade.
   MAX_TIER: 4,
   MAX_POSITION: 5,
-  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como 50).
-  MIN_CHARISMA: 55,
+  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como
+  // 50). Era 55 até a Fase 8: a porta ficava fechada para dois terços dos pilotos.
+  MIN_CHARISMA: 50,
   // Arrecadação de referência por degrau em que o piloto corre (índice = degrau), multiplicada
-  // por (0,6 + carisma/100): carisma 55 arrecada 115% da referência; carisma 90, 150%.
-  BASE_BY_TIER: [0, 20_000, 80_000, 250_000, 400_000],
+  // por (0,6 + carisma/100): carisma 50 arrecada 110% da referência; carisma 90, 150%. No
+  // Brasileiro a referência subiu de R$ 80 mil para R$ 150 mil na Fase 8: é dali que se pede a
+  // ajuda para a Fórmula Júnior, e R$ 90 mil não abriam vaga nenhuma lá.
+  BASE_BY_TIER: [0, 20_000, 150_000, 250_000, 400_000],
   CHARISMA_BASE: 0.6,
   // Temporadas de intervalo entre duas vaquinhas.
   COOLDOWN_SEASONS: 3,
