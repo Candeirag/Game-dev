@@ -261,25 +261,36 @@ export const ACADEMY_DOOR = {
 /**
  * Investidor: paga a vaga de uma proposta e leva uma fatia dos ganhos para sempre. Ganho é o que o
  * piloto recebe por correr: salário, bônus e o que sobra dos patrocínios depois de pagar a parcela
- * da vaga. Enquanto o patrocínio só cobre a vaga, ele leva pouco; quando o piloto passa a ganhar
- * de verdade, a fatia pesa. É a porta cara.
+ * da vaga. É a porta cara, e a Fase 8 a deixou cara de verdade. Era a pendência da Fase 3: com
+ * fatias de 10% e 15% sobre ganhos que só existem no topo, ela saía quase de graça no kart e virou
+ * o caminho padrão (48 de 50 carreiras do simulador terminavam com investidor). Agora as fatias são
+ * maiores e crescem com a posição final, e há um mínimo por temporada, que pesa desde o kart.
  */
 export const INVESTOR = {
   // Quem ele procura: até esta posição final e esta idade (na temporada seguinte).
   MAX_POSITION: 8,
   MAX_AGE: 25,
-  // Fatia pela posição final: até o 3º lugar, 10%; até o 8º, 15%.
-  SHARE_TOP3: 0.1,
-  SHARE_TOP8: 0.15,
-  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia.
+  // Fatia pela posição final: até o 3º lugar, 15%; até o 5º, 20%; até o 8º, 30% (quem aposta num
+  // resultado pior cobra mais). Eram 10% até o 3º e 15% até o 8º.
+  SHARE_TOP3: 0.15,
+  SHARE_TOP5: 0.2,
+  SHARE_TOP8: 0.3,
+  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia,
+  // até o teto (eram 5 pontos por vaga, até 40%).
   KEEP_POSITION: 12,
-  EXTRA_SEAT_SHARE: 0.05,
-  MAX_SHARE: 0.4,
+  EXTRA_SEAT_SHARE: 0.1,
+  MAX_SHARE: 0.5,
+  // Mínimo por temporada: mesmo que a fatia renda menos (ou nada, enquanto o patrocínio só cobre a
+  // vaga), ele leva esta fração do custo de vida anual do campeonato em que o piloto corre, em
+  // parcelas por etapa: R$ 3 mil no kart regional, R$ 5 mil no Brasileiro, R$ 15 mil na Fórmula
+  // Júnior, R$ 60 mil na Fórmula Elite. Acompanha o degrau sem acompanhar o preço da vaga: cobrar
+  // sobre o patrocínio inteiro, que nas fórmulas mal cobre a vaga, virava espiral de dívida (Fase 3).
+  MIN_PER_SEASON_LIVING_SHARE: 0.5,
   // Último recurso: depois deste número de temporadas seguidas sem nenhuma porta, um investidor
   // aparece para qualquer piloto, cobra mais caro e, se nenhuma equipe fez proposta, traz uma vaga
-  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0).
+  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0). A fatia era 25%.
   LAST_RESORT_AFTER: 2,
-  LAST_RESORT_SHARE: 0.25,
+  LAST_RESORT_SHARE: 0.35,
   LAST_RESORT_TEAM_RANK: 6,
 } as const;
 

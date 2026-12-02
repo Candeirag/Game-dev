@@ -1746,10 +1746,12 @@ describe('o robô na sucessão (Fase 6)', () => {
 
 describe('dinastia em carreiras de verdade (Fase 6)', () => {
   // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra) e
-  // que trazem os cenários dos testes abaixo. Eram a 7 e a 16; na Fase 8, com os contratos da IA
-  // sorteados pelo gerador, a 16 deixou de ter um herdeiro com duas propostas aceitáveis na mesma
-  // categoria, e a 1 é a primeira que tem.
-  const SEEDS = [7, 1] as const;
+  // que trazem os cenários dos testes abaixo. São a 7 e a 16. No começo da Fase 8, com os contratos da
+  // IA sorteados pelo gerador, a 16 deixou de ter um herdeiro com duas propostas aceitáveis na mesma
+  // categoria e deu lugar à 1; com o robô mais criterioso com o investidor, a 1 passou a herdar a
+  // equipe da família (o cenário pede uma família ainda sem equipe entre as propostas) e a 16 voltou
+  // a ter o caso.
+  const SEEDS = [7, 16] as const;
   const OPTIONS = { seasons: 15, talent: 0, generations: 2 } as const;
   const steps: { seed: number; season: number; generation: number; problems: string[]; valid: boolean }[] = [];
   const opened: CareerState[] = [];
@@ -1908,7 +1910,10 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
         const rival = plain
           ? off?.offers.find((o) => o.id !== plain.id && o.categoryId === plain.categoryId && o.kind !== 'fallback' && canAcceptOffer(c, o))
           : undefined;
-        return off && plain && rival ? { c, off, plain, rival } : null;
+        // O cenário é o de uma família que ainda não tem equipe entre as propostas: se o herdeiro já corre
+        // pela equipe da família, a preferência já vale e não há o que comparar.
+        const ownsOne = off?.offers.some((o) => isFamilyTeamOffer(c, o)) ?? false;
+        return off && plain && rival && !ownsOne ? { c, off, plain, rival } : null;
       })
       .find((x) => x !== null);
     if (!scenario) throw new Error('Nenhuma sucessão da amostra com outra proposta aceitável na mesma categoria.');

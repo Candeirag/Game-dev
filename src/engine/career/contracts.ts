@@ -12,7 +12,7 @@ import { getCategory, type CategoryDefinition } from '@/data/categories';
 import { CATEGORY_HUB, RENTAL_CATEGORY } from '@/data/hubs';
 import { overallRating } from '../simulation/performance';
 import { rankTeams } from '../world/generation';
-import { investorSponsorBase, netWorth, seasonRunningCosts } from './economy';
+import { investorMinimum, investorSponsorBase, netWorth, seasonRunningCosts } from './economy';
 import { moveCost } from './hubs';
 import { categoryRequirements, type Requirement } from './license';
 import { MARKET, reachableCategories, targetInterest, teamsOfCategory } from './market';
@@ -287,8 +287,11 @@ export function financeProjection(
   const commercial = kept.filter((s) => s.tier > 0).reduce((sum, s) => sum + s.perSeason, 0) + expectedSponsors;
   const family = kept.filter((s) => s.tier === 0).reduce((sum, s) => sum + s.perSeason, 0);
   const netSeat = offer.seatCost * (1 - (career.academy?.supportShare ?? 0));
-  // O investidor leva a parte dele do salário e do que sobra dos patrocínios comerciais depois da vaga.
-  const investorCut = (career.investor?.share ?? 0) * (offer.salary + investorSponsorBase(commercial, netSeat));
+  // O investidor leva a parte dele do salário e do que sobra dos patrocínios comerciais depois da vaga,
+  // e nunca menos que o mínimo da temporada naquele campeonato.
+  const investorCut = career.investor
+    ? Math.max(career.investor.share * (offer.salary + investorSponsorBase(commercial, netSeat)), investorMinimum(category.id))
+    : 0;
   const running = seasonRunningCosts(category.id, CATEGORY_HUB[category.id]).total;
   const seasonFlow =
     commercial + family + offer.salary - investorCut - category.economy.living - category.economy.trainingCost * category.rounds - running - netSeat;

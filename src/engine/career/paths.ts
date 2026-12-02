@@ -32,7 +32,7 @@ import { activeBirth } from '../birth/effects';
 import { hashSeed } from '../rng';
 import { rankTeams } from '../world/generation';
 import { buildOffer, canAcceptOffer, CONTRACT_RULES, financeProjection, offerRequirements } from './contracts';
-import { post, seasonRunningCosts } from './economy';
+import { investorMinimum, post, seasonRunningCosts } from './economy';
 import { moveCost, needsMove, sideJobAllowed } from './hubs';
 import { categoryRequirements, type Requirement } from './license';
 import { reachableCategories, teamsOfCategory } from './market';
@@ -250,7 +250,16 @@ export interface InvestorTerms {
   /** Fatia que este aporte acrescenta e a fatia total depois dele. */
   added: number;
   share: number;
+  /** O mínimo que ele leva por temporada no campeonato em que o piloto corre hoje (muda com o degrau). */
+  minimum: number;
   requirements: PathRequirement[];
+}
+
+/** Fatia de um primeiro aporte pela posição final: quem aposta num resultado pior cobra mais. */
+function freshInvestorShare(position: number | null): number {
+  if (position !== null && position <= 3) return INVESTOR.SHARE_TOP3;
+  if (position !== null && position <= 5) return INVESTOR.SHARE_TOP5;
+  return INVESTOR.SHARE_TOP8;
 }
 
 /** O último recurso já está valendo? (Temporadas seguidas sem porta, contadas até o fechamento anterior.) */
@@ -266,7 +275,8 @@ export function investorTerms(career: CareerState): InvestorTerms {
   const lastResort = lastResortActive(career);
   const limit = current ? INVESTOR.KEEP_POSITION : INVESTOR.MAX_POSITION;
   const name = current?.name ?? INVESTOR_NAMES[hashSeed(career.seed, 'investor') % INVESTOR_NAMES.length] ?? 'Investidor';
-  const fresh = lastResort ? INVESTOR.LAST_RESORT_SHARE : position !== null && position <= 3 ? INVESTOR.SHARE_TOP3 : INVESTOR.SHARE_TOP8;
+  const fresh = lastResort ? INVESTOR.LAST_RESORT_SHARE : freshInvestorShare(position);
+  const minimum = investorMinimum(career.categoryId);
   // Em centésimos, para a soma de fatias não acumular erro de arredondamento.
   const share = current ? Math.min(INVESTOR.MAX_SHARE, Math.round((current.share + INVESTOR.EXTRA_SEAT_SHARE) * 100) / 100) : fresh;
   const added = Math.round((share - (current?.share ?? 0)) * 100) / 100;
@@ -297,24 +307,35 @@ export function investorTerms(career: CareerState): InvestorTerms {
       label: 'Fatia',
       detail:
         added > 0 || !current
-          ? `${Math.round(share * 100)}% dos seus ganhos para sempre${current ? ` (hoje são ${Math.round(current.share * 100)}%)` : ''}`
+          ? `${Math.round(share * 100)}% dos seus ganhos para sempre${current ? ` (hoje são ${Math.round(current.share * 100)}%)` : ''}, e nunca menos que ${money(career, minimum)} por temporada ${categoryRef(career.categoryId, 'em')}`
           : `${current.name} já tem a fatia máxima (${Math.round(current.share * 100)}%) e só põe mais dinheiro como último recurso`,
       met: added > 0 || lastResort,
       progress: added > 0 || lastResort ? 1 : 0,
     },
   ];
-  return { available: career.mode === 'driver' && requirements.every((r) => r.met), lastResort, name, added, share, requirements };
+  return { available: career.mode === 'driver' && requirements.every((r) => r.met), lastResort, name, added, share, minimum, requirements };
 }
 
 /**
  * Quanto o investidor poria nesta proposta: a vaga e a mudança de polo e, se nem assim a equipe
  * aceitar o piloto por causa das contas, o que faltar para fechar o ano. Quem ele aceita bancar,
  * ele banca até a porta abrir: é o que impede um piloto com resultado e sem caixa de ficar só com a
- * vaga de aluguel.
+ * vaga de aluguel. A conta do ano já desconta a parte que ele mesmo vai levar (a fatia nova ou o
+ * mínimo da temporada): sem isso, o aporte ficaria curto exatamente pelo que ele cobra.
  */
 export function investorAmount(career: CareerState, offer: Offer): number {
   const seat = offer.seatCost * (1 - (career.academy?.supportShare ?? 0)) + moveCost(career, offer.categoryId);
-  const { projected, creditLimit, met } = financeProjection(career, offer);
+  const terms = investorTerms(career);
+  const signed: Investor = {
+    name: terms.name,
+    share: terms.share,
+    sinceSeason: career.investor?.sinceSeason ?? career.season,
+    invested: career.investor?.invested ?? 0,
+    received: career.investor?.received ?? 0,
+    seats: career.investor?.seats ?? 0,
+    funded: career.investor?.funded ?? null,
+  };
+  const { projected, creditLimit, met } = financeProjection({ ...career, investor: signed }, offer);
   if (met) return Math.round(seat);
   return Math.round(Math.max(seat, roundTo(-creditLimit - projected, 500) + 500));
 }
@@ -423,7 +444,7 @@ export function offerHelp(career: CareerState, offer: Offer): OfferHelp {
     return {
       missing,
       door,
-      hint: `Falta dinheiro. O investidor abre esta vaga: põe ${money(career, investorAmount(career, offer))} e fica com ${Math.round(terms.share * 100)}% dos seus ganhos para sempre. Feche por Caminhos.`,
+      hint: `Falta dinheiro. O investidor abre esta vaga: põe ${money(career, investorAmount(career, offer))} e fica com ${Math.round(terms.share * 100)}% dos seus ganhos para sempre (no mínimo ${money(career, investorMinimum(offer.categoryId))} por temporada ${categoryRef(offer.categoryId, 'em')}). Feche por Caminhos.`,
     };
   }
   const funded = career.investor?.funded?.season === career.season;
@@ -661,7 +682,7 @@ export function pathsReport(career: CareerState): PathsReport {
     summary: terms.lastResort
       ? 'Ele paga a vaga, a mudança e o que faltar para fechar o ano. Se nenhuma equipe fez proposta, traz uma vaga no meio do grid.'
       : 'Ele paga a vaga de uma proposta, a mudança de polo, se houver, e o que faltar para a equipe aceitar você. O dinheiro só vale para aquela vaga.',
-    price: `${Math.round(terms.share * 100)}% dos seus ganhos (salário, bônus e o que sobra dos patrocínios depois de pagar a vaga), para sempre. Cada vaga a mais que ele pagar soma ${Math.round(INVESTOR.EXTRA_SEAT_SHARE * 100)} pontos, até ${Math.round(INVESTOR.MAX_SHARE * 100)}%.`,
+    price: `${Math.round(terms.share * 100)}% dos seus ganhos (salário, bônus e o que sobra dos patrocínios depois de pagar a vaga), para sempre, e nunca menos que ${money(career, terms.minimum)} por temporada ${categoryRef(career.categoryId, 'em')} (o mínimo sobe com o degrau). Cada vaga a mais que ele pagar soma ${Math.round(INVESTOR.EXTRA_SEAT_SHARE * 100)} pontos, até ${Math.round(INVESTOR.MAX_SHARE * 100)}%.`,
     requirements: terms.requirements,
   };
 

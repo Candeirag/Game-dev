@@ -22,6 +22,7 @@ import {
   type Door,
   type DoorStatus,
   investorAmount,
+  investorMinimum,
   investorTerms,
   type NextSeat,
   pathsReport,
@@ -266,12 +267,15 @@ function DoorAction({ door, atOffseason }: { door: Door; atOffseason: boolean })
             <dd className="text-right text-ink-100">
               <b className="font-semibold">{share}%, para sempre</b>
             </dd>
+            <dt className="text-ink-300">Mínimo por temporada {categoryRef(chosen.categoryId, 'em')}</dt>
+            <dd className="text-right text-ink-100">{formatMoneyFull(investorMinimum(chosen.categoryId))}</dd>
           </dl>
           <p className="text-sm text-ink-200">
             {career.investor
               ? `Hoje ele leva ${Math.round(career.investor.share * 100)}%; com este aporte passa a levar ${share}%.`
               : `A partir de agora, ${share}% do seu salário, dos seus bônus e do que sobrar dos patrocínios depois de pagar a vaga vão para ele.`}{' '}
-            O acordo não tem prazo nem saída: vale por toda a sua carreira de piloto. O dinheiro só serve para esta vaga.
+            Num ano em que a fatia render menos que o mínimo da temporada, ele leva o mínimo, que sobe com o degrau. O acordo não tem prazo nem saída: vale por
+            toda a sua carreira de piloto. O dinheiro só serve para esta vaga.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
