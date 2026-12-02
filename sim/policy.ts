@@ -8,7 +8,7 @@
  * Mexer em qualquer decisão daqui muda os valores gravados em `tests/golden/simulation.json`
  * e a linha de base do simulador. Se for de propósito, regrave e explique no PR.
  */
-import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
+import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode, TeamListing } from '@/domain/schemas';
 import { BIRTH_TRAITS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
@@ -272,8 +272,34 @@ export interface LifePolicy {
   choices?: Choices;
 }
 
-/** A ordem em que o robô escolhe o papel do ano de transição (o primeiro disponível). */
+/** O desempate entre dois papéis do ano de transição que rendem o mesmo para o robô (`botTransitionValue`). */
 export const BOT_TRANSITION_ORDER = ['commentator', 'ambassador', 'mentor'] as const;
+
+/**
+ * Quanto o robô dá a cada papel do ano de transição (Fase 8), em custos de vida anuais de referência:
+ * o cachê do ano (o que a tela mostra por etapa, vezes as etapas do calendário) e o legado, quando ele
+ * serve ao que o robô vai fazer depois. É política do robô, não regra do jogo. Até a Fase 7 ele ficava
+ * com o primeiro papel disponível da lista, e a TV saía em 49 de 50 carreiras.
+ */
+export const BOT_TRANSITION_VALUE = {
+  /**
+   * Com o caixa abaixo deste tanto de custos de vida anuais, o cachê vale inteiro; acima, vale
+   * RICH_FEE: quem tem folga escolhe pelo legado.
+   */
+  TIGHT_CASH: 10,
+  RICH_FEE: 0.25,
+  /** Mentoria de um filho que corre: ele treina mais no ano (`TRANSITION.MENTOR_CHILD_DEVELOPMENT`). */
+  MENTOR_CHILD: 1.5,
+  /** Mentoria de um jovem do grid, para quem vai comprar equipe: o pupilo aceita correr por ela com mais facilidade. */
+  MENTOR_TEAM: 0.6,
+  /** Comentários na TV, para quem vai procurar cargo: o prestígio no mercado de dirigentes do fechamento. */
+  COMMENTATOR_JOB: 0.6,
+  /** Imagem de uma marca, com um filho que corre ou quer correr: a marca patrocina quem herdar as pistas. */
+  AMBASSADOR_HEIR: 0.15,
+} as const;
+
+/** O robô dirigente compra uma equipe que custe até esta parte do caixa (política do robô). */
+export const BOT_BUY_CASH_SHARE = 0.6;
 
 /**
  * Quanto o robô dá a cada coisa que se sabe de um herdeiro que pode correr (`heirOutlook`), na
@@ -376,11 +402,55 @@ export function botWantsHandover(career: CareerState, policy: LifePolicy): boole
   return !coming;
 }
 
-/** O ano de transição no primeiro papel disponível na ordem do robô, ou null fora da janela. */
-function botTransition(career: CareerState): CareerState | null {
-  const offers = engine.transitionOffers(career);
-  const role = BOT_TRANSITION_ORDER.find((r) => offers.some((o) => o.role === r && o.available));
-  return role ? engine.startExecutiveSeason(career, { kind: 'transition', role }) : null;
+/** A equipe à venda que o robô dirigente compraria agora: a mais cara que caiba em BOT_BUY_CASH_SHARE do caixa. */
+function botListing(career: CareerState): TeamListing | undefined {
+  const off = career.executiveOffseason;
+  return off?.listings.filter((l) => l.price <= career.finance.cash * BOT_BUY_CASH_SHARE).sort((a, b) => b.price - a.price)[0];
+}
+
+/**
+ * O que um papel do ano de transição rende para o robô (`BOT_TRANSITION_VALUE`): o cachê do ano, que
+ * pesa menos com o caixa folgado, e o legado que serve ao que ele vai fazer depois. Comprar equipe
+ * (com `buyTeam` e uma equipe ao alcance) valoriza a mentoria de um jovem do grid; procurar cargo, a
+ * TV; um filho que corre ou quer correr, a marca; e a mentoria de um filho vale sempre.
+ */
+export function botTransitionValue(career: CareerState, offer: engine.TransitionOffer, policy: LifePolicy = {}): number {
+  const v = BOT_TRANSITION_VALUE;
+  const living = Math.max(1, engine.livingCostBase(career));
+  const fee = (offer.feePerRound * career.calendar.length) / living;
+  const buys = policy.buyTeam === true && botListing(career) !== undefined;
+  const racingFamily = career.family.children.some(
+    (k) => k.stage === 'racing' || ((k.stage === 'child' || k.stage === 'karting') && k.interest >= FAMILY.CAREER_INTEREST),
+  );
+  const legacy =
+    offer.role === 'mentor'
+      ? offer.protegeIsChild
+        ? v.MENTOR_CHILD
+        : buys
+          ? v.MENTOR_TEAM
+          : 0
+      : offer.role === 'commentator'
+        ? buys
+          ? 0
+          : v.COMMENTATOR_JOB
+        : racingFamily
+          ? v.AMBASSADOR_HEIR
+          : 0;
+  return fee * (career.finance.cash < v.TIGHT_CASH * living ? 1 : v.RICH_FEE) + legacy;
+}
+
+/**
+ * O ano de transição no papel disponível que mais rende para o robô (`botTransitionValue`; no empate,
+ * a ordem BOT_TRANSITION_ORDER), ou null fora da janela.
+ */
+function botTransition(career: CareerState, policy: LifePolicy = {}): CareerState | null {
+  const offers = engine
+    .transitionOffers(career)
+    .filter((o) => o.available)
+    .map((offer) => ({ offer, value: botTransitionValue(career, offer, policy), order: BOT_TRANSITION_ORDER.indexOf(offer.role) }))
+    .sort((a, b) => b.value - a.value || a.order - b.order);
+  const best = offers[0];
+  return best ? engine.startExecutiveSeason(career, { kind: 'transition', role: best.offer.role }) : null;
 }
 
 /** Joga uma etapa no modo dirigente (o jogador não corre). */
@@ -402,17 +472,17 @@ export function botExecutiveOffseason(career: CareerState, policy: LifePolicy = 
     return engine.startExecutiveSeason(c, { kind: 'continue' });
   }
   if (policy.transitionFirst) {
-    const transition = botTransition(c);
+    const transition = botTransition(c, policy);
     if (transition) return transition;
   }
   if (policy.buyTeam) {
-    const affordable = off.listings.filter((l) => l.price <= c.finance.cash * 0.6).sort((a, b) => b.price - a.price)[0];
+    const affordable = botListing(c);
     if (affordable) return engine.startExecutiveSeason(c, { kind: 'buy', listingId: affordable.id });
   }
   const job = off.jobOffers[0];
   if (job) return engine.startExecutiveSeason(c, { kind: 'job', offerId: job.id });
   // Sem equipe comprada nem cargo aceito: o ano de transição no lugar do ano sem cargo (Fase 6).
-  return botTransition(c) ?? engine.startExecutiveSeason(c, { kind: 'spectate' });
+  return botTransition(c, policy) ?? engine.startExecutiveSeason(c, { kind: 'spectate' });
 }
 
 /**

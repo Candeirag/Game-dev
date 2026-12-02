@@ -144,7 +144,9 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   - "rivalidade nova" é o toque num lance com um piloto que ainda não era rival.
 - A seção 11 (Fase 6) mede a dinastia. Desde a Fase 6, a linha de comando joga duas gerações por
   padrão (`--generations 2`): depois das temporadas pedidas, cada carreira continua com o mesmo
-  robô. A 1ª geração corre até os 36 anos, faz o ano de transição, vira dirigente (compra uma
+  robô. A 1ª geração corre até os 36 anos, faz o ano de transição (desde a Fase 8, no papel que
+  mais rende para o robô: o cachê do ano e o legado que serve ao que vem depois; até a Fase 7, o
+  primeiro da lista, e a TV saía em quase todas as carreiras), vira dirigente (compra uma
   equipe se o caixa permitir, aceita um cargo ou acompanha de fora) e passa o comando em vida quando
   um filho com carreira de piloto chega aos 18 anos, mas espera enquanto um filho mais novo, que já
   corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e

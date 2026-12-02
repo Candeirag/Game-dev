@@ -801,7 +801,9 @@ function dynastySection(d: DynastyStats): string[] {
     ...paragraph(
       [
         'Cada carreira continua depois das temporadas da amostra, com o mesmo robô.',
-        `A 1ª geração corre até os ${SIM_DYNASTY.RETIRE_AGE} anos, faz o ano de transição (o primeiro papel ao alcance, na ordem da linha do ano de transição),`,
+        `A 1ª geração corre até os ${SIM_DYNASTY.RETIRE_AGE} anos, faz o ano de transição no papel que mais rende para o robô (o cachê do ano, que pesa`,
+        'menos com o caixa folgado, e o legado que serve ao que vem depois: a mentoria de um filho que corre, ou de um jovem do grid',
+        'para quem vai comprar equipe; a TV para quem vai procurar cargo; a marca, que paga mais, com um filho que corre ou quer correr),',
         'vira dirigente (compra uma equipe se o preço couber no caixa com folga, senão aceita um cargo, senão acompanha de fora) e',
         `passa o comando em vida quando um filho com carreira de piloto chega aos ${SIM_DYNASTY.HEIR_RACING_AGE} anos, mas espera enquanto um filho`,
         'mais novo, que já corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e pelos',

@@ -816,8 +816,14 @@ export const HERITAGE = {
 export const TRANSITION = {
   // Cachê por etapa, em custos de vida anuais de referência. Comentarista e embaixador também
   // ganham pela reputação (cada ponto acima de FEE_REPUTATION_FLOOR soma esta fração, por etapa).
-  FEE_SHARE: { mentor: 0.04, commentator: 0.06, ambassador: 0.08 },
-  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.001, ambassador: 0.002 },
+  // Fase 8: eram 0,06 + 0,001 (TV) e 0,08 + 0,002 (marca), e um comentarista de reputação alta numa
+  // temporada de 14 etapas recebia perto de dois anos de custo de vida (a marca, três): o cachê
+  // decidia sozinho. Agora, com reputação 100 e 14 etapas, a mentoria paga 0,56 ano, a TV 1,09 e a
+  // marca 1,62; com reputação 50, 0,56, 0,81 e 1,06. A marca segue a que mais paga, com a vida em
+  // viagem; a mentoria, a que menos paga, com o legado para quem tem um filho nas pistas ou vai
+  // comprar equipe; a TV fica no meio, com o prestígio para quem vai procurar cargo.
+  FEE_SHARE: { mentor: 0.04, commentator: 0.05, ambassador: 0.06 },
+  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.0004, ambassador: 0.0008 },
   FEE_REPUTATION_FLOOR: 30,
   // Reputação mínima para cada papel (o embaixador precisa de um nome que venda).
   MIN_REPUTATION: { mentor: 0, commentator: 15, ambassador: 30 },
