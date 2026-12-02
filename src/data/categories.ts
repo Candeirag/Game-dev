@@ -153,9 +153,12 @@ const CIRCUITS = [
  *   piloto pobre e bom chegar à Fórmula Júnior com patrocínio e bolsa, e um pobre mediano precisar
  *   de investidor, academia ou mais um ano. Viagens, equipamento e aluguel do polo ficam em
  *   `RUNNING_COSTS` e `HUB_RULES` (`src/config/balance.ts`).
- * - Os pontos de licença seguem a lógica das licenças por pontos do automobilismo: 40 pontos
- *   em três temporadas para chegar ao Grand Prix Mundial; as três primeiras posições da
- *   Fórmula Elite garantem os 40 de uma vez.
+ * - Os pontos de licença seguem a lógica das licenças por pontos do automobilismo: uma soma
+ *   mínima em três temporadas para chegar a cada degrau. Para o Grand Prix Mundial eram 40 pontos,
+ *   e as três primeiras posições da Fórmula Elite garantiam os 40 de uma vez; desde a Fase 8 são
+ *   60: um pódio na Fórmula Elite (40) e mais uma temporada entre os cinco primeiros, ou três
+ *   temporadas entre os cinco primeiros. Com 40, quase todo piloto de talento alto chegava ao topo
+ *   (91% dos pobres com talento alto na amostra de referência do simulador; a meta é de 50% a 70%).
  * - carFactor: no kart e nas categorias monomarca, o equipamento pesa pouco;
  *   no Grand Prix Mundial, o carro vale quatro vezes mais.
  * - lapTimeFactor: razão aproximada entre os tempos de volta de cada carro e
@@ -384,7 +387,7 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
       trainingCost: 30_000,
       winBonus: 300_000,
     },
-    requirements: { minAge: 18, licensePoints: 40, minReputation: 60, minExperience: 64, licenseName: CATEGORY_NAMES.f1.licenseName },
+    requirements: { minAge: 18, licensePoints: 60, minReputation: 60, minExperience: 64, licenseName: CATEGORY_NAMES.f1.licenseName },
     licensePoints: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
 ];

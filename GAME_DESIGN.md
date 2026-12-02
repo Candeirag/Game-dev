@@ -46,7 +46,7 @@ A qualquer fim de ano: mortalidade → sucessão → herdeiro (piloto ou dirigen
 | 4      | Fórmula Júnior     | 10     | 28 min; safety car, bandeira vermelha, clima variável               | € 240 a 380 mil          | 12 pts · 25 · 40 · 15 anos                             |
 | 5      | Fórmula Sprint     | 10     | 40 min; + safety car virtual e ordens de equipe                     | € 620 a 950 mil          | 18 pts · 36 · 50 · 16 anos                             |
 | 6      | Fórmula Elite      | 12     | 58 min; + parada obrigatória (dois compostos) e combustível         | € 1,6 a 2,4 mi           | 25 pts · 48 · 58 · 17 anos                             |
-| 7      | Grand Prix Mundial | 14     | 82 min; + três compostos, intermediário, classificação eliminatória | salário de € 0,6 a 14 mi | 40 pts · 60 · 64 · 18 anos                             |
+| 7      | Grand Prix Mundial | 14     | 82 min; + três compostos, intermediário, classificação eliminatória | salário de € 0,6 a 14 mi | 60 pts · 60 · 64 · 18 anos                             |
 
 Os nomes das categorias, dos veículos e das licenças são do próprio jogo, sem marcas reais, e saem todos de `src/domain/categoryNames.ts` (os identificadores internos `f4`, `f3`, `f2` e `f1` continuam os mesmos nos saves).
 
