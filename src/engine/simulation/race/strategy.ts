@@ -76,7 +76,9 @@ export interface PitWindow {
 /**
  * Janela de parada do carro, pelo desgaste de agora e pela taxa em pista seca e ritmo equilibrado.
  * Devolve null quando o pneu chega ao fim da corrida sem cair do penhasco (não é preciso parar por
- * desgaste) e nas categorias sem boxes. `lap` é a volta já completada.
+ * desgaste), quando ele cai tão perto da bandeirada que parar custa mais que arrastá-lo até o fim
+ * (menos de `TYRE_CURVE.PIT_MIN_LAPS_LEFT` voltas depois da janela: a mesma conta de `decidePit`) e
+ * nas categorias sem boxes. `lap` é a volta já completada.
  */
 export function pitWindow(
   car: Pick<RaceCar, 'tyre'>,
@@ -90,7 +92,7 @@ export function pitWindow(
   if (!rules.pitStops) return null;
   const lapsLeft = lapsToCliff(car.tyre, attributes, track, factor);
   const to = lap + lapsLeft;
-  if (to >= totalLaps) return null;
+  if (to >= totalLaps || totalLaps - to < TYRE_CURVE.PIT_MIN_LAPS_LEFT) return null;
   return { from: Math.max(lap + 1, to - TYRE_CURVE.PIT_WINDOW_LAPS + 1), to: Math.max(lap + 1, to), lapsLeft };
 }
 

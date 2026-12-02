@@ -337,6 +337,21 @@ describe('vida do pneu e janela de parada', () => {
     expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, 15, RACE_LAPS)).toEqual({ from: 16, to: 16, lapsLeft: 0 });
   });
 
+  it('não há janela quando o pneu cai nas últimas PIT_MIN_LAPS_LEFT voltas: parar ali custa mais que arrastá-lo', () => {
+    // Achado da revisão da Fase 4: a janela e o rádio mandavam parar a poucas voltas do fim.
+    const rate = baseWearPerLap(attributes, track, 'medium');
+    const worn = tyre('medium', tyreCliff('medium') - 3.5 * rate, 20);
+    // O pneu aguenta mais 3 voltas: a janela termina 3 voltas depois da volta atual.
+    expect(lapsToCliff(worn.tyre, attributes, track)).toBe(3);
+    const lapAt = (lapsAfterWindow: number) => RACE_LAPS - 3 - lapsAfterWindow;
+    // Sobrando PIT_MIN_LAPS_LEFT voltas depois da janela, ainda vale parar.
+    expect(pitWindow(worn, attributes, track, rules, lapAt(TYRE_CURVE.PIT_MIN_LAPS_LEFT), RACE_LAPS)).not.toBeNull();
+    // Com uma a menos, ou o pneu já acabado a poucas voltas do fim, não há janela.
+    expect(pitWindow(worn, attributes, track, rules, lapAt(TYRE_CURVE.PIT_MIN_LAPS_LEFT - 1), RACE_LAPS)).toBeNull();
+    expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, RACE_LAPS - TYRE_CURVE.PIT_MIN_LAPS_LEFT + 1, RACE_LAPS)).toBeNull();
+    expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, RACE_LAPS - TYRE_CURVE.PIT_MIN_LAPS_LEFT, RACE_LAPS)).not.toBeNull();
+  });
+
   it('o poupador alonga a vida do pneu e o gastador encurta', () => {
     const saver = TRAIT_EFFECTS.tyreSaver.tyreWear;
     const eater = TRAIT_EFFECTS.tyreEater.tyreWear;

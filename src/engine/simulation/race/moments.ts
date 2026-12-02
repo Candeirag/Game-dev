@@ -23,7 +23,7 @@ import { createRng, hashSeed } from '../../rng';
 import { SIM, TYRES } from '../constants';
 import { conditionEffects, tyreCliff, tyreState, type ConditionEffects } from '../performance';
 import { cleanAirLapTime } from './pace';
-import { baseWearPerLap, bestCompoundFor } from './strategy';
+import { baseWearPerLap, bestCompoundFor, pitWindow } from './strategy';
 import {
   neutralRaceProfile,
   type DriverRaceProfile,
@@ -395,11 +395,16 @@ export function upcomingMoment(state: RaceSimState, ctx: RaceContext): RaceMomen
     return rainMoment(state, ctx, me, lap);
   }
 
-  // Parada: a planejada está chegando (ou o pneu entrou no limite sem parada marcada), em pista seca.
+  // Parada: a planejada está chegando (ou o pneu entrou no limite sem parada marcada, e parar ainda
+  // compensa: o pneu não cai só nas últimas voltas, quando arrastá-lo custa menos que a parada), em
+  // pista seca.
   if (canPit && onDryTyres && !had('pit') && conditionFor(wetness) === 'dry' && lapsAfter >= M.PIT.STRETCH_LAPS + 2) {
     const next = me.car.plan[0];
     const due = next !== undefined && !TYRES[next.compound].rain && next.lap >= lap && next.lap - lap <= M.PIT.LEAD_LAPS;
-    const worn = next === undefined && tyreState(me.car.tyre.compound, me.car.tyre.wear) === 'limit';
+    const worn =
+      next === undefined &&
+      tyreState(me.car.tyre.compound, me.car.tyre.wear) === 'limit' &&
+      pitWindow(me.car, me.driver.attributes, ctx.track, rules, state.currentLap, state.totalLaps, me.car.modifiers.tyreWearFactor * me.profile.tyreWear) !== null;
     if (due || worn) {
       const pit = pitMoment(ctx, me, lap);
       if (pit) return pit;
@@ -575,7 +580,9 @@ export function resolveMoment(state: RaceSimState, ctx: RaceContext, input: Play
       const compound = pending.suggestedCompound;
       // Dando certo, o piloto fica mais algumas voltas e a parada já fica marcada; dando errado, para na volta seguinte.
       const stopLap = success ? lap + M.RAIN.STAY_LAPS : lap + 1;
-      if (compound && stopLap <= lastStopLap + 1) plan.plan = [{ lap: stopLap, compound }, ...me.car.plan];
+      // As paradas de pneu de seco que venceriam até lá saem do plano: com o engenheiro manual, a
+      // primeira delas punha pneu de seco na volta seguinte à troca, com a pista molhada.
+      if (compound && stopLap <= lastStopLap + 1) plan.plan = [{ lap: stopLap, compound }, ...me.car.plan.filter((stop) => stop.lap > stopLap)];
       if (success) plan.carry = { fromLap: lap, untilLap: lap + M.RAIN.STAY_LAPS - 1, pace: 0, grip: M.RAIN.STAY_GRIP, wear: 1, holdPit: true };
       break;
     }

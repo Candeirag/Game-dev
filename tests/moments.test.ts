@@ -12,7 +12,7 @@
  * vezes a partir de um estado montado (uma volta por tentativa), o que custa pouco.
  */
 import { describe, expect, it } from 'vitest';
-import { APTITUDE_EFFECTS, HISTORY_LIMITS, RACE_MOMENTS, TRAIT_EFFECTS } from '@/config/balance';
+import { APTITUDE_EFFECTS, HISTORY_LIMITS, RACE_MOMENTS, TRAIT_EFFECTS, TYRE_CURVE } from '@/config/balance';
 import {
   DRIVING_STYLE_DESCRIPTIONS,
   DRIVING_STYLE_LABELS,
@@ -46,6 +46,7 @@ import {
   drivingStyleScore,
   finalizeRace,
   isRaceFinished,
+  lapsToCliff,
   neutralRaceProfile,
   simulateRemainingRace,
   stepRaceLap,
@@ -1189,6 +1190,41 @@ const corpus = memo(() =>
 );
 
 describe('orçamento: de 2 a 4 lances por corrida', () => {
+  it('o lance de parada por desgaste (sem parada marcada) só abre quando parar ainda compensa', () => {
+    // Grand Prix Mundial seco, depois da largada: o jogador sem parada marcada e com o pneu no limite.
+    const me = f1.playerId;
+    let base = f1.start(1);
+    for (let i = 0; i < 3; i++) base = stepRaceLap(base, f1.ctx, { mode: 'balanced', moment: base.pendingMoment ? { option: base.pendingMoment.options[0]!.id } : null });
+    const compound = carOf(base, me).tyre.compound;
+    const attributes = f1.ctx.drivers[me]!.attributes;
+    const at = (lapsToGo: number, wear: number): RaceSimState => ({
+      ...base,
+      currentLap: base.totalLaps - lapsToGo,
+      neutralization: { type: 'none' },
+      restart: 'none',
+      pendingTeamOrder: null,
+      moments: base.moments.slice(0, 1),
+      cars: base.cars.map((c) => (c.driverId === me ? { ...c, plan: [], tyre: { compound, wear, age: 20 } } : c)),
+    });
+    let late = 0;
+    for (const gap of [0.95, 0.7, 0.4, 0.1]) {
+      const wear = TYRE_CURVE.COMPOUNDS[compound].cliff - gap * TYRE_CURVE.LIMIT_MARGIN;
+      const where = `${compound}, desgaste ${wear.toFixed(3)}`;
+      expect(tyreState(compound, wear), where).toBe('limit');
+      // Com corrida de sobra depois do penhasco, o lance abre.
+      expect(upcomingMoment(at(30, wear), f1.ctx)?.kind, where).toBe('pit');
+      // Perto do fim (o lance ainda caberia, com o overcut e mais duas voltas), ele só abre se sobrarem
+      // pelo menos PIT_MIN_LAPS_LEFT voltas depois do penhasco: senão, arrastar o pneu custa menos.
+      const lapsToGo = M.PIT.STRETCH_LAPS + 3;
+      const lapsLeft = lapsToCliff({ compound, wear, age: 20 }, attributes, f1.ctx.track);
+      const worthIt = lapsToGo - lapsLeft >= TYRE_CURVE.PIT_MIN_LAPS_LEFT;
+      if (!worthIt) late++;
+      expect(upcomingMoment(at(lapsToGo, wear), f1.ctx)?.kind === 'pit', where).toBe(worthIt);
+    }
+    // O caso do achado da #22: o pneu acaba nas últimas voltas, e até a Fase 7 o lance abria (e as duas opções paravam).
+    expect(late).toBeGreaterThan(0);
+  });
+
   it('nenhuma corrida passa do máximo, nunca há dois lances na mesma volta e a largada sempre abre a conta', () => {
     for (const { setup, races } of corpus()) {
       const id = setup.ctx.category.id;
@@ -1887,6 +1923,38 @@ describe('o que cada opção faz na pista', () => {
       }
     }
     expect(unlucky).toBeGreaterThan(0);
+  });
+
+  it('ficar na pista tira do plano a parada de pneu de seco que venceria antes da troca', () => {
+    const state = rainState();
+    const moment = state.pendingMoment!;
+    const me = f4.playerId;
+    const dry = carOf(state, me).tyre.compound;
+    // Uma parada de pneu de seco marcada para a volta do lance (já vencida quando a troca acontecer) e
+    // outra na última volta em que ainda se para.
+    const later = { lap: state.totalLaps - 2, compound: dry };
+    expect(later.lap).toBeGreaterThan(moment.lap + M.RAIN.STAY_LAPS);
+    const planned: RaceSimState = {
+      ...state,
+      cars: state.cars.map((c) => (c.driverId === me ? { ...c, plan: [{ lap: moment.lap, compound: dry }, later] } : c)),
+    };
+    let checked = 0;
+    for (let k = 1; k <= 30; k++) {
+      const step = trial(planned, f4.ctx, moment, 'stay', k);
+      const car = carOf(step.after, me);
+      if (car.status !== 'running' || step.after.redFlags !== state.redFlags) continue;
+      const where = `semente ${step.before.seed}`;
+      const stopLap = step.record.success ? moment.lap + M.RAIN.STAY_LAPS : moment.lap + 1;
+      expect(car.plan, where).toEqual([{ lap: stopLap, compound: moment.suggestedCompound }, later]);
+      // Com o engenheiro manual, depois da troca o carro segue de pneu de chuva (até a Fase 7, a parada
+      // vencida punha pneu de seco na volta seguinte, com a pista molhada).
+      if (!step.record.success) {
+        const { trace } = follow(f4, step.after, 2, false);
+        expect(trace.map((p) => p.compound), where).toEqual([moment.suggestedCompound, moment.suggestedCompound]);
+      }
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 
   it('ficar na pista que dá certo rende: nas voltas da chuva o pneu de seco perde menos do que perderia', () => {
