@@ -16,6 +16,7 @@ import {
   type RaceMoment,
   canAcceptOffer,
   childScoutReport,
+  financeProjection,
   getPlayer,
   heirOutlook,
   heirSeatOptions,
@@ -1082,11 +1083,12 @@ describe('eventos em carreiras de verdade (Fase 5)', () => {
 });
 
 describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
-  // A semente 11 chega ao fim da segunda temporada em 20º, com proposta de equipe e sem caixa para
+  // A semente 38 chega ao fim da segunda temporada em 20º, com proposta de equipe e sem caixa para
   // bancá-la, e nenhuma porta se abre: nem academia, nem vaquinha, nem investidor. (Até a Fase 3 o
   // exemplo era a semente 11; na Fase 4, com a curva de pneus e os lances, foi a 38; na Fase 5, os
-  // eventos mudaram o dinheiro da 38, e a 11 voltou a mostrar o caso.)
-  const sample = simulateCareer(11, { seasons: 3, talent: 0 });
+  // eventos mudaram o dinheiro da 38, e a 11 voltou a mostrar o caso; na Fase 8, com o estilo do
+  // piloto escolhendo o vácuo mais vezes, a 11 sai do caso e a 38 volta.)
+  const sample = simulateCareer(38, { seasons: 3, talent: 0 });
 
   it('a temporada seguinte é disputada pela vaga de aluguel, com o motivo "dinheiro"', () => {
     expect(sample.seasons[2]).toMatchObject({ season: 3, seat: 'fallback', noSeatCause: 'money', door: 'none' });
@@ -1095,7 +1097,7 @@ describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
     expect(sample.seasons[1]?.offers).toBe(0);
     expect(sample.seasons[1]?.doorOpen).toBe(false);
     expect(sample.seasons[1]?.position).toBe(20);
-    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: 11, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
+    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: 38, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
   });
 });
 
@@ -1895,7 +1897,9 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
 
   it('a 2ª geração prefere a equipe da família quando ela está no degrau mais alto ao alcance; sem a preferência, a mais forte', () => {
     // Uma das sucessões da amostra em que, no primeiro fechamento do herdeiro, há outra proposta
-    // aceitável na categoria da escolhida (o cenário do teste).
+    // aceitável na categoria da escolhida, que também não deixa o herdeiro devendo no fim do ano (o
+    // robô põe as contas antes da equipe da família), e nenhuma das duas é de uma equipe em que a
+    // família já tem participação (o cenário do teste).
     const scenario = opened
       .map((state) => {
         // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas.
@@ -1903,10 +1907,20 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
         while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playRound(c, SIM_CHOICES);
         c = resolvePending(c);
         const off = c.offseason;
-        const plain = off?.offers.find((o) => o.id === pickBestOffer(c));
-        // Outra equipe da mesma categoria, com proposta aceitável, passa a ser da família (participação de 100%).
+        const plain = off?.offers.find((o) => o.id === pickBestOffer(c) && !isFamilyTeamOffer(c, o));
+        // Outra equipe da mesma categoria, com proposta aceitável e sem dívida no fim do ano, passa a ser
+        // da família (participação de 100%).
+        const sound = (o: NonNullable<typeof plain>) => o.kind === 'continue' || financeProjection(c, o).projected >= 0;
         const rival = plain
-          ? off?.offers.find((o) => o.id !== plain.id && o.categoryId === plain.categoryId && o.kind !== 'fallback' && canAcceptOffer(c, o))
+          ? off?.offers.find(
+              (o) =>
+                o.id !== plain.id &&
+                o.categoryId === plain.categoryId &&
+                o.kind !== 'fallback' &&
+                canAcceptOffer(c, o) &&
+                sound(o) === sound(plain) &&
+                !isFamilyTeamOffer(c, o),
+            )
           : undefined;
         return off && plain && rival ? { c, off, plain, rival } : null;
       })

@@ -94,8 +94,9 @@ export interface TyreOutlook {
 
 /**
  * Até quando o pneu vai, em uma frase. Com boxes: a janela ideal de parada ("Janela ideal: voltas
- * 18 a 21"), "Pare já" quando ela passou e "O pneu vai até o fim" quando não é preciso parar por
- * desgaste. Sem boxes (kart): a volta em que o pneu cai do penhasco, ou que ele aguenta até a
+ * 18 a 21"), "Pare já" quando ela passou, "O pneu vai até o fim" quando não é preciso parar por
+ * desgaste e "Cai na volta 66: não vale parar" quando o pneu acaba tão perto da bandeirada que a
+ * parada custa mais. Sem boxes (kart): a volta em que o pneu cai do penhasco, ou que ele aguenta até a
  * bandeirada. `lap` é a última volta completa na imagem; `factor`, o que é próprio do piloto e do
  * fim de semana no desgaste (treino de ritmo de corrida × poupador ou gastador de pneus).
  */
@@ -123,7 +124,12 @@ export function tyreOutlook(input: {
   // Com pneu de chuva, quem manda na parada é a pista, não o desgaste.
   if (TYRES[compound].rain) return { text: gone ? 'Pare já' : 'Troca conforme a pista secar', tone: gone ? 'attention' : 'neutral' };
   const window = pitWindow({ tyre }, attributes, track, rules, lap, totalLaps, factor);
-  if (!window) return { text: 'O pneu vai até o fim', tone: 'good' };
+  if (!window) {
+    // Sem janela: o pneu chega à bandeirada, ou cai tão perto dela que parar custa mais.
+    const cliffLap = lap + lapsToCliff(tyre, attributes, track, factor) + 1;
+    if (cliffLap > totalLaps) return { text: 'O pneu vai até o fim', tone: 'good' };
+    return { text: gone ? 'Acabado: não vale mais parar' : `Cai na volta ${cliffLap}: não vale parar`, tone: 'attention' };
+  }
   if (gone || window.lapsLeft <= 0) return { text: 'Pare já', tone: 'attention' };
   const open = lap + 1 >= window.from;
   return {

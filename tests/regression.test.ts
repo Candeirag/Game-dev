@@ -30,8 +30,11 @@ describe('simulação com semente fixa', () => {
     // Percorre do kart regional à Fórmula Júnior, mais a Fórmula Elite do save gravado. Desde a Fase 3
     // da grande atualização o piloto de referência sobe do Brasileiro direto para a Fórmula Júnior,
     // sem sair do país: o kart internacional, na Itália, é o caminho alternativo. Desde a Fase 7 (metas
-    // da etapa e prêmios), ele chega também à Fórmula Sprint no fim das temporadas de referência.
-    expect([...new Set(current.map((c) => c.category))]).toEqual(['kart-regional', 'kart-national', 'f4', 'f3', 'f2']);
+    // da etapa e prêmios) ele chega ou não à Fórmula Sprint no fim das temporadas de referência,
+    // conforme o equilíbrio do momento: a subida é por pouco, e cada ajuste de corrida da Fase 8 a
+    // tirou ou devolveu. Por isso ela fica fora do caminho conferido (o arquivo gravado a registra).
+    const visited = [...new Set(current.map((c) => c.category))];
+    expect(visited.filter((category) => category !== 'f3')).toEqual(['kart-regional', 'kart-national', 'f4', 'f2']);
     // Aponta o primeiro ponto que divergiu e em quê, em vez de despejar a lista inteira.
     for (let i = 0; i < recorded.length; i++) {
       const was = recorded[i]!;

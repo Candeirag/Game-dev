@@ -374,11 +374,16 @@ export const TYRE_CURVE = {
   // até o penhasco; "no limite" a esta distância do penhasco; "acabado" dali em diante.
   GOOD_UNTIL: 0.6,
   LIMIT_MARGIN: 0.08,
-  // A IA (e o engenheiro automático) passa a poupar quando o pneu entra no limite e para nos boxes
-  // assim que ele passa do penhasco, se ainda faltarem estas voltas: com menos que isso, a parada
-  // (perto de 25 s) custa mais do que arrastar o pneu acabado até a bandeirada.
+  // A IA (e o engenheiro automático) para nos boxes assim que o pneu passa do penhasco, se ainda
+  // faltarem estas voltas: com menos que isso, a parada (perto de 25 s) custa mais do que arrastar o
+  // pneu acabado até a bandeirada.
   PIT_PAST_CLIFF: 0,
   PIT_MIN_LAPS_LEFT: 6,
+  // A IA poupa pneu (ritmo conservador) só quando poupar fecha a conta do stint (`aiSavesTyres`, em
+  // `src/engine/ai/decisions.ts`), e só com mais que estas voltas de stint pela frente: nas últimas,
+  // o que se economiza de pneu não volta em tempo. O número estava solto na conta e veio para cá na
+  // Fase 8, com o mesmo valor.
+  SAVE_MIN_STINT_LAPS: 3,
   // Janela ideal de parada: as últimas voltas antes do penhasco.
   PIT_WINDOW_LAPS: 4,
   // Estratégias que deixariam mais que esta fração da corrida depois do penhasco são descartadas.
@@ -450,6 +455,12 @@ export const RACE_MOMENTS = {
   CHANCE_MAX: 0.97,
   // Pontos de atributo que valem 1 no logit dos termos de habilidade.
   SKILL_SCALE: 15,
+  // A falta de nota de chuva, (1 − nota/100), entra multiplicada por isto: vale 1 para o piloto de
+  // nota 50. Nas disputas, a forma do rival pesa esta fração da do jogador. (Estes números e os pesos
+  // de forma, pneu e chuva de START, LAST_LAP e PIT estavam soltos nas contas de `moments.ts` e
+  // vieram para cá na Fase 8, com os mesmos valores.)
+  WET_DEFICIT: 2,
+  DUEL_DEFENDER_FORM: 0.5,
   OPTIONS: {
     start: {
       // Por dentro: ganha até duas posições na primeira curva; errando, perde tempo e pode tocar.
@@ -503,6 +514,11 @@ export const RACE_MOMENTS = {
     GAIN: 2,
     // Pista molhada atrapalha a largada de quem não sabe andar na chuva.
     WET: 1.2,
+    // Peso da forma do piloto na reação; por fora conta esta fração do peso da ultrapassagem, e
+    // segurar, esta fração da reação.
+    FORM: 0.5,
+    OUTSIDE_OVERTAKING: 0.5,
+    HOLD_REACTION: 0.5,
   },
   ATTACK: {
     // Esperar o erro: chance-base e o que soma a ela.
@@ -541,9 +557,15 @@ export const RACE_MOMENTS = {
     // autódromo), e o piloto ataca melhor quem alcançar.
     SOLO_GAIN: 0.008,
     SOLO_ATTACK: 1,
-    // Garantir: peso da consistência e do erro de última volta do perfil (frieza).
+    // Ainda sem rival: o que o pneu no limite e o acabado tiram do logit, e o peso da forma.
+    TYRE_LIMIT: -0.4,
+    TYRE_GONE: -1,
+    FORM: 0.5,
+    // Garantir: peso da consistência e do erro de última volta do perfil (frieza), que entra no
+    // logaritmo com este piso.
     SECURE_CONSISTENCY: 0.5,
     SECURE_PROFILE: 2,
+    SECURE_PROFILE_FLOOR: 0.2,
   },
   PIT: {
     // A pergunta aparece quando a parada planejada está a até estas voltas.
@@ -553,14 +575,17 @@ export const RACE_MOMENTS = {
     CREW: 0.05,
     PACE: 0.3,
     WORN: 2,
+    WORN_FROM: 0.5,
     // A parada mais rápida que um lance consegue, como fração do serviço perfeito (`RACE.PIT_SERVICE`).
     BEST_SERVICE: 0.8,
     // Dando certo: estas voltas de saída mais rápidas (fração da volta).
     OUT_LAPS: 2,
     OUT_LAP_PACE: -0.0025,
-    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit.
+    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit (a folga
+    // conta até este tanto de voltas, para mais ou para menos).
     STRETCH_LAPS: 3,
     MARGIN: 0.35,
+    MARGIN_MAX_LAPS: 4,
     TYRE_MANAGEMENT: 0.5,
     PROFILE_WEAR: 3,
     // Dando certo: pneu poupado e pista livre. Dando errado: o pneu acaba antes da hora.
@@ -593,8 +618,17 @@ export const RACE_MOMENTS = {
     CAUTIOUS_BELOW: 40,
     AGGRESSIVE_FROM: 60,
     // Chance mínima para o piloto aceitar uma opção arriscada [cauteloso, agressivo] e uma moderada.
+    // A moderada não tem toque nem batida (errando, perde uns décimos de segundo). Até a Fase 7 o
+    // limite dela era [55%, 30%], e "esperar o erro do rival" (16% de chance, em média) era a escolha
+    // em 62% dos ataques, com o vácuo recusado mesmo com o dobro da chance.
     RISKY_MIN_CHANCE: [0.75, 0.45],
-    MODERATE_MIN_CHANCE: [0.55, 0.3],
+    MODERATE_MIN_CHANCE: [0.4, 0.15],
+    // Lances com outro limite para a opção arriscada. Na chuva, ficar na pista vale a parada dos outros
+    // quando dá certo, e o piloto agressivo aceita esse risco com menos chance. Até a Fase 7 valia o
+    // limite geral, e só 12% dos lances de chuva ficavam na pista (dos pilotos agressivos, 7%). Com
+    // [66%, 37%], ficam na pista 25% dos lances com talento 0 (200 carreiras de 20 temporadas) e 25% e
+    // 37% com talento 4 e 8: quem anda melhor na chuva vê chance maior e arrisca mais.
+    RISKY_MIN_CHANCE_BY_KIND: { rain: [0.66, 0.37] },
   },
 } as const;
 
@@ -1076,22 +1110,30 @@ export const ACHIEVEMENT_RULES = {
  * (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e o simulador (seção 13 do relatório) usam.
  *
  * Os números do relógio estavam soltos em `src/ui/race/useRacePlayback.ts` e vieram para cá na
- * Fase 8, sem mudar nenhum valor. Com as luzes de largada e os desfechos dos lances, uma corrida
- * jogada em 1× fica abaixo de 4 minutos em qualquer pista de qualquer categoria.
+ * Fase 8. No fim da fase o relógio foi acertado pela meta da etapa jogada (de 2 a 4 minutos,
+ * `BALANCE_TARGETS.ROUND_TIME`): fora da corrida, uma etapa já toma de 1 min 50 s a 3 min 20 s (os
+ * passos, de 2 a 4 lances e de 1 a 3 cartões), então a corrida em 1× tem de caber em pouco mais de
+ * um minuto. Até ali ela levava 165 s (24 s e 40 s no ritmo natural, 2,4 s no mínimo por volta) e a
+ * etapa mediana, 5 minutos.
  */
 export const ROUND_PACING = {
-  // A corrida roda sozinha e só para nos lances decisivos, então ela inteira tem de caber em poucos
-  // minutos: em 1×, as voltas somam no máximo isto na tela (uma corrida de kart de 22 voltas dá
-  // 7,5 s por volta; uma do topo, de 60, dá 2,75 s).
-  RACE_SECONDS: 165,
+  // A corrida roda sozinha e só para nos lances decisivos. Em 1×, as voltas somam no máximo isto na
+  // tela: é o maior valor com que a etapa mais carregada que a meta ainda aceita (4 lances e 2
+  // cartões numa categoria com estratégia de pneus: 71 + 40 + 60 s fora da corrida, mais 3,5 s de
+  // luzes) fecha em 4 minutos. Uma corrida de kart de 22 voltas dá 2,95 s por volta; uma da Fórmula
+  // Elite, de 40, dá 1,6 s.
+  RACE_SECONDS: 65,
   // Corridas curtas não esticam além do ritmo natural da pista: o traçado percorrido a
   // LENGTH_PER_SECOND unidades do desenho por segundo, nunca menos que LAP_SECONDS por volta (um
   // kartódromo) nem mais que MAX_LAP_SECONDS (um autódromo de traçado real, mais longo no desenho).
-  LAP_SECONDS: 24,
-  MAX_LAP_SECONDS: 40,
-  LENGTH_PER_SECOND: 170,
-  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha.
-  MIN_LAP_SECONDS: 2.4,
+  // Os três encolheram na mesma proporção de RACE_SECONDS (65 ÷ 165).
+  LAP_SECONDS: 10,
+  MAX_LAP_SECONDS: 16,
+  LENGTH_PER_SECOND: 430,
+  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha. Só as corridas de
+  // 60 voltas ou mais (as mais longas do Grand Prix Mundial) batem neste piso e passam de
+  // RACE_SECONDS: a maior, de 69 voltas, soma 76 s.
+  MIN_LAP_SECONDS: 1.1,
   // Velocidades da transmissão: 2×, 4× e 8× dividem o tempo das voltas.
   SPEEDS: [1, 2, 4, 8],
   // Tempo de corrida que a imagem continua rodando depois que o último carro termina (fração da volta).

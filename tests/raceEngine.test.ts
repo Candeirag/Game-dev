@@ -236,6 +236,49 @@ describe('corrida de F1', () => {
     expect(s.events.some((e) => e.type === 'safetyCar')).toBe(true);
   });
 
+  it('a corrida termina em bandeira verde: nenhum safety car, real ou virtual, cobre a última volta', () => {
+    // Fórmula Júnior (corridas curtas: é onde o safety car mais pegava o fim da prova) e o topo.
+    const junior = raceSetup('f4', 'budapest');
+    let shortened = 0;
+    let lastLapRestarts = 0;
+    let lateIncidents = 0;
+    for (const [setup, seeds] of [
+      [junior, 150],
+      [f1, 40],
+    ] as const) {
+      for (let seed = 1; seed <= seeds; seed++) {
+        let s = setup.start(seed);
+        while (!isRaceFinished(s)) {
+          const before = s;
+          s = stepRaceLap(s, setup.ctx, AUTO);
+          if (s.endedEarly) break;
+          const where = `${setup.ctx.category.id}, semente ${seed}, volta ${s.currentLap}`;
+          const greenFrom = s.totalLaps - RACE.GREEN_FINISH_LAPS;
+          if (s.neutralization.type !== 'none') {
+            // A neutralização vale da próxima volta em diante e acaba antes das voltas finais.
+            expect(s.neutralization.lapsLeft, where).toBeGreaterThanOrEqual(1);
+            expect(s.currentLap + s.neutralization.lapsLeft, where).toBeLessThanOrEqual(greenFrom);
+            // Um safety car novo dura pelo menos SC_LAPS[0] voltas, a não ser que a bandeirada esteja perto.
+            if (before.neutralization.type === 'none' && s.neutralization.type === 'sc' && s.neutralization.lapsLeft < RACE.SC_LAPS[0]) {
+              shortened++;
+              expect(s.currentLap + s.neutralization.lapsLeft, where).toBe(greenFrom);
+            }
+          }
+          if (s.currentLap === greenFrom) {
+            expect(s.neutralization.type, where).toBe('none');
+            // O safety car que estava na pista entra, e a última volta é uma relargada.
+            if (s.restart === 'rolling') lastLapRestarts++;
+            // Abandono na penúltima volta: tarde demais para neutralizar, fica a bandeira amarela no local.
+            if (before.neutralization.type === 'none' && s.events.some((e) => e.lap === s.currentLap && e.type === 'dnf')) lateIncidents++;
+          }
+        }
+      }
+    }
+    expect(shortened).toBeGreaterThan(0);
+    expect(lastLapRestarts).toBeGreaterThan(0);
+    expect(lateIncidents).toBeGreaterThan(0);
+  });
+
   it('sob safety car virtual as posições ficam congeladas', () => {
     let s = runUntil(f1.start(6), f1, (x) => x.neutralization.type === 'vsc');
     expect(s.neutralization.type).toBe('vsc');
@@ -257,7 +300,10 @@ describe('corrida de F1', () => {
     const after = stepRaceLap(restarted, f1.ctx, AUTO);
     expect(after.events.some((e) => e.type === 'restart' && e.lap === after.currentLap)).toBe(true);
 
-    const ended = simulateRemainingRace(f1.start(251), f1.ctx, AUTO);
+    // A primeira semente em que a bandeira vermelha sai depois de 75% da prova (procurada aqui, e não
+    // fixa: qualquer ajuste de corrida muda em que semente isso acontece).
+    let ended = simulateRemainingRace(f1.start(1), f1.ctx, AUTO);
+    for (let seed = 2; seed <= 600 && !ended.endedEarly; seed++) ended = simulateRemainingRace(f1.start(seed), f1.ctx, AUTO);
     expect(ended.endedEarly).toBe(true);
     expect(ended.currentLap).toBeLessThan(ended.totalLaps);
     expect(ended.currentLap / ended.totalLaps).toBeGreaterThanOrEqual(RACE.RED_FLAG_END_PROGRESS);

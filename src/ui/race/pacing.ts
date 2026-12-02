@@ -7,10 +7,11 @@
  * simulador (`npm run sim`, seção 13) usam as mesmas para saber quanto tempo de relógio uma corrida e
  * uma etapa inteira levam (`playedRoundSeconds`).
  *
- * A corrida roda sozinha e só para nos lances decisivos, então ela inteira tem de caber em poucos
- * minutos: em 1×, as voltas somam no máximo RACE_SECONDS na tela. Corridas curtas não esticam além
- * do ritmo natural da pista, e nenhuma volta dura menos que MIN_LAP_SECONDS. As velocidades 2×, 4× e
- * 8× dividem esse tempo.
+ * A corrida roda sozinha e só para nos lances decisivos, e é só uma parte da etapa (os passos do fim
+ * de semana, os lances e os cartões tomam de dois a três minutos): em 1×, as voltas somam no máximo
+ * RACE_SECONDS na tela, pouco mais de um minuto, para a etapa inteira caber na meta de 2 a 4 minutos
+ * (`BALANCE_TARGETS.ROUND_TIME`). Corridas curtas não esticam além do ritmo natural da pista, e
+ * nenhuma volta dura menos que MIN_LAP_SECONDS. As velocidades 2×, 4× e 8× dividem esse tempo.
  */
 import { ROUND_PACING } from '@/config/balance';
 
