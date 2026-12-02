@@ -115,7 +115,12 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   mal custa dinheiro). O robô da Fase 3 usa as portas e pega trabalho paralelo quando o caixa não
   cobre o ano; ele também passou a preferir a vaga que não o deixa devendo.
 - A seção 7 (Fase 2) separa as carreiras pela nota de nascença, a média das cinco aptidões, em três
-  grupos do mesmo tamanho. É ali que se confere que nascer melhor rende carreira melhor.
+  grupos do mesmo tamanho. É ali que se confere que nascer melhor rende carreira melhor. Desde a
+  Fase 8, a terceira tabela conta as revelações dos talentos e defeitos ocultos em cada uma das
+  cinco primeiras temporadas (por carreira, em média; quantas carreiras tiveram nenhuma, uma ou mais
+  de uma; e quantos traços continuavam ocultos no fechamento). A meta da fase é cerca de uma por
+  temporada nas três primeiras (de 0,7 a 1,3 em cada uma), com pelo menos um traço ainda oculto no
+  fim da primeira na grande maioria das carreiras; até a Fase 7, quase todas saíam na primeira.
 - A Fase 4 muda todas as corridas, e com elas todas as seções: a curva de pneus nova (o pneu perde
   pouco no começo, estabiliza e cai do penhasco no fim da vida) vale para todos os carros, do kart
   ao topo, e os lances decisivos mexem no resultado do piloto do jogador. Não espere o relatório da

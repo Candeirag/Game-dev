@@ -206,16 +206,35 @@ export function formatReport(summary: SimSummary): string {
       decimal(g.noSeatPerCareer, 2),
     ]);
   const birthHeaders = ['Grupo', 'Carreiras', 'Nota de nascença', 'Posição na estreia', 'Degrau mais alto', 'Monopostos', 'Topo', 'Títulos', 'Sem vaga'];
+  const reveals = summary.reveals;
   out.push(
     ...table(birthHeaders, birthRows(summary.byBirth)),
     '',
     ...table(birthHeaders, birthRows(summary.byOrigin)),
     '',
+    ...table(
+      ['Revelações por temporada', 'Carreiras', 'Por carreira', 'Nenhuma', 'Uma', 'Duas ou mais', 'Ocultos no fim'],
+      reveals.bySeason.map((r) => [
+        `${r.season}ª temporada`,
+        String(r.careers),
+        decimal(r.perCareer, 2),
+        String(r.none),
+        String(r.one),
+        String(r.more),
+        decimal(r.hiddenAfter, 2),
+      ]),
+    ),
+    '',
+    `Talentos e defeitos ocultos (${reveals.traits} por piloto): no fim da 1ª temporada, ${reveals.hiddenAfterFirst} de ${counted(reveals.firstSeasonCareers, 'carreira', 'carreiras')} ainda tinham pelo menos um oculto${reveals.firstSeasonCareers ? ` (${percent(reveals.hiddenAfterFirst / reveals.firstSeasonCareers)})` : ''}. Revelaram todos na amostra: ${reveals.complete} de ${careers}${reveals.complete ? ` (o último, na temporada ${decimal(reveals.averageLastSeason)} em média)` : ''}.`,
+    '',
     'Nota de nascença: a média das cinco aptidões de corpo e mente (reflexo, físico, inteligência, frieza e carisma; 50 é o',
     'piloto comum). As carreiras ficam em três grupos do mesmo tamanho pela nota. "Posição na estreia" é a posição média no',
     'campeonato da primeira temporada; "degrau mais alto", a média do degrau mais alto alcançado; "monopostos" e "topo", a',
     'parcela das carreiras que chegou ao 4º degrau e ao último; "títulos" e "sem vaga", por carreira. A segunda tabela separa',
-    'quem nasceu na capital de quem nasceu no interior e quem nasceu com dois talentos de quem nasceu com dois defeitos.',
+    'quem nasceu na capital de quem nasceu no interior e quem nasceu com dois talentos de quem nasceu com dois defeitos. A',
+    'terceira conta, em cada uma das primeiras temporadas da carreira, quantos dos talentos e defeitos ocultos a pista revelou',
+    '(por carreira, em média, e quantas carreiras tiveram nenhuma, uma ou mais de uma revelação) e quantos continuavam',
+    'ocultos no fechamento: as descobertas têm de vir espaçadas, cerca de uma por temporada nas três primeiras.',
   );
 
   section('8. Economia e portas');

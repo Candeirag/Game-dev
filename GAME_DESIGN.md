@@ -95,18 +95,18 @@ Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durant
 
 A média de reflexo, físico, inteligência e frieza soma 0,1 ponto de potencial por ponto acima de 50.
 
-**Talentos e defeitos ocultos.** Dezesseis no catálogo, em oito pares opostos. Cada piloto nasce com três: um talento, um defeito e um terceiro qualquer (nunca os dois de um par). Ficam como "?" na ficha e já agem desde a primeira corrida; a pista revela cada um, com uma mensagem, e o par tem o mesmo tipo de gatilho, para o jogador não saber qual dos dois tem até acontecer.
+**Talentos e defeitos ocultos.** Dezesseis no catálogo, em oito pares opostos. Cada piloto nasce com três: um talento, um defeito e um terceiro qualquer (nunca os dois de um par). Ficam como "?" na ficha e já agem desde a primeira corrida; a pista revela cada um, com uma mensagem, e o par tem o mesmo tipo de gatilho, para o jogador não saber qual dos dois tem até acontecer. As descobertas vêm aos poucos (Fase 8): no máximo uma por temporada. Se a situação de um traço acontece numa temporada que já teve a sua descoberta, ele continua oculto e aparece quando ela se repetir numa temporada seguinte; se duas situações acontecem na mesma etapa, um sorteio escolhe qual aparece. Num piloto típico, as três descobertas ficam uma em cada uma das três primeiras temporadas (a da batida pode demorar mais).
 
-| Talento              | Defeito                | Revelado                                                           | Efeito                                                          |
-| -------------------- | ---------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
-| Gênio na chuva       | Medo de chuva          | na primeira corrida com pista molhada                              | ±0,15% de tempo de volta com a pista encharcada; erros          |
-| Largada fulminante   | Largada sonolenta      | na primeira largada com 2 posições ganhas (ou perdidas) na volta 1 | reação e 0,25 s na volta de largada                             |
-| Poupa pneus          | Gasta pneus            | na primeira corrida completa numa pista de alto desgaste           | desgaste −12% (ou +14%)                                         |
-| Aprende rápido       | Aprende devagar        | no balanço da primeira temporada                                   | treino +20% (ou −15%)                                           |
-| Voa na classificação | Trava na classificação | na primeira classificação à frente (ou atrás) do companheiro       | ±0,1% na volta lançada                                          |
-| Corpo de ferro       | Frágil                 | na primeira batida                                                 | chance de lesão ×0,5 (ou ×1,8)                                  |
-| Pilotagem limpa      | Pavio curto            | no primeiro toque                                                  | toques nas disputas ×0,7 (ou ×1,4, com ataque mais forte)       |
-| Brilha nas estreias  | Nervos nas estreias    | na estreia                                                         | ritmo e erros na primeira corrida numa categoria ou equipe nova |
+| Talento              | Defeito                | Revelado                                                             | Efeito                                                          |
+| -------------------- | ---------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Gênio na chuva       | Medo de chuva          | numa corrida com pista molhada                                       | ±0,15% de tempo de volta com a pista encharcada; erros          |
+| Largada fulminante   | Largada sonolenta      | numa largada com 2 posições ganhas (ou perdidas) na volta 1          | reação e 0,25 s na volta de largada                             |
+| Poupa pneus          | Gasta pneus            | numa corrida completa numa pista de alto desgaste                    | desgaste −12% (ou +14%)                                         |
+| Aprende rápido       | Aprende devagar        | no balanço de uma temporada                                          | treino +20% (ou −15%)                                           |
+| Voa na classificação | Trava na classificação | numa classificação à frente (ou atrás) do companheiro                | ±0,1% na volta lançada                                          |
+| Corpo de ferro       | Frágil                 | numa batida (abandono por batida ou colisão, ou dano forte no carro) | chance de lesão ×0,5 (ou ×1,8)                                  |
+| Pilotagem limpa      | Pavio curto            | num toque com outro carro                                            | toques nas disputas ×0,7 (ou ×1,4, com ataque mais forte)       |
+| Brilha nas estreias  | Nervos nas estreias    | numa estreia                                                         | ritmo e erros na primeira corrida numa categoria ou equipe nova |
 
 Os mesmos traços entram nas chances dos lances decisivos (Fase 4; ver "Lances decisivos"): o gênio na chuva vê chances melhores com a pista molhada, a largada fulminante na largada, quem poupa pneus no overcut, a frieza na última volta, e o pavio curto toca mais quando um lance dá errado. A chuva que chega no meio da corrida também revela o gênio na chuva (ou o medo de chuva). O herdeiro de uma dinastia e as carreiras de saves anteriores não têm nascimento sorteado.
 

@@ -1,7 +1,7 @@
 /** Ajuda: tutorial em passos e um resumo de como o jogo funciona, um assunto por vez. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Briefcase, Check, CircleUser, Flag, Heart, ListChecks, TrendingUp, Trophy, Wallet, type LucideIcon } from 'lucide-react';
-import { BAD_INVESTMENT, FAMILY_TEAM, HEIR_START, HERITAGE, RACE_MOMENTS, RELATIVES, SURNAME, TRANSITION } from '@/config/balance';
+import { BAD_INVESTMENT, FAMILY_TEAM, HEIR_START, HERITAGE, RACE_MOMENTS, RELATIVES, SURNAME, TRAIT_REVEAL, TRANSITION } from '@/config/balance';
 import { TRANSITION_ROLES } from '@/domain/schemas';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, FIRST_FORMULA_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize, counted } from '@/domain/text';
@@ -114,7 +114,7 @@ const TOPICS: { id: string; title: string; icon: LucideIcon; items: readonly str
       'A partir dos 31 anos, velocidade e reflexos caem um pouco a cada ano.',
       'O nascimento é sorteado: cidade, profissão dos pais e quanto a família pode ajudar (pouco e por poucos anos). Dá para sortear de novo três vezes antes de começar.',
       'Reflexo, físico, inteligência, frieza e carisma mexem nos atributos iniciais; o físico pesa nas provas longas e na chuva, a frieza nas disputas e na última volta, o carisma nos patrocinadores.',
-      'Três talentos ou defeitos ficam ocultos ("?" na ficha do piloto) e já agem desde a primeira corrida. A pista revela cada um: o de chuva na primeira corrida molhada, o de toque no primeiro toque.',
+      `Três talentos ou defeitos ficam ocultos ("?" na ficha do piloto) e já agem desde a primeira corrida. A pista revela cada um (o de chuva numa corrida molhada, o de toque num toque com outro carro), aos poucos: no máximo ${counted(TRAIT_REVEAL.MAX_PER_SEASON, 'descoberta', 'descobertas')} por temporada.`,
       'Quem nasce no interior começa na equipe menor do regional e paga viagens a cada etapa até se mudar para São Paulo.',
     ],
   },

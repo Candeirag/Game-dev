@@ -70,6 +70,7 @@ import {
   createSimCareer,
   percentile,
   profileForSeed,
+  revealStats,
   runSimulation,
   simulateCareer,
   summarize,
@@ -433,6 +434,40 @@ describe('agregados de carreiras montadas à mão', () => {
     const text = formatReport(summary);
     expect(text).toContain('Nascença média');
     expect(text).toContain('Dois defeitos');
+  });
+
+  it('revelações dos traços ocultos por temporada (Fase 8): por carreira, quantas sem nenhuma e o que sobra oculto', () => {
+    // A (6 temporadas): um traço na 2ª, outro na 1ª e o último na 4ª. B (4 temporadas): dois na 1ª e mais nenhum.
+    const withReveals = [
+      { ...a, birth: { ...a.birth, revealSeasons: [2, 1, 4] } },
+      { ...b, birth: { ...b.birth, revealSeasons: [1, 1] } },
+    ];
+    const reveals = revealStats(withReveals, 6);
+    expect(reveals.traits).toBe(3);
+    expect(reveals.bySeason.map((r) => r.season)).toEqual([1, 2, 3, 4, 5]);
+    expect(reveals.bySeason[0]).toEqual({ season: 1, careers: 2, perCareer: 1.5, none: 0, one: 1, more: 1, hiddenAfter: 1.5 });
+    expect(reveals.bySeason[1]).toMatchObject({ careers: 2, perCareer: 0.5, none: 1, one: 1, more: 0, hiddenAfter: 1 });
+    expect(reveals.bySeason[2]).toMatchObject({ careers: 2, perCareer: 0, none: 2, hiddenAfter: 1 });
+    expect(reveals.bySeason[3]).toMatchObject({ careers: 2, perCareer: 0.5, hiddenAfter: 0.5 });
+    // Só A disputou a 5ª temporada.
+    expect(reveals.bySeason[4]).toMatchObject({ careers: 1, perCareer: 0, hiddenAfter: 0 });
+    expect(reveals).toMatchObject({ firstSeasonCareers: 2, hiddenAfterFirst: 2, complete: 1, averageLastSeason: 4 });
+    // Uma amostra mais curta que a tabela mostra só as temporadas pedidas; sem as marcas, nenhuma revelação.
+    expect(revealStats(withReveals, 2).bySeason).toHaveLength(2);
+    expect(summary.reveals.bySeason[0]).toMatchObject({ careers: 2, perCareer: 0, none: 2, hiddenAfter: 3 });
+    const text = formatReport(summarize(withReveals, { seeds: 2, seasons: 6, firstSeed: 1, talent: 0 }));
+    expect(text).toContain('Revelações por temporada');
+    expect(text).toContain('no fim da 1ª temporada, 2 de 2 carreiras ainda tinham pelo menos um oculto (100%)');
+    expect(text).toContain('Revelaram todos na amostra: 1 de 2 carreiras (o último, na temporada 4,0 em média).');
+  });
+
+  it('nas carreiras de verdade, cada temporada da amostra tem no máximo uma revelação (Fase 8)', () => {
+    for (const career of small.samples) {
+      const seasons = career.birth.revealSeasons ?? [];
+      expect(seasons.length).toBeGreaterThan(0);
+      for (let season = 1; season <= SMALL.seasons; season++) expect(seasons.filter((s) => s === season).length).toBeLessThanOrEqual(1);
+    }
+    expect(small.summary.reveals.bySeason[0]).toMatchObject({ season: 1, careers: SMALL.seeds, more: 0, hiddenAfter: 2 });
   });
 
   it('o relatório mostra esses números e acerta o singular', () => {

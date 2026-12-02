@@ -166,6 +166,19 @@ export const TRAIT_REVEAL = {
   // Desgaste de pneus da pista (1 = médio) a partir do qual uma corrida completa revela o poupador
   // ou o gastador: 3 das 10 pistas do kart regional.
   HIGH_WEAR_TRACK: 1.1,
+  // Dano no carro numa corrida (a soma dos toques e rodadas; um abandono por batida vale 1) a partir do
+  // qual ela conta como batida e revela o corpo de ferro ou o frágil, mesmo sem abandono (Fase 8). 0,3 é
+  // o teto do toque de disputa lado a lado (`RACE_MOMENTS.CONTACT.PLAYER_DAMAGE`): daí para cima foi
+  // pancada. Só com o abandono, o gatilho acontecia em 30% das temporadas e 4 em cada 10 pilotos com o
+  // traço chegavam à 5ª temporada sem saber dele; com o dano forte, acontece em 64% das temporadas.
+  HARD_HIT_DAMAGE: 0.3,
+  // Revelações por temporada, no máximo (Fase 8). Quase todos os gatilhos acontecem cedo (a estreia
+  // na etapa 1, a classificação contra o companheiro nas duas primeiras, o balanço do ano na última)
+  // e os três traços saíam quase todos na primeira temporada: no simulador (50 carreiras), 2,64 das 3
+  // revelações eram dela e só 34% das carreiras a fechavam com algum traço oculto. Com uma por
+  // temporada, o traço cujo gatilho aconteceu numa temporada já servida espera o gatilho se repetir
+  // numa seguinte, e as três revelações se espalham pelas três primeiras temporadas.
+  MAX_PER_SEASON: 1,
 } as const;
 
 /* ------------------------------------------------------------------ */

@@ -22,7 +22,7 @@ import {
 } from '@/domain/schemas';
 import { STORY_CATEGORIES, type StoryCategory } from '@/domain/storyEvents';
 import { compareText } from '@/domain/text';
-import { RACE_MOMENTS } from '@/config/balance';
+import { BIRTH, RACE_MOMENTS } from '@/config/balance';
 import { APTITUDE_ORDER, BIRTH_TRAITS, FATHER_PROFESSIONS, MOTHER_PROFESSIONS } from '@/data/birth';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { SPONSOR_PROFILES, STORY_CHAINS, STORY_EVENT_CATALOG } from '@/data/events';
@@ -248,6 +248,12 @@ export interface BirthSample {
   region: 'capital' | 'interior';
   /** Talentos menos defeitos: com três traços, +1 (dois talentos) ou −1 (dois defeitos). */
   traitBalance: number;
+  /**
+   * Revelações dos talentos e defeitos ocultos (Fase 8): a temporada da carreira (1 = a de estreia) em
+   * que cada traço revelado até o fim da amostra apareceu, na ordem dos traços; os que continuam
+   * ocultos não entram. Sem valor nas carreiras montadas à mão (os testes): contam como nenhuma.
+   */
+  revealSeasons?: number[];
 }
 
 /** O piloto na criação (Fase 8): é por aqui que a seção 13 separa as carreiras por talento e por renda. */
@@ -563,6 +569,15 @@ function birthSample(career: CareerState): BirthSample {
 }
 
 /**
+ * As temporadas em que os traços de nascença do piloto da semente foram revelados, lidas das marcas
+ * que o motor grava em cada traço (`revealedSeason`). A carreira é a do fim da amostra: ainda é a do
+ * fundador, mesmo com uma sucessão aberta.
+ */
+function revealSeasons(career: CareerState): number[] {
+  return (career.birth?.traits ?? []).flatMap((t) => (t.revealedSeason === null ? [] : [t.revealedSeason]));
+}
+
+/**
  * Joga uma carreira com o robô e devolve uma linha por temporada disputada. Com `generations: 2`, a
  * carreira continua depois delas até a 2ª geração (`continueDynasty`, que mostra cada passo a
  * `onDynastyStep`, se houver), sem mudar as temporadas da amostra.
@@ -612,7 +627,7 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
       sample: {
         seed,
         profile,
-        birth: birth as BirthSample,
+        birth: { ...(birth as BirthSample), revealSeasons: revealSeasons(c) },
         creation: creation as CreationSample,
         seasons,
         ended,
@@ -719,6 +734,37 @@ export interface BirthGroupStats {
   noSeatPerCareer: number;
 }
 
+/** Até que temporada da carreira o relatório mostra as revelações dos traços ocultos (apresentação, não regra). */
+export const REVEAL_SEASONS = 5;
+
+/** Revelações dos talentos e defeitos ocultos numa temporada da carreira, somando as carreiras que a disputaram. */
+export interface RevealSeasonStats {
+  season: number;
+  careers: number;
+  /** Revelações por carreira, em média. */
+  perCareer: number;
+  /** Carreiras sem revelação na temporada, com uma e com duas ou mais. */
+  none: number;
+  one: number;
+  more: number;
+  /** Traços ainda ocultos no fechamento da temporada, em média por carreira. */
+  hiddenAfter: number;
+}
+
+/** As revelações dos talentos e defeitos ocultos ao longo da carreira (Fase 8: têm de vir espaçadas). */
+export interface RevealStats {
+  /** Traços ocultos com que cada piloto nasce. */
+  traits: number;
+  /** As primeiras temporadas da carreira (até REVEAL_SEASONS), uma linha por temporada disputada. */
+  bySeason: RevealSeasonStats[];
+  /** Carreiras que fecharam a 1ª temporada, e quantas delas com pelo menos um traço ainda oculto. */
+  firstSeasonCareers: number;
+  hiddenAfterFirst: number;
+  /** Carreiras que revelaram todos os traços até o fim da amostra, e a temporada média da última revelação. */
+  complete: number;
+  averageLastSeason: number;
+}
+
 export interface SimSummary {
   options: SimOptions;
   careers: number;
@@ -751,6 +797,8 @@ export interface SimSummary {
    */
   byBirth: BirthGroupStats[];
   byOrigin: BirthGroupStats[];
+  /** Revelações dos talentos e defeitos ocultos por temporada da carreira (Fase 8). */
+  reveals: RevealStats;
   /** Economia e portas (Fase 3). */
   doors: DoorStats;
   /** Lances decisivos (Fase 4). */
@@ -1274,6 +1322,42 @@ function birthGroup(group: BirthGroupStats['group'], samples: readonly CareerSam
   };
 }
 
+/**
+ * As revelações por temporada da carreira. Cada linha conta só as carreiras que disputaram aquela
+ * temporada inteira; uma carreira sem as marcas (montada à mão) conta como sem revelação.
+ */
+export function revealStats(samples: readonly CareerSample[], seasonsAsked: number): RevealStats {
+  const traits = BIRTH.TALENTS + BIRTH.DEFECTS + BIRTH.EXTRA_TRAITS;
+  const revealed = (c: CareerSample) => c.birth.revealSeasons ?? [];
+  const bySeason = Array.from({ length: Math.min(REVEAL_SEASONS, seasonsAsked) }, (_, i): RevealSeasonStats[] => {
+    const season = i + 1;
+    const played = samples.filter((c) => c.seasons.length >= season);
+    if (played.length === 0) return [];
+    const counts = played.map((c) => revealed(c).filter((s) => s === season).length);
+    return [
+      {
+        season,
+        careers: played.length,
+        perCareer: mean(counts),
+        none: counts.filter((n) => n === 0).length,
+        one: counts.filter((n) => n === 1).length,
+        more: counts.filter((n) => n >= 2).length,
+        hiddenAfter: mean(played.map((c) => traits - revealed(c).filter((s) => s <= season).length)),
+      },
+    ];
+  }).flat();
+  const first = samples.filter((c) => c.seasons.length >= 1);
+  const complete = samples.filter((c) => revealed(c).length >= traits);
+  return {
+    traits,
+    bySeason,
+    firstSeasonCareers: first.length,
+    hiddenAfterFirst: first.filter((c) => revealed(c).filter((s) => s <= 1).length < traits).length,
+    complete: complete.length,
+    averageLastSeason: mean(complete.map((c) => Math.max(...revealed(c)))),
+  };
+}
+
 /** Três grupos do mesmo tamanho (o do meio fica com a sobra) pela nota de nascença; empate pela semente. */
 export function birthTerciles(samples: readonly CareerSample[]): [CareerSample[], CareerSample[], CareerSample[]] {
   const sorted = [...samples].sort((a, b) => a.birth.score - b.birth.score || a.seed - b.seed);
@@ -1406,6 +1490,7 @@ export function summarize(samples: readonly CareerSample[], options: SimOptions)
         samples.filter((c) => c.birth.traitBalance < 0),
       ),
     ].filter((row): row is BirthGroupStats => row !== null),
+    reveals: revealStats(samples, options.seasons),
     doors,
     moments: momentStats(samples),
     events: eventStats(samples, options.seasons),
