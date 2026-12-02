@@ -625,8 +625,10 @@ export const RACE_MOMENTS = {
     MODERATE_MIN_CHANCE: [0.4, 0.15],
     // Lances com outro limite para a opção arriscada. Na chuva, ficar na pista vale a parada dos outros
     // quando dá certo, e o piloto agressivo aceita esse risco com menos chance. Até a Fase 7 valia o
-    // limite geral, e só 11% dos lances de chuva ficavam na pista (dos pilotos agressivos, 7%).
-    RISKY_MIN_CHANCE_BY_KIND: { rain: [0.65, 0.3] },
+    // limite geral, e só 12% dos lances de chuva ficavam na pista (dos pilotos agressivos, 7%). Com
+    // [66%, 37%], ficam na pista 25% dos lances com talento 0 (200 carreiras de 20 temporadas) e 25% e
+    // 37% com talento 4 e 8: quem anda melhor na chuva vê chance maior e arrisca mais.
+    RISKY_MIN_CHANCE_BY_KIND: { rain: [0.66, 0.37] },
   },
 } as const;
 

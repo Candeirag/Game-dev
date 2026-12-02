@@ -118,7 +118,7 @@ const riskyMinChanceByKind: Readonly<Partial<Record<MomentKind, readonly [number
 /**
  * A escolha do piloto quando o jogador não decide: a opção mais ousada cuja chance o estilo dele
  * aceita. Um piloto cauteloso só arrisca com 75% de chance; um agressivo, com 45% (na chuva, ficar na
- * pista: 65% e 30%). A opção moderada, que não tem toque, vale com 40% a 15%. Sem sorteio.
+ * pista: 66% e 37%). A opção moderada, que não tem toque, vale com 40% a 15%. Sem sorteio.
  */
 export function chooseByStyle(moment: RaceMoment, score: number): MomentChoice {
   const t = clamp(score, 0, 100) / 100;
