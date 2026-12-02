@@ -119,8 +119,10 @@ export function generateChild(career: CareerState, seed: number): Child {
   const rng = createRng(seed);
   const player = getPlayer(career);
   const partnerTalent = career.family.partner?.talent ?? 65;
-  // O potencial do jogador cai com a idade; a herança usa o melhor que ele já teve.
-  const parentTalent = Math.max(player.potential, ...TRAINABLE_ATTRIBUTES.map((k) => player.attributes[k]));
+  // O potencial do jogador cai com a idade; a herança usa o melhor que ele já teve. Acima do teto, só
+  // parte entra (Fase 8: o talento excepcional não se herda inteiro).
+  const peak = Math.max(player.potential, ...TRAINABLE_ATTRIBUTES.map((k) => player.attributes[k]));
+  const parentTalent = Math.min(peak, FAMILY.TALENT_PARENT_CEILING) + Math.max(0, peak - FAMILY.TALENT_PARENT_CEILING) * FAMILY.TALENT_PARENT_ABOVE_CEILING;
   const first = pick(rng, CHILD_TRAITS);
   const second = pick(rng, CHILD_TRAITS);
   const traits: ChildTrait[] = rng.next() < 0.6 && second !== first ? [first, second] : [first];

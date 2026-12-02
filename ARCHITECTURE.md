@@ -486,6 +486,12 @@ Na sucessão, a vaga na equipe da família ficava ao alcance em 1 a 3 de 50 carr
 
 No simulador (50 × 15), a vaga da família ficou ao alcance em 12 de 50 sucessões com o robô mediano (antes, 1), 12 com o bom (antes, 2) e 21 com o excelente (antes, 0), e o robô a escolheu em todas; com o mediano e o bom, 24%, logo abaixo da meta de 25% da fase. O herdeiro assume mais velho e mais acima (talento 0: 18,3 → 19,9 anos, degrau 2,6 → 3,7; talento 8: 18,6 → 20,8 anos, degrau 2,9 → 4,8), e a família, que segue com a equipe grande por mais tempo, deixa mais (mediana com o herdeiro, talento 8: R$ 130 milhões → R$ 163 milhões).
 
+### A 2ª geração sem dominar com o talento alto
+
+Com o robô excelente (talento 8), a 2ª geração era campeã em cerca de 30% das temporadas, com até 18 títulos numa carreira (a 1ª geração, em 8%). Com o robô mediano, o simulador também via, numa amostra de 50 carreiras, uma 2ª geração com 11 títulos. A regra do jogo que mudou é a herança do talento excepcional (`FAMILY.TALENT_PARENT_CEILING`, `TALENT_PARENT_ABOVE_CEILING`, em `generateChild`): do nível do pai ou da mãe acima de 92, só metade entra na conta (um teto 98 conta como 95). Com um pai de teto 96 e parceiro de aptidão 68, os filhos têm teto médio de 86,5 (antes, 87,6) e 27% chegam a 90 (antes, 35%); abaixo de 92, nada muda. É um freio que pesa no topo: pega o fundador fora de série (e o do robô excelente, cujo melhor atributo chega a 99 com o bônus do simulador) e quase nada do piloto comum.
+
+Sozinha, a regra tira pouco do domínio do talento 8 (sondas de 25 carreiras: 32% → 30% das temporadas com título; com o teto em 88, 27%; com a herança mais fraca, 0,45 do pai e 0,35 de acaso, 28%). O que sustenta o domínio é o bônus do simulador no herdeiro (ver o item seguinte).
+
 ## Determinismo e isolamento da sorte
 
 - `hashSeed(seed, temporada, etapa, 'qualifying')` gera a semente de cada sessão.
