@@ -16,7 +16,7 @@ import { PLAYER_BACKGROUNDS } from '@/data/rules';
 import { MOMENT_TEXTS } from '@/data/raceMoments';
 import { TRANSITION_ROLE_INFO } from '@/data/transition';
 import { type DynastyStats, type GenerationStats, type InheritanceStats, PAIRED_MEASURES, type PairedMeasure, SIM_DYNASTY } from './dynasty';
-import { BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
+import { BOT_FAMILY_WAIT_AGE, BOT_TRANSITION_ORDER, type MomentPolicy } from './policy';
 import type { BirthGroupStats, EventCountStats, MomentCountStats, MomentEdgeStats, SimSummary, UnlockSample } from './run';
 import type { ProgressStats } from './progress';
 import type { BandStats, GridCell, IncomeBand, RoundTimeStats, TalentBand, TargetId, TargetStats, TargetStatus } from './targets';
@@ -807,11 +807,13 @@ function dynastySection(d: DynastyStats): string[] {
         'vira dirigente (compra uma equipe se o preço couber no caixa com folga, senão aceita um cargo, senão acompanha de fora) e',
         `passa o comando em vida quando um filho com carreira de piloto chega aos ${SIM_DYNASTY.HEIR_RACING_AGE} anos, mas espera enquanto um filho`,
         'mais novo, que já corre ou quer correr, parecer mais promissor (pela avaliação dos treinadores, pelo teste no kart e pelos',
-        `talentos e defeitos revelados). Aos ${SIM_DYNASTY.HANDOVER_AGE} anos, a espera acaba: passa o comando ao filho piloto ou, sem filho`,
+        `talentos e defeitos revelados) e, até os ${BOT_FAMILY_WAIT_AGE} anos do herdeiro, enquanto ele não alcança a equipe da família (a`,
+        'categoria dela ou um degrau vizinho), se ela corre acima dele.',
+        `Aos ${SIM_DYNASTY.HANDOVER_AGE} anos, a espera acaba: passa o comando ao filho piloto ou, sem filho`,
         'piloto, ao parente jovem. Morrer antes também abre a sucessão. O robô escolhe o herdeiro entre os filhos que já correm,',
         'sobretudo pela avaliação dos treinadores e pelo teste no kart (o degrau em que corre, os talentos e defeitos revelados e a',
-        'idade também contam); o parente jovem só herda quando nenhum filho corre. A vaga: uma equipe da frente, se o patrimônio herdado cobrir;',
-        'senão, a da família; senão, a equipe em que o herdeiro já corria. A 2ª geração corre até os',
+        'idade também contam); o parente jovem só herda quando nenhum filho corre. A vaga: a da família, quando está ao alcance;',
+        'senão, uma equipe da frente, se o patrimônio herdado cobrir; senão, a equipe em que o herdeiro já corria. A 2ª geração corre até os',
         `${SIM_DYNASTY.RETIRE_AGE} anos ou ${SIM_DYNASTY.GEN2_MAX_SEASONS} temporadas e, no fim de cada uma, fica com a proposta da equipe da família quando ela está`,
         'no degrau mais alto ao alcance (senão, a equipe mais forte, como sempre). Aqui a 1ª geração conta a vida de piloto',
         'inteira: as temporadas da amostra e as que vieram até parar (as seções 1 a 10 contam só as da amostra). "Temporadas"',

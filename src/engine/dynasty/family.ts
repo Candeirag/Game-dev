@@ -407,13 +407,23 @@ export function closeChildSeason(
 }
 
 function meetsRequirements(child: Child, racing: ChildRacing, category: CategoryDefinition, season: number): boolean {
+  return racerMeetsRequirements(child.driver, racing, category, season);
+}
+
+/**
+ * Um piloto da família com carreira própria (um filho que corre, o parente jovem) cumpre os requisitos
+ * de entrada da categoria na temporada dada: idade, pontos de licença na janela, reputação e
+ * experiência. É a conta da promoção dos filhos; a vaga do herdeiro na equipe da família um degrau
+ * acima usa a mesma (Fase 8).
+ */
+export function racerMeetsRequirements(driver: Driver | null, racing: ChildRacing, category: CategoryDefinition, season: number): boolean {
   const req = category.requirements;
   const points = racing.license.filter((h) => h.season > season - LICENSE_WINDOW_SEASONS).reduce((sum, h) => sum + h.points, 0);
   return (
-    (child.driver?.age ?? 0) >= req.minAge &&
+    (driver?.age ?? 0) >= req.minAge &&
     points >= req.licensePoints &&
     racing.reputation >= req.minReputation &&
-    Math.floor(child.driver?.attributes.experience ?? 0) >= req.minExperience
+    Math.floor(driver?.attributes.experience ?? 0) >= req.minExperience
   );
 }
 

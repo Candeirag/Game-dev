@@ -154,8 +154,10 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   ou, sem filho piloto, ao parente jovem (morrer antes também abre a sucessão). O robô escolhe o
   herdeiro entre os filhos que já correm, sobretudo pela avaliação dos treinadores e pelo teste no
   kart (o degrau em que corre, os talentos e defeitos revelados e a idade também contam); o parente
-  jovem só herda quando nenhum filho corre. A vaga: uma equipe da
-  frente, se o patrimônio cobrir; senão, a da família; senão, a equipe em que já corria. A 2ª
+  jovem só herda quando nenhum filho corre. Desde a Fase 8, o robô também espera, até os 21 anos do
+  herdeiro, enquanto ele não alcança a equipe da família (a categoria dela ou um degrau vizinho), se
+  ela corre acima dele. A vaga: a da família, quando está ao alcance; senão, uma equipe da frente, se
+  o patrimônio cobrir; senão, a equipe em que já corria (até a Fase 7, a da frente vinha antes). A 2ª
   geração corre até os 36 anos ou 22 temporadas e, no fim de cada uma, fica com a proposta da
   equipe da família quando ela está no degrau mais alto ao alcance (senão, a equipe mais forte,
   como o robô de sempre). O bônus de talento (`--talent`) vale para o piloto de cada geração: o

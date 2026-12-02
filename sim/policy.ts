@@ -10,6 +10,7 @@
  */
 import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode, TeamListing } from '@/domain/schemas';
 import { BIRTH_TRAITS } from '@/data/birth';
+import { compareText } from '@/domain/text';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
 import type { ScoutBand } from '@/data/heritage';
@@ -269,6 +270,11 @@ export interface LifePolicy {
   heirChoice?: 'first' | 'outlook';
   /** No fim de cada temporada de piloto, prefere a equipe da família (`OfferPreference.familyTeam`). */
   familyTeamFirst?: boolean;
+  /**
+   * Como dirigente, espera para passar o comando enquanto o herdeiro das pistas, ainda jovem, não
+   * alcança a equipe da família (Fase 8: `botWaitsForFamilyTeam`). Vale com `heirChoice: 'outlook'`.
+   */
+  familyTeamForHeir?: boolean;
   choices?: Choices;
 }
 
@@ -322,8 +328,20 @@ export const BOT_HEIR_SCORE = {
   YOUTH_AGE: 18,
 } as const;
 
-/** A ordem em que o robô escolhe a vaga do herdeiro piloto (a primeira disponível). */
-export const BOT_HEIR_SEAT_ORDER = ['top', 'family', 'current'] as const satisfies readonly engine.HeirSeat[];
+/**
+ * A ordem em que o robô escolhe a vaga do herdeiro piloto (a primeira disponível). Fase 8: a equipe da
+ * família vem primeiro (o robô espera o herdeiro alcançá-la, `botWaitsForFamilyTeam`, e a vaga nela não
+ * custa nada); a equipe da frente, paga com a herança, fica para quando ela não está ao alcance. Até a
+ * Fase 7 a da frente vinha primeiro.
+ */
+export const BOT_HEIR_SEAT_ORDER = ['family', 'top', 'current'] as const satisfies readonly engine.HeirSeat[];
+
+/**
+ * Até esta idade do herdeiro das pistas, o robô dirigente espera para passar o comando enquanto a
+ * equipe da família corre acima do alcance dele (Fase 8). É política do robô: o herdeiro segue a
+ * carreira própria, com o apoio da família, e sobe pelos resultados.
+ */
+export const BOT_FAMILY_WAIT_AGE = 21;
 
 /** A pontuação que o robô dá a um herdeiro pelo que se sabe dele (`BOT_HEIR_SCORE`). */
 export function botHeirScore(outlook: engine.HeirOutlook): number {
@@ -374,6 +392,40 @@ export function botChildProspect(child: Child): number {
 }
 
 /**
+ * O filho que o robô vê como herdeiro das pistas antes da sucessão: entre os que correm, o de maior
+ * pontuação pelo que se vê, na escala de `botHeirScore` (`botChildProspect`, mais o degrau em que corre
+ * e menos a idade acima de YOUTH_AGE); no empate, o mais velho e o id.
+ */
+export function botLikelyHeir(career: CareerState): Child | undefined {
+  const score = BOT_HEIR_SCORE;
+  return career.family.children
+    .flatMap((k) =>
+      k.stage === 'racing' && k.driver !== null && k.racing !== null
+        ? [{ k, s: botChildProspect(k) + getCategory(k.racing.categoryId).tier * score.TIER - Math.max(0, k.age - score.YOUTH_AGE) * score.AGE }]
+        : [],
+    )
+    .sort((a, b) => b.s - a.s || b.k.age - a.k.age || compareText(a.k.id, b.k.id))[0]?.k;
+}
+
+/**
+ * O robô espera mais um ano para passar o comando, pela equipe da família (Fase 8, com
+ * `familyTeamForHeir`)? Sim enquanto o filho que ele vê como herdeiro (`botLikelyHeir`) tem menos de
+ * BOT_FAMILY_WAIT_AGE anos, ainda não alcança a vaga da família (`engine.familySeatCategory`: a
+ * categoria dele ou um degrau vizinho) e a equipe da família corre acima dele: subindo pelos
+ * resultados, ele chega perto dela. Até a Fase 7 o robô passava o comando com o herdeiro no kart, e a
+ * vaga da família ficava ao alcance em 1 a 3 de 50 sucessões.
+ */
+export function botWaitsForFamilyTeam(career: CareerState, policy: LifePolicy): boolean {
+  if (!policy.familyTeamForHeir) return false;
+  const heir = botLikelyHeir(career);
+  if (!heir?.racing || heir.age >= BOT_FAMILY_WAIT_AGE || engine.familySeatCategory(career, heir) !== null) return false;
+  const tier = getCategory(heir.racing.categoryId).tier;
+  const m = career.management;
+  const teams = [...(m?.position === 'owner' ? [m.categoryId] : []), ...career.finance.stakes.filter((x) => x.share >= 1).map((x) => x.categoryId)];
+  return teams.some((categoryId) => getCategory(categoryId).tier > tier);
+}
+
+/**
  * O robô dirigente passa o comando em vida neste fechamento? Aos `handoverAge` anos ou, com
  * `handoverHeirAge`, assim que um filho com carreira de piloto chega a essa idade. Com
  * `transitionFirst`, espera o ano de transição enquanto algum papel estiver ao alcance. Com
@@ -399,7 +451,7 @@ export function botWantsHandover(career: CareerState, policy: LifePolicy): boole
       (k.stage === 'racing' || ((k.stage === 'child' || k.stage === 'karting') && k.interest >= FAMILY.CAREER_INTEREST)) &&
       botChildProspect(k) > best,
   );
-  return !coming;
+  return !coming && !botWaitsForFamilyTeam(career, policy);
 }
 
 /** A equipe à venda que o robô dirigente compraria agora: a mais cara que caiba em BOT_BUY_CASH_SHARE do caixa. */

@@ -16,6 +16,7 @@ import {
   type RaceMoment,
   canAcceptOffer,
   childScoutReport,
+  familySeatCategory,
   getPlayer,
   heirOutlook,
   heirSeatOptions,
@@ -38,14 +39,18 @@ import {
   heirTakesOver,
 } from '../sim/dynasty';
 import {
+  BOT_FAMILY_WAIT_AGE,
   BOT_HEIR_SCORE,
   BOT_HEIR_SEAT_ORDER,
   botChildProspect,
   botChooseHeir,
   botHeirScore,
+  botLikelyHeir,
   botSuccession,
+  botWaitsForFamilyTeam,
   botWantsHandover,
   pickBestOffer,
+  playExecutiveRound,
   playRound,
   resolvePending,
 } from '../sim/policy';
@@ -1776,6 +1781,66 @@ describe('o robô na sucessão (Fase 6)', () => {
     // A idade-limite do pai encerra a espera.
     const old: CareerState = { ...c, drivers: c.drivers.map((d) => (d.isPlayer ? { ...d, age: 60 } : d)) };
     expect(botWantsHandover(old, { ...policy, heirChoice: 'outlook' })).toBe(true);
+  });
+
+  it('espera o herdeiro alcançar a equipe da família antes de passar o comando, até BOT_FAMILY_WAIT_AGE (Fase 8)', async () => {
+    const { newCareer, playSeason } = await import('./helpers');
+    const { retireFromDriving, startChildCareer, startExecutiveSeason } = await import('@/engine');
+    const closed = resolvePending(playSeason(newCareer(9)));
+    const exec = retireFromDriving({ ...closed, finance: { ...closed.finance, cash: 40_000_000 } });
+    // Dono de uma equipe da Fórmula Sprint, no fechamento do ano.
+    const listing = exec.executiveOffseason!.listings.find((l) => l.categoryId === 'f3')!;
+    let owner = startExecutiveSeason(resolvePending(exec), { kind: 'buy', listingId: listing.id });
+    while (owner.nextRoundIndex < owner.calendar.length) owner = playExecutiveRound(resolvePending(owner));
+    owner = resolvePending(owner);
+    expect(owner.management).toMatchObject({ position: 'owner', categoryId: 'f3' });
+    const child = (id: string, age: number, talent: number): CareerState['family']['children'][number] => ({
+      id,
+      firstName: id,
+      lastName: 'Teste',
+      nationality: 'BR',
+      age,
+      traits: ['calm'],
+      talent,
+      interest: 80,
+      bond: 70,
+      stage: 'child',
+      kartFunding: 'none',
+      kartYears: 4,
+      support: 'none',
+      driver: null,
+      racing: null,
+      birthTraits: [],
+      kartTest: null,
+    });
+    /** O herdeiro (um filho só, que corre) com a idade e a categoria dadas. */
+    const withHeir = (age: number, categoryId: CareerState['categoryId']): CareerState => {
+      const c = startChildCareer({ ...owner, family: { ...owner.family, children: [child('herdeiro', age, 88)] } }, 'herdeiro', 'full');
+      return {
+        ...c,
+        family: { ...c.family, children: c.family.children.map((k) => (k.racing ? { ...k, racing: { ...k.racing, categoryId } } : k)) },
+      };
+    };
+    const policy = { handoverHeirAge: 18, handoverAge: 60, heirChoice: 'outlook' as const, familyTeamForHeir: true };
+    // No kart, com a equipe da família três degraus acima: espera.
+    const kart = withHeir(18, 'kart-national');
+    expect(botLikelyHeir(kart)?.id).toBe('herdeiro');
+    expect(familySeatCategory(kart, botLikelyHeir(kart)!)).toBeNull();
+    expect(botWaitsForFamilyTeam(kart, policy)).toBe(true);
+    expect(botWantsHandover(kart, policy)).toBe(false);
+    // Sem a política, passa o comando como sempre.
+    expect(botWantsHandover(kart, { ...policy, familyTeamForHeir: false })).toBe(true);
+    // Na categoria da equipe, ou num degrau vizinho ao alcance, passa: a vaga da família está ali.
+    const there = withHeir(18, 'f3');
+    expect(familySeatCategory(there, botLikelyHeir(there)!)).toBe('f3');
+    expect(botWantsHandover(there, policy)).toBe(true);
+    const above = withHeir(18, 'f2');
+    expect(familySeatCategory(above, botLikelyHeir(above)!)).toBe('f3');
+    expect(botWantsHandover(above, policy)).toBe(true);
+    // Na idade-limite da espera, passa mesmo longe da equipe da família.
+    expect(botWantsHandover(withHeir(BOT_FAMILY_WAIT_AGE, 'kart-national'), policy)).toBe(true);
+    // Na sucessão, a vaga da família vem antes da equipe da frente na ordem do robô.
+    expect(BOT_HEIR_SEAT_ORDER[0]).toBe('family');
   });
 });
 

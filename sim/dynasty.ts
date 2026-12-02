@@ -6,10 +6,11 @@
  * (compra uma equipe se o caixa permitir, aceita um cargo ou acompanha de fora) e passa o comando em
  * vida quando um filho com carreira de piloto chega a HEIR_RACING_AGE, mas espera enquanto um filho
  * mais novo, que já corre ou quer correr, parecer mais promissor (`botWantsHandover`,
- * `botChildProspect`); aos HANDOVER_AGE anos a espera acaba e, sem filho piloto, o parente jovem
+ * `botChildProspect`) e, até BOT_FAMILY_WAIT_AGE anos do herdeiro, enquanto ele não alcança a equipe da
+ * família (`botWaitsForFamilyTeam`); aos HANDOVER_AGE anos a espera acaba e, sem filho piloto, o parente jovem
  * herda. Morrer antes também abre a sucessão. O robô escolhe o herdeiro e a vaga dele pelo que se vê
  * (`botChooseHeir`: entre os filhos que já correm, sobretudo pela avaliação dos treinadores e pelo
- * teste no kart; o parente jovem só sem filho piloto), e a 2ª geração corre até RETIRE_AGE ou, no
+ * teste no kart; o parente jovem só sem filho piloto; a vaga da família primeiro), e a 2ª geração corre até RETIRE_AGE ou, no
  * máximo, GEN2_MAX_SEASONS temporadas, aceitando a proposta da equipe da família quando ela está no
  * degrau mais alto ao alcance (`OfferPreference.familyTeam`). O bônus de talento do simulador vale
  * para o piloto de cada geração (`heirTakesOver`).
@@ -76,6 +77,7 @@ export function dynastyPolicy(choices: Choices): LifePolicy {
     buyTeam: true,
     transitionFirst: true,
     familyTeamFirst: true,
+    familyTeamForHeir: true,
     handoverAge: SIM_DYNASTY.HANDOVER_AGE,
     handoverHeirAge: SIM_DYNASTY.HEIR_RACING_AGE,
     choices,
