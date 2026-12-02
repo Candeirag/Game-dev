@@ -4,7 +4,7 @@
  * sorteou.
  */
 import { describe, expect, it } from 'vitest';
-import { APTITUDE_LINKS, BIRTH, TRAIT_EFFECTS } from '@/config/balance';
+import { APTITUDE_EFFECTS, APTITUDE_LINKS, BIRTH, TRAIT_EFFECTS } from '@/config/balance';
 import { TRAIT_IDS, type Birth, type CareerState, type RaceEvent, type RoundRecord, type TraitId } from '@/domain/schemas';
 import { BIRTH_ORIGIN_INFO, BIRTH_ORIGIN_ORDER, BIRTH_TRAITS, FATHER_PROFESSIONS, HOMETOWNS, MOTHER_PROFESSIONS } from '@/data/birth';
 import { getTrack } from '@/data/tracks';
@@ -151,7 +151,15 @@ describe('corpo e mente na ficha inicial', () => {
     expect(birthAttributeBonus({ ...flat, composure: 20 }).consistency).toBe(Math.round(-30 * APTITUDE_LINKS.composure.consistency));
     // O carisma não mexe em atributo de pilotagem.
     expect(birthAttributeBonus({ ...flat, charisma: 95 })).toEqual(birthAttributeBonus(flat));
-    expect(birthPotentialBonus({ ...flat, reflexes: 90, physique: 90, intelligence: 90, composure: 90 })).toBe(4);
+    // Potencial: a média das quatro aptidões de pilotagem, até o teto para cada lado.
+    expect(birthPotentialBonus({ ...flat, reflexes: 60, physique: 60, intelligence: 60, composure: 60 })).toBe(
+      Math.round(10 * APTITUDE_EFFECTS.POTENTIAL_PER_POINT),
+    );
+    expect(birthPotentialBonus({ ...flat, reflexes: 40, physique: 40, intelligence: 40, composure: 40 })).toBe(
+      Math.round(-10 * APTITUDE_EFFECTS.POTENTIAL_PER_POINT),
+    );
+    expect(birthPotentialBonus({ ...flat, reflexes: 90, physique: 90, intelligence: 90, composure: 90 })).toBe(APTITUDE_EFFECTS.POTENTIAL_BONUS_MAX);
+    expect(birthPotentialBonus({ ...flat, reflexes: 15, physique: 15, intelligence: 15, composure: 15 })).toBe(-APTITUDE_EFFECTS.POTENTIAL_BONUS_MAX);
     expect(birthPotentialBonus(flat)).toBe(0);
     expect(birthScore({ reflexes: 40, physique: 50, intelligence: 60, composure: 70, charisma: 80 })).toBe(60);
   });

@@ -189,8 +189,9 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
     nas temporadas da amostra, como a seção 4. "Talento" é o potencial do piloto na criação (o do
     perfil mais o bônus do nascimento; o bônus de `--talent` não conta) e "renda", a soma das faixas
     de renda da mãe e do pai (de 2 a 6; "pobre" é o corte da conquista de quem nasce pobre e chega
-    ao topo). Hoje o potencial é quase todo do perfil: a linha "carreiras por potencial" e a tabela
-    dos perfis mostram como a amostra se divide pelos cortes;
+    ao topo). O perfil dá a base do potencial e o nascimento soma ou tira até 5 pontos (desde a
+    Fase 8): a linha "carreiras por potencial" e a tabela dos perfis mostram como a amostra se divide
+    pelos cortes;
   - a nota × resultado conta as temporadas de piloto das duas gerações (a 1ª com a vida de piloto
     inteira), pela nota geral no começo da temporada e pela vantagem sobre o grid (a nota menos o
     nível médio dos pilotos da categoria). A meta de atributos olha a vantagem: a posição média tem

@@ -93,7 +93,7 @@ Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durant
 | Frieza       | Consistência +0,10; defesa +0,08                | Disputas de posição; na última volta, disputa mais firme e até 35% menos erros                         |
 | Carisma      | -                                               | Propostas de patrocínio até 20% maiores (ou menores) e satisfação dos patrocinadores                   |
 
-A média de reflexo, físico, inteligência e frieza soma 0,1 ponto de potencial por ponto acima de 50.
+A média de reflexo, físico, inteligência e frieza soma 0,3 ponto de potencial por ponto acima de 50 (e tira, abaixo de 50), até 5 pontos para cada lado: um nascimento muito bom leva o talento natural de 92 a 97, e um muito ruim deixa o piloto técnico em 81. Até a Fase 8 eram 0,1 por ponto (um ponto, raramente dois), e o potencial era quase todo do perfil escolhido.
 
 **Talentos e defeitos ocultos.** Dezesseis no catálogo, em oito pares opostos. Cada piloto nasce com três: um talento, um defeito e um terceiro qualquer (nunca os dois de um par). Ficam como "?" na ficha e já agem desde a primeira corrida; a pista revela cada um, com uma mensagem, e o par tem o mesmo tipo de gatilho, para o jogador não saber qual dos dois tem até acontecer.
 

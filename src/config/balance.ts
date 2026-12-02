@@ -104,8 +104,14 @@ export const APTITUDE_LINKS = {
  * Corpo e mente ao longo da carreira. `k` é a aptidão em relação a 50, de −1 (0) a +1 (100).
  */
 export const APTITUDE_EFFECTS = {
-  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50.
-  POTENTIAL_PER_POINT: 0.1,
+  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50 (ou
+  // tira, abaixo de 50), até POTENTIAL_BONUS_MAX pontos para cada lado. A média das quatro aptidões
+  // tem desvio de 7,5: um nascimento muito bom (média 65 ou mais, um em cada quarenta) soma 5
+  // pontos, o teto, e um muito ruim tira 5. Era 0,1 até a Fase 8 (um ponto, raramente dois): o
+  // potencial era quase todo do perfil escolhido, e o piloto técnico (86) nunca passava de "talento
+  // fraco". Com 0,3, cada perfil se espalha por duas faixas de talento (BALANCE_TARGETS.TALENT).
+  POTENTIAL_PER_POINT: 0.3,
+  POTENTIAL_BONUS_MAX: 5,
   // Reflexo: a dispersão da reação na largada cai até 30% (e sobe até 30% com reflexo 0).
   REFLEX_START_SPREAD: 0.3,
   // Físico: o cansaço das provas longas cai até 40%. Prova longa vai de 20 minutos (peso 0) a 60
@@ -1163,11 +1169,12 @@ export const ROUND_PACING = {
 export const BALANCE_TARGETS = {
   // Faixas de talento, pelo potencial do piloto na criação (o do perfil escolhido mais o bônus do
   // nascimento, de 0 a 100; o bônus de talento do simulador não conta): "alto" a partir de
-  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. Hoje o potencial é quase todo do
-  // perfil (92 no talento natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira
-  // um ponto, raramente dois: com estes cortes, "alto" é o talento natural, "mediano" é o lutador
-  // (e o técnico que nasceu com +1) e "fraco" é o resto dos técnicos. A seção 13 mostra quantas
-  // carreiras de cada perfil caem em cada faixa.
+  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. O perfil dá a base (92 no talento
+  // natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira até 5 pontos
+  // (APTITUDE_EFFECTS.POTENTIAL_PER_POINT): com estes cortes, o talento natural fica quase todo em
+  // "alto" (um em cada cinco cai para "mediano"), o lutador se divide entre as três faixas e o
+  // técnico, entre "fraco" e "mediano". A seção 13 mostra quantas carreiras de cada perfil caem em
+  // cada faixa.
   TALENT: { HIGH_FROM: 91, LOW_UP_TO: 86 },
   // Faixas de renda da família (a soma das faixas da mãe e do pai, de 2 a 6): "pobre" até
   // ACHIEVEMENT_RULES.POOR_INCOME_MAX, o mesmo corte da conquista de quem nasce pobre e chega ao

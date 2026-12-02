@@ -609,7 +609,7 @@ function targetsSection(t: TargetStats, summary: SimSummary): string[] {
         `geração só). As três primeiras metas e a grade de renda e talento contam as carreiras da 1ª geração nas temporadas da`,
         `amostra, como a seção 4: chegar ${top} é disputar uma temporada lá. "Talento" é o potencial do piloto na criação (o do`,
         'perfil mais o bônus do nascimento, sem o bônus de talento do simulador); "renda", a soma das faixas de renda da mãe e do',
-        'pai. Hoje o potencial é quase todo do perfil: a tabela dos perfis mostra quantas carreiras de cada um caem em cada faixa.',
+        'pai. O perfil dá a base do potencial e o nascimento soma ou tira até 5 pontos: a tabela dos perfis mostra quantas carreiras de cada um caem em cada faixa.',
         'A nota × resultado conta as temporadas de piloto das duas gerações, a 1ª com a vida de piloto inteira (com',
         '--generations 1, só as temporadas da amostra): a nota é a geral no começo da temporada, e a vantagem sobre o grid é ela',
         'menos o nível médio dos pilotos da categoria (a nota sozinha se confunde com a categoria, porque quem melhora sobe de',

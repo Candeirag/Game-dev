@@ -173,3 +173,18 @@ pontos.
   eventos de gestão em variantes (17) só existem no modo dirigente, que as carreiras de referência não
   têm; os nomes do kart (18) e o gênero das pistas (19) são texto, que fica fora do `hash`; e o número
   da versão do save (12) também fica fora dele.
+
+## Fase 8 (02/12/2026): equilíbrio do talento e da economia
+
+Ajustes de equilíbrio que mudam as carreiras de propósito. O arquivo foi regravado a cada um, sempre
+com os mesmos 65 pontos.
+
+- **O nascimento pesa mais no potencial** (`APTITUDE_EFFECTS.POTENTIAL_PER_POINT` de 0,1 para 0,3,
+  até 5 pontos para cada lado). A carreira A mudou inteira: o potencial do piloto de referência é
+  outro, e com ele a evolução e os resultados. **Carreira A: sorteio novo.** No terceiro sorteio da
+  semente `20260321` (`birthAttempt: 2`, o das Fases 4 a 7) o piloto passou a nascer com potencial
+  mais baixo e ficava no kart (três temporadas no regional, uma no Brasileiro e a volta ao regional),
+  sem disputar nenhuma corrida de monoposto. A carreira A usa agora o primeiro sorteio da mesma
+  semente (`birthAttempt: 0`): duas temporadas no kart regional (4º e 2º), uma no kart nacional
+  (2º) e duas na Fórmula Júnior (5º e 6º), subindo para a Fórmula Sprint na última virada, que é o
+  caminho que o teste confere. A carreira C (o save de Fórmula Elite, sem nascimento) não mudou.
