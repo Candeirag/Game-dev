@@ -16,7 +16,7 @@ export const AWARD_INFO: Readonly<Record<AwardKind, { name: string; description:
   },
   overtake: {
     name: 'Ultrapassagem do ano',
-    description: 'A corrida de recuperação mais bonita da temporada.',
+    description: 'A corrida de recuperação mais bonita da temporada: posições ganhas na pista, em ultrapassagens fora dos lances decisivos.',
   },
   team: {
     name: 'Equipe do ano',

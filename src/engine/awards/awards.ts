@@ -8,9 +8,12 @@
  * - **Piloto do ano**: pontos (em relação ao campeão), vitórias e o que o piloto tirou acima do
  *   carro (a posição que a força da equipe prometia menos a que ele conseguiu).
  * - **Revelação**: o melhor no campeonato entre os titulares mais jovens do grid.
- * - **Ultrapassagem do ano**: a escalada até o pódio mais bonita do ano (posições ganhas, com bônus
- *   para quem terminou em 1º e para a chuva); sem nenhuma até o pódio, a maior escalada; sem nenhuma
- *   escalada, quem mais ultrapassou no ano.
+ * - **Ultrapassagem do ano**: a escalada até o pódio mais bonita do ano (posições ganhas na pista, com
+ *   bônus para quem terminou em 1º e para a chuva); sem nenhuma até o pódio, a maior escalada; sem
+ *   nenhuma escalada, quem mais ultrapassou no ano. Desde a Fase 8 só valem as posições ganhas em
+ *   ultrapassagens (`trackGain`): o que veio da parada na hora certa, da estratégia ou do abandono de
+ *   quem estava na frente não é ultrapassagem. E a régua é a mesma para todos (`awardOvertakes`): as
+ *   disputas do piloto do jogador nas voltas de lance decisivo, que só ele tem, ficam fora da conta.
  * - **Equipe do ano**: pontos (em relação à campeã) e o que a equipe tirou acima da força do carro.
  *
  * `seasonAwards` roda no fechamento (piloto e dirigente), antes de a temporada ser arquivada. Os
@@ -19,13 +22,13 @@
  * `awardInterest`).
  */
 import { AWARDS } from '@/config/balance';
-import type { AwardKind, CareerState, CategoryId, SeasonAward } from '@/domain/schemas';
+import type { AwardKind, CareerState, CategoryId, RaceEntryResult, RaceResult, RoundRecord, SeasonAward } from '@/domain/schemas';
 import { compareText, counted } from '@/domain/text';
 import { trackRef } from '@/domain/trackNames';
 import { getTrack } from '@/data/tracks';
 import { computeDriverStandings, computeTeamStandings } from '../championship/standings';
 import { rankTeams } from '../world/generation';
-import { familyDriverIds, fullName } from '../career/selectors';
+import { familyDriverIds, formerCharacterIds, fullName } from '../career/selectors';
 
 interface Scored<T> {
   item: T;
@@ -37,6 +40,46 @@ interface Scored<T> {
 
 function best<T>(list: readonly Scored<T>[]): Scored<T> | undefined {
   return [...list].sort((a, b) => b.score - a.score || a.position - b.position || compareText(a.id, b.id))[0];
+}
+
+/**
+ * Posições ganhas na pista numa corrida: do que o piloto subiu do grid à chegada, a parte conquistada
+ * em ultrapassagens (nunca mais que as ultrapassagens que ele fez, nem mais que o que subiu). Quem
+ * ganha dez posições porque os outros pararam nos boxes e passa um carro só ganhou uma na pista; quem
+ * passa oito carros e termina uma posição à frente de onde largou também ganhou uma. É a medida da
+ * ultrapassagem do ano (Fase 8): até a Fase 7 valia o grid menos a chegada, e uma escalada feita nos
+ * boxes contava como ultrapassagem.
+ */
+export function trackGain(entry: Pick<RaceEntryResult, 'grid' | 'position' | 'overtakes'>): number {
+  return Math.max(0, Math.min(entry.grid - entry.position, entry.overtakes));
+}
+
+/**
+ * As ultrapassagens de cada piloto que contam para a ultrapassagem do ano numa corrida (Fase 8): todas,
+ * menos as das disputas do piloto do jogador nas voltas em que ele teve um lance decisivo, as que ele
+ * fez e as que sofreu. Só o piloto do jogador tem lances, e o lance decide a disputa da volta (a
+ * ultrapassagem garantida do ataque e da última volta, a largada mais forte, a posição cedida na
+ * defesa): com elas na conta, ele terminava no pódio depois de ganhar cinco posições ou mais na pista
+ * três a quatro vezes mais que um piloto da IA com um carro da mesma faixa. Fora dessas voltas, a régua
+ * é a mesma para todos. Corrida sem lances (a do reserva, a de save antigo) conta tudo.
+ */
+export function awardOvertakes(race: Pick<RaceResult, 'entries' | 'events' | 'moments'>, playerDriverId: string): Map<string, number> {
+  const momentLaps = new Set(race.moments.map((m) => m.lap));
+  const decided = new Map<string, number>();
+  for (const event of race.events) {
+    if (event.type !== 'overtake' || !momentLaps.has(event.lap)) continue;
+    if (event.driverId !== playerDriverId && event.otherDriverId !== playerDriverId) continue;
+    decided.set(event.driverId, (decided.get(event.driverId) ?? 0) + 1);
+  }
+  return new Map(race.entries.map((e) => [e.driverId, Math.max(0, e.overtakes - (decided.get(e.driverId) ?? 0))]));
+}
+
+/**
+ * O piloto do jogador numa etapa da temporada em curso, dono dos lances dela: o personagem anterior,
+ * se ele correu nela (a sucessão aberta no meio do ano; depois dela ele não corre mais), senão o atual.
+ */
+function roundPlayerDriver(career: CareerState, round: RoundRecord, former: ReadonlySet<string>): string {
+  return round.race.entries.find((e) => former.has(e.driverId))?.driverId ?? career.playerDriverId;
 }
 
 /** Os prêmios da temporada em curso (vazio antes da primeira etapa). */
@@ -100,37 +143,63 @@ export function seasonAwards(career: CareerState): SeasonAward[] {
     out.push(award('rookie', driver.id, standing.teamId ?? driver.teamId ?? '', fullName(driver), `${driver.age} anos, ${standing.position}º no campeonato`));
   }
 
-  // Ultrapassagem do ano: a melhor corrida de recuperação.
-  const comebacks: Scored<{ driverId: string; teamId: string; grid: number; finish: number; trackId: string; wet: boolean }>[] = [];
-  for (const round of career.rounds) {
+  // Ultrapassagem do ano: a melhor corrida de recuperação, pelas posições ganhas na pista (sem as
+  // disputas dos lances decisivos, que só o piloto do jogador tem).
+  const former = formerCharacterIds(career);
+  const counts = career.rounds.map((round) => awardOvertakes(round.race, roundPlayerDriver(career, round, former)));
+  // O detalhe diz quantas contaram e avisa quando o piloto fez mais do que contou.
+  const outsideMoments = (n: number, made: number) => (n < made ? ', fora dos lances decisivos' : '');
+  const comebacks: Scored<{
+    driverId: string;
+    teamId: string;
+    grid: number;
+    finish: number;
+    overtakes: number;
+    made: number;
+    trackId: string;
+    wet: boolean;
+  }>[] = [];
+  career.rounds.forEach((round, i) => {
     const wet = round.race.weather.wetness >= AWARDS.OVERTAKE_RAIN_WETNESS;
     for (const e of round.race.entries) {
-      const gained = e.grid - e.position;
+      const overtakes = counts[i]?.get(e.driverId) ?? e.overtakes;
+      const gained = trackGain({ ...e, overtakes });
       if (e.status !== 'finished' || gained <= 0) continue;
       const finishBonus = e.position === 1 ? AWARDS.OVERTAKE_WIN : e.position <= 3 ? AWARDS.OVERTAKE_PODIUM : 0;
       comebacks.push({
-        item: { driverId: e.driverId, teamId: e.teamId, grid: e.grid, finish: e.position, trackId: round.trackId, wet },
+        item: { driverId: e.driverId, teamId: e.teamId, grid: e.grid, finish: e.position, overtakes, made: e.overtakes, trackId: round.trackId, wet },
         score: gained * AWARDS.OVERTAKE_GAIN + finishBonus + (wet ? AWARDS.OVERTAKE_RAIN : 0),
         position: drivers.find((s) => s.driverId === e.driverId)?.position ?? drivers.length + 1,
         // Desempate final pela etapa (a mais antiga leva) e pelo piloto.
         id: `${String(round.round).padStart(3, '0')}-${e.driverId}`,
       });
     }
-  }
+  });
   // Vale a escalada que terminou no pódio; sem nenhuma, a maior de todas.
   const podium = comebacks.filter((c) => c.item.finish <= AWARDS.OVERTAKE_PODIUM_UP_TO);
   const comeback = best(podium.length > 0 ? podium : comebacks);
   if (comeback) {
-    const { driverId, teamId, grid, finish, trackId, wet } = comeback.item;
-    out.push(award('overtake', driverId, teamId, nameOf(driverId), `De ${grid}º a ${finish}º ${trackRef(getTrack(trackId), 'em')}${wet ? ', na chuva' : ''}`));
+    const { driverId, teamId, grid, finish, overtakes, made, trackId, wet } = comeback.item;
+    const place = `${trackRef(getTrack(trackId), 'em')}${wet ? ', na chuva' : ''}`;
+    out.push(
+      award(
+        'overtake',
+        driverId,
+        teamId,
+        nameOf(driverId),
+        `De ${grid}º a ${finish}º ${place}, com ${counted(overtakes, 'ultrapassagem', 'ultrapassagens')}${outsideMoments(overtakes, made)}`,
+      ),
+    );
   } else {
-    // Sem nenhuma corrida de recuperação, quem mais ultrapassou no ano.
-    const totals = new Map<string, { overtakes: number; teamId: string }>();
-    for (const round of career.rounds)
+    // Sem nenhuma corrida de recuperação, quem mais ultrapassou no ano (com a mesma régua).
+    const totals = new Map<string, { overtakes: number; made: number; teamId: string }>();
+    career.rounds.forEach((round, i) => {
       for (const e of round.race.entries) {
         const current = totals.get(e.driverId);
-        totals.set(e.driverId, { overtakes: (current?.overtakes ?? 0) + e.overtakes, teamId: e.teamId });
+        const overtakes = counts[i]?.get(e.driverId) ?? e.overtakes;
+        totals.set(e.driverId, { overtakes: (current?.overtakes ?? 0) + overtakes, made: (current?.made ?? 0) + e.overtakes, teamId: e.teamId });
       }
+    });
     const most = best(
       [...totals.entries()].map(([driverId, t]) => ({
         item: { driverId, ...t },
@@ -146,7 +215,7 @@ export function seasonAwards(career: CareerState): SeasonAward[] {
           most.item.driverId,
           most.item.teamId,
           nameOf(most.item.driverId),
-          `${counted(most.item.overtakes, 'ultrapassagem', 'ultrapassagens')} no ano`,
+          `${counted(most.item.overtakes, 'ultrapassagem', 'ultrapassagens')} no ano${outsideMoments(most.item.overtakes, most.item.made)}`,
         ),
       );
   }

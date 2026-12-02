@@ -1933,10 +1933,13 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
     // aceitável na categoria da escolhida (o cenário do teste).
     const scenario = opened
       .map((state) => {
-        // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas.
+        // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas. A equipe da
+        // família do cenário é a do teste: as que a família já tinha saem da conta (Fase 8: com os
+        // prêmios novos, o herdeiro da amostra já corria pela da família).
         let c = heirTakesOver(state, dynastyPolicy(SIM_CHOICES), 0);
         while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playRound(c, SIM_CHOICES);
         c = resolvePending(c);
+        c = { ...c, finance: { ...c.finance, stakes: c.finance.stakes.filter((s) => s.share < 1) } };
         const off = c.offseason;
         const plain = off?.offers.find((o) => o.id === pickBestOffer(c));
         // Outra equipe da mesma categoria, com proposta aceitável, passa a ser da família (participação de 100%).
@@ -1963,15 +1966,16 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
     expect(isFamilyTeamOffer(owned, rival)).toBe(true);
     expect(pickBestOffer(owned)).toBe(plain.id);
     expect(pickBestOffer(owned, { familyTeam: true })).toBe(rival.id);
-    // Uma equipe da família que o robô não pode aceitar (ou num degrau abaixo do melhor) não muda nada.
-    const out = off.offers.find((o) => !canAcceptOffer(c, o) || getCategory(o.categoryId).tier < getCategory(plain.categoryId).tier);
-    if (out) {
-      const other: CareerState = {
-        ...c,
-        finance: { ...c.finance, stakes: [...c.finance.stakes, { ...stake, teamId: out.teamId, categoryId: out.categoryId }] },
-      };
-      expect(pickBestOffer(other, { familyTeam: true })).toBe(plain.id);
-    }
+    // Uma equipe da família que o robô não pode aceitar (ou num degrau abaixo do melhor) não muda a
+    // escolha. A conta vale com a equipe já na família, comparando com e sem a preferência: a
+    // participação mexe nas finanças, e com ela outra proposta pode passar a caber (Fase 8: com os
+    // prêmios novos, foi o caso da amostra).
+    const withFamily = (o: (typeof off.offers)[number]): CareerState => ({
+      ...c,
+      finance: { ...c.finance, stakes: [...c.finance.stakes, { ...stake, teamId: o.teamId, categoryId: o.categoryId }] },
+    });
+    const out = off.offers.find((o) => !canAcceptOffer(withFamily(o), o) || getCategory(o.categoryId).tier < getCategory(plain.categoryId).tier);
+    if (out) expect(pickBestOffer(withFamily(out), { familyTeam: true })).toBe(pickBestOffer(withFamily(out)));
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {

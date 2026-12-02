@@ -1018,8 +1018,13 @@ export const AWARDS = {
   // Revelação: o melhor no campeonato entre os titulares mais jovens do grid (este tanto).
   ROOKIE_POOL: 6,
   // Ultrapassagem do ano: a escalada que terminou até esta posição (o pódio); sem nenhuma, qualquer
-  // escalada. Nota: posições ganhas numa corrida × OVERTAKE_GAIN, mais os bônus da corrida terminada
-  // em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS).
+  // escalada. Nota: posições ganhas na pista numa corrida × OVERTAKE_GAIN, mais os bônus da corrida
+  // terminada em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS). Desde a Fase 8,
+  // "na pista" é o que o piloto subiu do grid à chegada em ultrapassagens (`trackGain`: a parada na
+  // hora certa não conta), fora das disputas do piloto do jogador nas voltas de lance decisivo, que só
+  // ele tem (`awardOvertakes`). O robô levava o prêmio em 74% das carreiras (50 × 15, talento 0; 90%
+  // com talento 4 e 88% com talento 8); agora, em 30%, 52% e 68%. Os pesos não mudaram: a causa não
+  // estava neles, e nenhuma combinação deles trazia o prêmio para menos de metade das carreiras.
   OVERTAKE_PODIUM_UP_TO: 3,
   OVERTAKE_GAIN: 1,
   OVERTAKE_WIN: 3,
