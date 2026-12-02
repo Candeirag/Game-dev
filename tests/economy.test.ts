@@ -28,6 +28,8 @@ import {
   canLaunchCrowdfund,
   canSignInvestor,
   careerTitles,
+  climbEarned,
+  CONTRACT_RULES,
   convertToExecutive,
   crowdfundAmount,
   crowdfundTarget,
@@ -655,6 +657,76 @@ describe('último recurso: nunca uma parede sem porta', () => {
     expect(bottom!.median).toBeLessThan(0);
     expect(bottom!.median).toBeLessThan(top!.median);
   }, 60_000);
+});
+
+describe('caso relatado: campeão que não consegue subir, preso a uma academia', () => {
+  // O herdeiro da semente 30 do simulador (2ª geração): campeão do kart regional ano após ano, com a
+  // academia de infância pagando metade da vaga, um patrocinador só (a exclusividade dela), dívida e
+  // idade acima da que o investidor comum aceita. As vagas do Brasileiro esbarravam no dinheiro, e o
+  // contrato em vigor contava como porta: o último recurso nunca aparecia.
+  const national = getCategory('kart-national');
+  const academy = { f1TeamId: 'f1-0', name: 'Academia Teste', joinedSeason: 1, supportShare: 0.5, targetPosition: 6, strikes: 0 };
+  const champion: CareerState = (() => {
+    const base: CareerState = {
+      ...closed,
+      academy,
+      finance: emptyFinance(-15_000),
+      sponsors: [sponsorOf(2, { perSeason: 14_000, targetPosition: 13 })],
+      drivers: closed.drivers.map((d) => (d.isPlayer ? { ...d, age: INVESTOR.MAX_AGE } : d)),
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 1, points: 10 }] },
+      offseason: { ...offseason, playerPosition: 1, reputationAfter: 30 },
+    };
+    const ranked = rankTeams(teamsOfCategory(base, national.id));
+    const promotion: Offer = { ...buildOffer(base, national, ranked[6]!, 6, 'promotion', 60, 0.6), id: 'offer-subida' };
+    return { ...base, offseason: { ...base.offseason!, offers: [promotion, ...base.offseason!.offers] } };
+  })();
+  const promotion = champion.offseason!.offers.find((o) => o.id === 'offer-subida')!;
+  const sameTier = champion.offseason!.offers.filter((o) => o.kind !== 'fallback' && o.categoryId === 'kart-regional');
+
+  it('reproduz o caso: fica no regional por conta própria, e a vaga de cima não abre por porta nenhuma', () => {
+    expect(sameTier.some((o) => canAcceptOffer(champion, o))).toBe(true);
+    expect(canAcceptOffer(champion, promotion)).toBe(false);
+    expect(offerHelp(champion, promotion).missing.map((r) => r.key)).toEqual(['finance']);
+    expect(doorFor(champion, promotion)).toBeNull();
+    expect(
+      investorTerms(champion)
+        .requirements.filter((r) => !r.met)
+        .map((r) => r.label),
+    ).toEqual(['Idade', 'Exclusividade']);
+  });
+
+  it('quem já tem resultado para subir só conta uma vaga de cima como porta: o ano soma na conta', () => {
+    expect(climbEarned(champion)).toBe(true);
+    expect(hasOpenDoor(champion)).toBe(false);
+    const stay = sameTier.find((o) => canAcceptOffer(champion, o))!;
+    expect(startNextSeason(champion, stay.id).noDoorSeasons).toBe(1);
+    // Fora do pódio do campeonato, "mais um ano" continua sendo saída: a vaga do mesmo degrau conta.
+    const fourth = finishing(CONTRACT_RULES.SCHOLARSHIP.length + 1, champion);
+    expect(climbEarned(fourth)).toBe(false);
+    expect(hasOpenDoor(fourth)).toBe(true);
+  });
+
+  it('depois de duas temporadas assim, o investidor de último recurso abre a vaga de cima e encerra o vínculo com a academia', () => {
+    const stuck: CareerState = { ...champion, noDoorSeasons: INVESTOR.LAST_RESORT_AFTER };
+    expect(lastResortActive(stuck)).toBe(true);
+    expect(investorTerms(stuck)).toMatchObject({ available: true, lastResort: true, share: INVESTOR.LAST_RESORT_SHARE });
+    expect(doorFor(stuck, promotion)).toBe('investor');
+    expect(hasOpenDoor(stuck)).toBe(true);
+    // Sem a academia, o aporte cobre a vaga inteira.
+    expect(investorAmount(stuck, promotion)).toBeGreaterThanOrEqual(promotion.seatCost);
+    const signed = signInvestor(stuck, promotion.id);
+    expect(signed.academy).toBeNull();
+    expect(canAcceptOffer(signed, promotion)).toBe(true);
+    const next = startNextSeason(signed, promotion.id);
+    expect(next).toMatchObject({ categoryId: 'kart-national', academy: null, noDoorSeasons: 0 });
+    expect(next.investor?.share).toBe(INVESTOR.LAST_RESORT_SHARE);
+  });
+
+  it('o robô usa o último recurso para subir, e não para ficar no mesmo degrau', () => {
+    const choice = botOffseason({ ...champion, noDoorSeasons: INVESTOR.LAST_RESORT_AFTER });
+    expect(choice).toMatchObject({ door: 'investor', offerId: 'offer-subida' });
+    expect(choice.career.academy).toBeNull();
+  });
 });
 
 describe('caso relatado: 6º na Fórmula Júnior com o caixa negativo', () => {

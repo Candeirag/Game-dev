@@ -276,6 +276,9 @@ function DoorAction({ door, atOffseason }: { door: Door; atOffseason: boolean })
               : `A partir de agora, ${share}% do seu salário, dos seus bônus e do que sobrar dos patrocínios depois de pagar a vaga vão para ele.`}{' '}
             Num ano em que a fatia render menos que o mínimo da temporada, ele leva o mínimo, que sobe com o degrau. O acordo não tem prazo nem saída: vale por
             toda a sua carreira de piloto. O dinheiro só serve para esta vaga.
+            {career.academy &&
+              terms.lastResort &&
+              ` A ${career.academy.name} não divide o piloto com um investidor: fechar o acordo encerra o vínculo com ela.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button

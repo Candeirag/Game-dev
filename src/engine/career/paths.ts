@@ -299,9 +299,13 @@ export function investorTerms(career: CareerState): InvestorTerms {
     },
     {
       label: 'Exclusividade',
-      detail: career.academy ? `A ${career.academy.name} não divide o piloto com um investidor` : 'Sem academia',
-      met: career.academy === null,
-      progress: career.academy === null ? 1 : 0,
+      detail: !career.academy
+        ? 'Sem academia'
+        : lastResort
+          ? `Último recurso: a ${career.academy.name} não divide o piloto com um investidor, e fechar com ele encerra o vínculo com ela`
+          : `A ${career.academy.name} não divide o piloto com um investidor`,
+      met: career.academy === null || lastResort,
+      progress: career.academy === null || lastResort ? 1 : 0,
     },
     {
       label: 'Fatia',
@@ -324,8 +328,10 @@ export function investorTerms(career: CareerState): InvestorTerms {
  * mínimo da temporada): sem isso, o aporte ficaria curto exatamente pelo que ele cobra.
  */
 export function investorAmount(career: CareerState, offer: Offer): number {
-  const seat = offer.seatCost * (1 - (career.academy?.supportShare ?? 0)) + moveCost(career, offer.categoryId);
   const terms = investorTerms(career);
+  // A academia que fica (fora do último recurso, ela barra o investidor) continua pagando a parte dela.
+  const academy = academyAfterInvestor(career, terms);
+  const seat = offer.seatCost * (1 - (academy?.supportShare ?? 0)) + moveCost(career, offer.categoryId);
   const signed: Investor = {
     name: terms.name,
     share: terms.share,
@@ -335,9 +341,17 @@ export function investorAmount(career: CareerState, offer: Offer): number {
     seats: career.investor?.seats ?? 0,
     funded: career.investor?.funded ?? null,
   };
-  const { projected, creditLimit, met } = financeProjection({ ...career, investor: signed }, offer);
+  const { projected, creditLimit, met } = financeProjection({ ...career, academy, investor: signed }, offer);
   if (met) return Math.round(seat);
   return Math.round(Math.max(seat, roundTo(-creditLimit - projected, 500) + 500));
+}
+
+/**
+ * A academia depois de fechar com o investidor: a mesma, ou nenhuma quando é o de último recurso que
+ * entra (a academia cobra exclusividade; ele só fecha com quem sai dela).
+ */
+function academyAfterInvestor(career: CareerState, terms: InvestorTerms): Academy | null {
+  return terms.lastResort ? null : career.academy;
 }
 
 /** Requisitos esportivos da proposta cumpridos (tudo menos o dinheiro)? */
@@ -375,6 +389,7 @@ export function signInvestor(career: CareerState, offerId: string): CareerState 
   return {
     ...career,
     investor,
+    academy: academyAfterInvestor(career, terms),
     finance: post(career.finance, career.season, career.calendar.length, 'investor', amount, `Aporte de ${terms.name}: vaga na ${offer.teamName}`),
   };
 }
@@ -465,9 +480,29 @@ export function openDoor(career: CareerState, offer: Offer, door: DoorKey): Care
   return career;
 }
 
-/** Há alguma porta aberta neste fechamento: uma vaga, fora a de aluguel, que o piloto consegue aceitar de algum jeito? */
+/**
+ * O piloto já fez o que dava para subir neste fechamento? Terminou entre os que ganham bolsa na vaga
+ * de cima (CONTRACT_RULES.SCHOLARSHIP: o pódio do campeonato) e alguma equipe de um degrau acima o
+ * quer, com os requisitos esportivos cumpridos. Para ele, ficar no mesmo degrau não é saída: "mais um
+ * ano atrás de resultado" não traz resultado melhor, e só uma vaga de cima conta como porta.
+ */
+export function climbEarned(career: CareerState): boolean {
+  const position = career.offseason?.playerPosition;
+  if (position === undefined || position > CONTRACT_RULES.SCHOLARSHIP.length) return false;
+  const tier = getCategory(career.categoryId).tier;
+  return realOffers(career).some((offer) => getCategory(offer.categoryId).tier > tier && sportingMet(career, offer));
+}
+
+/**
+ * Há alguma porta aberta neste fechamento: uma vaga, fora a de aluguel, que o piloto consegue aceitar
+ * de algum jeito? Para quem já tem resultado para subir (`climbEarned`), só conta uma vaga de cima:
+ * sem isso, o campeão sem dinheiro para subir ficava anos no mesmo degrau, sempre "com porta" (o
+ * contrato em vigor e as vagas do mesmo campeonato), e o investidor de último recurso nunca aparecia.
+ */
 export function hasOpenDoor(career: CareerState): boolean {
-  return realOffers(career).some((offer) => doorFor(career, offer) !== null);
+  const tier = getCategory(career.categoryId).tier;
+  const climb = climbEarned(career);
+  return realOffers(career).some((offer) => (!climb || getCategory(offer.categoryId).tier > tier) && doorFor(career, offer) !== null);
 }
 
 /**

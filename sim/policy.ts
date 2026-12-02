@@ -197,8 +197,9 @@ export function botInvestorKnocks(career: CareerState): number {
  * (`pickBestOffer`), a não ser que uma porta paga abra uma vaga num degrau acima dela, ou qualquer
  * vaga de verdade quando só sobrou a de aluguel. A academia e a vaquinha ele usa sempre que abrem
  * uma vaga assim. O investidor, só sem outra saída razoável: para subir de degrau, na terceira
- * batida na porta (BOT_INVESTOR); e o de último recurso, quando só sobrou a vaga de aluguel. Para
- * segurar a vaga no mesmo degrau ele não assina: cai um degrau e tenta de novo. Devolve a carreira
+ * batida na porta (BOT_INVESTOR); e o de último recurso, quando só sobrou a vaga de aluguel ou para
+ * subir (o campeão sem dinheiro para subir, `climbEarned`). Para segurar a vaga no mesmo degrau ele
+ * não assina: cai um degrau e tenta de novo. Devolve a carreira
  * com a porta já aberta e a proposta a assinar. `preference` vai para `pickBestOffer`.
  */
 export function botOffseason(career: CareerState, preference: OfferPreference = {}): { career: CareerState; offerId: string; door: BotDoor } {
@@ -217,9 +218,12 @@ export function botOffseason(career: CareerState, preference: OfferPreference = 
     .filter((o) => !engine.canAcceptOffer(career, o) && (fallbackOnly || getCategory(o.categoryId).tier > bestTier))
     .sort((a, b) => getCategory(b.categoryId).tier - getCategory(a.categoryId).tier || strength(b.categoryId, b.teamId) - strength(a.categoryId, a.teamId));
   // O investidor só entra sem outra saída razoável (ver BOT_INVESTOR).
-  const lastResort = engine.lastResortActive(career) && fallbackOnly;
+  const lastResort = engine.lastResortActive(career);
   const climbing = botInvestorKnocks(career) >= BOT_INVESTOR.KNOCKS_TO_CLIMB;
-  const investorOk = (offer: (typeof wanted)[number]) => lastResort || (climbing && getCategory(offer.categoryId).tier > currentTier);
+  const investorOk = (offer: (typeof wanted)[number]) => {
+    const up = getCategory(offer.categoryId).tier > currentTier;
+    return (lastResort && (fallbackOnly || up)) || (climbing && up);
+  };
   // Dentro do degrau mais alto que abre, a porta mais barata: academia, vaquinha e, por último, investidor.
   const cost: Record<engine.DoorKey, number> = { own: 0, academy: 1, crowdfund: 2, investor: 3 };
   const options = wanted.flatMap((offer) => {
