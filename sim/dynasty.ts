@@ -13,7 +13,7 @@
  * teste no kart; o parente jovem só sem filho piloto; a vaga da família primeiro), e a 2ª geração corre até RETIRE_AGE ou, no
  * máximo, GEN2_MAX_SEASONS temporadas, aceitando a proposta da equipe da família quando ela está no
  * degrau mais alto ao alcance (`OfferPreference.familyTeam`). O bônus de talento do simulador vale
- * para o piloto de cada geração (`heirTakesOver`).
+ * para o piloto de cada geração (no herdeiro, desde a Fase 8, só a parte do potencial: `heirTakesOver`).
  *
  * Nada aqui sorteia: são as decisões do robô (`policy.ts`) sobre a API pública do motor. Em cada
  * fechamento e em cada sucessão, a carreira passa pela conferência de integridade e pelo formato do
@@ -45,7 +45,6 @@ import {
   playExecutiveRound,
   playRound,
   resolvePending,
-  withTalent,
   type Choices,
   type LifePolicy,
 } from './policy';
@@ -299,9 +298,23 @@ function countAfterDriving(after: AfterDrivingSample, career: CareerState): void
  * O herdeiro assume: a escolha do robô na sucessão e o bônus de talento do simulador, que vale para o
  * piloto de cada geração (o da semente o recebe na criação; o herdeiro, ao assumir o carro). O bônus
  * representa um jogador que decide melhor que o robô, e é o mesmo jogador que segue com o herdeiro.
+ *
+ * Fase 8 (método de medição, não regra do jogo): o herdeiro recebe só a parte do bônus que dura a
+ * carreira, a do potencial (`withHeirTalent`). No piloto da semente, que recebe o bônus aos 15 anos,
+ * os pontos de atributo somem no teto do desenvolvimento antes de ele chegar ao topo, e o que fica é o
+ * potencial maior (no topo, nota 90 com o talento 8). No herdeiro, que assume aos 20 anos, perto do
+ * topo, os mesmos pontos eram anos de treino de graça bem na hora de subir: ele chegava ao topo com
+ * nota 94 e a 2ª geração era campeã em cerca de 30% das temporadas (sem bônus nenhum no herdeiro, em
+ * 3%; só com a parte do potencial, em 12%: sondas de 25 carreiras).
  */
 export function heirTakesOver(career: CareerState, policy: LifePolicy, talent: number): CareerState {
-  return withTalent(botSuccession(career, policy), talent);
+  return withHeirTalent(botSuccession(career, policy), talent);
+}
+
+/** O bônus de talento do herdeiro: metade do talento no potencial, como no piloto da semente (ver `heirTakesOver`). */
+function withHeirTalent(career: CareerState, talent: number): CareerState {
+  if (talent === 0) return career;
+  return { ...career, drivers: career.drivers.map((d) => (d.isPlayer ? { ...d, potential: Math.min(99, d.potential + talent / 2) } : d)) };
 }
 
 /** De onde a dinastia continua: as temporadas da amostra, a idade de estreia, as escolhas e o talento do simulador. */

@@ -826,7 +826,8 @@ function dynastySection(d: DynastyStats): string[] {
         'carreiras chegam ao topo e o degrau mais alto empata: aí valem os títulos, as vitórias e as temporadas no topo); as',
         'três últimas colunas contam só as carreiras em que um filho herdou. A herança é o patrimônio de quem passou a família',
         'adiante (com a equipe própria, se houver), o imposto, a parte dos irmãos e o que ficou com o herdeiro. O bônus de',
-        'talento vale para o piloto de cada geração: o herdeiro o recebe ao assumir o carro, como o piloto da semente na criação.',
+        'talento vale para o piloto de cada geração: o da semente o recebe na criação; o herdeiro, ao assumir o carro, só a parte',
+        'que dura a carreira, a do potencial (desde a Fase 8: nos atributos, perto do topo, o bônus eram anos de treino de graça).',
       ].join(' '),
     ),
   ];

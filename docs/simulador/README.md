@@ -161,7 +161,10 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   geração corre até os 36 anos ou 22 temporadas e, no fim de cada uma, fica com a proposta da
   equipe da família quando ela está no degrau mais alto ao alcance (senão, a equipe mais forte,
   como o robô de sempre). O bônus de talento (`--talent`) vale para o piloto de cada geração: o
-  herdeiro o recebe ao assumir o carro, como o piloto da semente na criação. As seções 1 a 10
+  da semente o recebe na criação; o herdeiro, ao assumir o carro, só a parte do potencial (desde a
+  Fase 8: no piloto da semente, os pontos de atributo do bônus somem no teto do desenvolvimento antes
+  do topo; no herdeiro, que assume perto dele, eram anos de treino de graça, e com o talento 8 a 2ª
+  geração era campeã em cerca de 30% das temporadas). As seções 1 a 10
   continuam medindo só as temporadas pedidas da 1ª geração: com `--generations 1`, o relatório
   traz só as seções 1 a 10, como até a Fase 5, e leva uns 30 s; com as duas gerações, cerca de
   2 min (quase 3 com `--talent 8`, em que as carreiras vão mais longe). Com as duas gerações,

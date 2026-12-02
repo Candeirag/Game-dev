@@ -2053,15 +2053,17 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);
   }, 120_000);
 
-  it('o bônus de talento do simulador vale também para o herdeiro, ao assumir o carro', () => {
+  it('o bônus de talento do simulador vale também para o herdeiro, ao assumir o carro: a parte do potencial (Fase 8)', () => {
     const state = opened[0];
     if (!state) throw new Error('Nenhuma sucessão aberta na amostra.');
     const policy = dynastyPolicy(SIM_CHOICES);
     const plain = getPlayer(heirTakesOver(state, policy, 0));
     const gifted = getPlayer(heirTakesOver(state, policy, 4));
     expect(gifted.id).toBe(plain.id);
-    expect(gifted.attributes.pace).toBe(Math.min(99, plain.attributes.pace + 4));
     expect(gifted.potential).toBe(Math.min(99, plain.potential + 2));
+    // Os atributos ficam como estão: no piloto da semente, os pontos de atributo do bônus somem no teto
+    // do desenvolvimento antes do topo; no herdeiro, que assume perto dele, seriam anos de treino de graça.
+    expect(gifted.attributes).toEqual(plain.attributes);
   });
 
   it('é determinística: a mesma semente dá a mesma dinastia', () => {
