@@ -109,11 +109,16 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   viu no comando de uma equipe e os textos (título, corpo, rótulo de escolha ou desfecho) que o mesmo
   dirigente leu mais de uma vez: tem de dar zero. Até a Fase 7 cada tipo de evento tinha um texto só.
 - A seção 8 (Fase 3) mede a economia e as portas. "Porta" é uma vaga, fora a de aluguel, que o
-  piloto consegue aceitar com o que tem, pela academia, com a vaquinha ou com um investidor. A
-  maior sequência de temporadas sem porta numa carreira não pode passar de 2. "Resultado do ano" é
-  a soma dos lançamentos da temporada: nas piores posições do kart tem de ser negativo (terminar
-  mal custa dinheiro). O robô da Fase 3 usa as portas e pega trabalho paralelo quando o caixa não
-  cobre o ano; ele também passou a preferir a vaga que não o deixa devendo.
+  piloto consegue aceitar com o que tem, pela academia, com a vaquinha ou com um investidor; desde a
+  Fase 8, para quem terminou no pódio do campeonato e tem proposta de um degrau acima (com os
+  requisitos esportivos), só uma vaga de cima conta. A maior sequência de temporadas sem porta numa
+  carreira não pode passar de 2. "Resultado do ano" é a soma dos lançamentos da temporada: nas
+  piores posições do kart tem de ser negativo (terminar mal custa dinheiro). O robô da Fase 3 usa as
+  portas e pega trabalho paralelo quando o caixa não cobre o ano; ele também passou a preferir a
+  vaga que não o deixa devendo. Desde a Fase 8 ele não desce de degrau por prudência (a vaga do
+  degrau em que já corre, que a equipe aceita, conta como segura), usa a academia e a vaquinha
+  também quando elas deixam a subida mais em conta e só fecha com o investidor na terceira
+  temporada seguida ao alcance dele sem conseguir subir, ou com o de último recurso.
 - A seção 7 (Fase 2) separa as carreiras pela nota de nascença, a média das cinco aptidões, em três
   grupos do mesmo tamanho. É ali que se confere que nascer melhor rende carreira melhor.
 - A Fase 4 muda todas as corridas, e com elas todas as seções: a curva de pneus nova (o pneu perde
