@@ -63,7 +63,11 @@ export const BIRTH = {
   SAVINGS_BY_INCOME: [16_000, 19_000, 22_000, 25_000, 28_000],
   // Variação das economias em torno do valor da linha (±15%), arredondada a R$ 500.
   SAVINGS_VARIATION: 0.15,
-  SUPPORT_PER_SEASON_BY_INCOME: [16_000, 18_000, 20_000, 22_000, 24_000],
+  // Ajuda por ano. Na Fase 8 cada linha subiu R$ 4 mil (eram 16 a 24 mil): com os cartões de
+  // dinheiro da Fase 5, a mediana do caixa no fim da primeira temporada tinha caído de R$ 17 mil
+  // para R$ 13,7 mil. Subir as economias não resolvia: com mais caixa no começo, o robô dispensa o
+  // trabalho paralelo e termina o ano com menos.
+  SUPPORT_PER_SEASON_BY_INCOME: [20_000, 22_000, 24_000, 26_000, 28_000],
   SUPPORT_SEASONS_BY_INCOME: [3, 3, 4, 4, 4],
   // Talentos e defeitos de cada piloto: um talento, um defeito e um terceiro de qualquer tipo.
   TALENTS: 1,
@@ -104,8 +108,14 @@ export const APTITUDE_LINKS = {
  * Corpo e mente ao longo da carreira. `k` é a aptidão em relação a 50, de −1 (0) a +1 (100).
  */
 export const APTITUDE_EFFECTS = {
-  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50.
-  POTENTIAL_PER_POINT: 0.1,
+  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50 (ou
+  // tira, abaixo de 50), até POTENTIAL_BONUS_MAX pontos para cada lado. A média das quatro aptidões
+  // tem desvio de 7,5: um nascimento muito bom (média 65 ou mais, um em cada quarenta) soma 5
+  // pontos, o teto, e um muito ruim tira 5. Era 0,1 até a Fase 8 (um ponto, raramente dois): o
+  // potencial era quase todo do perfil escolhido, e o piloto técnico (86) nunca passava de "talento
+  // fraco". Com 0,3, cada perfil se espalha por duas faixas de talento (BALANCE_TARGETS.TALENT).
+  POTENTIAL_PER_POINT: 0.3,
+  POTENTIAL_BONUS_MAX: 5,
   // Reflexo: a dispersão da reação na largada cai até 30% (e sobe até 30% com reflexo 0).
   REFLEX_START_SPREAD: 0.3,
   // Físico: o cansaço das provas longas cai até 40%. Prova longa vai de 20 minutos (peso 0) a 60
@@ -218,10 +228,13 @@ export const SPONSOR_LADDER = {
   // Marca grande antes das fórmulas de cima: só com um título na carreira e esta reputação.
   BIG_BRAND_MIN_REPUTATION: 30,
   // Degrau até onde o valor pago por cada porte acompanha o preço do campeonato (índice = porte).
-  // O comércio do bairro paga valor de kart regional onde quer que o piloto corra; a empresa
+  // O comércio do bairro acompanha o piloto até o Campeonato Brasileiro de Kart (R$ 9 mil no
+  // regional, R$ 22 mil no Brasileiro) e dali para cima paga o valor do Brasileiro; a empresa
   // regional e a marca grande acompanham o piloto até o topo (a regional paga 36% do valor de
-  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE).
-  VALUE_CEILING_TIER: [7, 1, 7, 7],
+  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE). Até a Fase 7 o comércio
+  // do bairro pagava valor de kart regional em qualquer degrau, e só o campeão regional conseguia
+  // pagar o Brasileiro: o resto ficava anos no regional e o robô ganhava o campeonato de lá.
+  VALUE_CEILING_TIER: [7, 2, 7, 7],
   // Patrocínio esperado ao subir de degrau: a equipe de cima conta com esta fração do valor de um
   // patrocinador do porte que o resultado do piloto atrai no campeonato novo (se ele tiver cota
   // livre ou um patrocinador menor para trocar). É o que deixa o campeão pobre subir com
@@ -242,8 +255,10 @@ export const ACADEMY_DOOR = {
   // Do Campeonato Brasileiro de Kart (2º degrau) à Fórmula Elite (6º).
   MIN_TIER: 2,
   MAX_TIER: 6,
-  // Idade máxima na temporada seguinte e pior posição final aceita.
-  MAX_AGE: 21,
+  // Idade máxima na temporada seguinte e pior posição final aceita. A idade era 21 até a Fase 8:
+  // o piloto que começa no kart aos 14 a 17 anos chega ao Brasileiro perto dos 21, e a porta quase
+  // nunca abria (o robô sem talento passou por uma academia em 1 a 4 de 200 carreiras).
+  MAX_AGE: 23,
   MAX_POSITION: 3,
   // Fração da vaga que a academia paga, e a posição final que ela exige a cada temporada.
   SUPPORT_SHARE: 1,
@@ -255,25 +270,36 @@ export const ACADEMY_DOOR = {
 /**
  * Investidor: paga a vaga de uma proposta e leva uma fatia dos ganhos para sempre. Ganho é o que o
  * piloto recebe por correr: salário, bônus e o que sobra dos patrocínios depois de pagar a parcela
- * da vaga. Enquanto o patrocínio só cobre a vaga, ele leva pouco; quando o piloto passa a ganhar
- * de verdade, a fatia pesa. É a porta cara.
+ * da vaga. É a porta cara, e a Fase 8 a deixou cara de verdade. Era a pendência da Fase 3: com
+ * fatias de 10% e 15% sobre ganhos que só existem no topo, ela saía quase de graça no kart e virou
+ * o caminho padrão (48 de 50 carreiras do simulador terminavam com investidor). Agora as fatias são
+ * maiores e crescem com a posição final, e há um mínimo por temporada, que pesa desde o kart.
  */
 export const INVESTOR = {
   // Quem ele procura: até esta posição final e esta idade (na temporada seguinte).
   MAX_POSITION: 8,
   MAX_AGE: 25,
-  // Fatia pela posição final: até o 3º lugar, 10%; até o 8º, 15%.
-  SHARE_TOP3: 0.1,
-  SHARE_TOP8: 0.15,
-  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia.
+  // Fatia pela posição final: até o 3º lugar, 15%; até o 5º, 20%; até o 8º, 30% (quem aposta num
+  // resultado pior cobra mais). Eram 10% até o 3º e 15% até o 8º.
+  SHARE_TOP3: 0.15,
+  SHARE_TOP5: 0.2,
+  SHARE_TOP8: 0.3,
+  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia,
+  // até o teto (eram 5 pontos por vaga, até 40%).
   KEEP_POSITION: 12,
-  EXTRA_SEAT_SHARE: 0.05,
-  MAX_SHARE: 0.4,
+  EXTRA_SEAT_SHARE: 0.1,
+  MAX_SHARE: 0.5,
+  // Mínimo por temporada: mesmo que a fatia renda menos (ou nada, enquanto o patrocínio só cobre a
+  // vaga), ele leva esta fração do custo de vida anual do campeonato em que o piloto corre, em
+  // parcelas por etapa: R$ 3 mil no kart regional, R$ 5 mil no Brasileiro, R$ 15 mil na Fórmula
+  // Júnior, R$ 60 mil na Fórmula Elite. Acompanha o degrau sem acompanhar o preço da vaga: cobrar
+  // sobre o patrocínio inteiro, que nas fórmulas mal cobre a vaga, virava espiral de dívida (Fase 3).
+  MIN_PER_SEASON_LIVING_SHARE: 0.5,
   // Último recurso: depois deste número de temporadas seguidas sem nenhuma porta, um investidor
   // aparece para qualquer piloto, cobra mais caro e, se nenhuma equipe fez proposta, traz uma vaga
-  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0).
+  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0). A fatia era 25%.
   LAST_RESORT_AFTER: 2,
-  LAST_RESORT_SHARE: 0.25,
+  LAST_RESORT_SHARE: 0.35,
   LAST_RESORT_TEAM_RANK: 6,
 } as const;
 
@@ -285,11 +311,14 @@ export const CROWDFUND = {
   // Do kart regional à Fórmula Júnior (4º degrau): depois disso os valores são grandes demais para uma cidade.
   MAX_TIER: 4,
   MAX_POSITION: 5,
-  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como 50).
-  MIN_CHARISMA: 55,
+  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como
+  // 50). Era 55 até a Fase 8: a porta ficava fechada para dois terços dos pilotos.
+  MIN_CHARISMA: 50,
   // Arrecadação de referência por degrau em que o piloto corre (índice = degrau), multiplicada
-  // por (0,6 + carisma/100): carisma 55 arrecada 115% da referência; carisma 90, 150%.
-  BASE_BY_TIER: [0, 20_000, 80_000, 250_000, 400_000],
+  // por (0,6 + carisma/100): carisma 50 arrecada 110% da referência; carisma 90, 150%. No
+  // Brasileiro a referência subiu de R$ 80 mil para R$ 150 mil na Fase 8: é dali que se pede a
+  // ajuda para a Fórmula Júnior, e R$ 90 mil não abriam vaga nenhuma lá.
+  BASE_BY_TIER: [0, 20_000, 150_000, 250_000, 400_000],
   CHARISMA_BASE: 0.6,
   // Temporadas de intervalo entre duas vaquinhas.
   COOLDOWN_SEASONS: 3,
@@ -1205,11 +1234,12 @@ export const ROUND_PACING = {
 export const BALANCE_TARGETS = {
   // Faixas de talento, pelo potencial do piloto na criação (o do perfil escolhido mais o bônus do
   // nascimento, de 0 a 100; o bônus de talento do simulador não conta): "alto" a partir de
-  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. Hoje o potencial é quase todo do
-  // perfil (92 no talento natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira
-  // um ponto, raramente dois: com estes cortes, "alto" é o talento natural, "mediano" é o lutador
-  // (e o técnico que nasceu com +1) e "fraco" é o resto dos técnicos. A seção 13 mostra quantas
-  // carreiras de cada perfil caem em cada faixa.
+  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. O perfil dá a base (92 no talento
+  // natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira até 5 pontos
+  // (APTITUDE_EFFECTS.POTENTIAL_PER_POINT): com estes cortes, o talento natural fica quase todo em
+  // "alto" (um em cada cinco cai para "mediano"), o lutador se divide entre as três faixas e o
+  // técnico, entre "fraco" e "mediano". A seção 13 mostra quantas carreiras de cada perfil caem em
+  // cada faixa.
   TALENT: { HIGH_FROM: 91, LOW_UP_TO: 86 },
   // Faixas de renda da família (a soma das faixas da mãe e do pai, de 2 a 6): "pobre" até
   // ACHIEVEMENT_RULES.POOR_INCOME_MAX, o mesmo corte da conquista de quem nasce pobre e chega ao

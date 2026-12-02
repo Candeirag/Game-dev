@@ -46,7 +46,7 @@ A qualquer fim de ano: mortalidade → sucessão → herdeiro (piloto ou dirigen
 | 4      | Fórmula Júnior     | 10     | 28 min; safety car, bandeira vermelha, clima variável               | € 240 a 380 mil          | 12 pts · 25 · 40 · 15 anos                             |
 | 5      | Fórmula Sprint     | 10     | 40 min; + safety car virtual e ordens de equipe                     | € 620 a 950 mil          | 18 pts · 36 · 50 · 16 anos                             |
 | 6      | Fórmula Elite      | 12     | 58 min; + parada obrigatória (dois compostos) e combustível         | € 1,6 a 2,4 mi           | 25 pts · 48 · 58 · 17 anos                             |
-| 7      | Grand Prix Mundial | 14     | 82 min; + três compostos, intermediário, classificação eliminatória | salário de € 0,6 a 14 mi | 40 pts · 60 · 64 · 18 anos                             |
+| 7      | Grand Prix Mundial | 14     | 82 min; + três compostos, intermediário, classificação eliminatória | salário de € 0,6 a 14 mi | 60 pts · 60 · 64 · 18 anos                             |
 
 Os nomes das categorias, dos veículos e das licenças são do próprio jogo, sem marcas reais, e saem todos de `src/domain/categoryNames.ts` (os identificadores internos `f4`, `f3`, `f2` e `f1` continuam os mesmos nos saves).
 
@@ -73,13 +73,13 @@ O sorteio pode ser refeito três vezes antes de começar (os extras ficam com a 
 
 | Renda somada | Economias (caixa inicial) | Ajuda por ano | Por quantos anos |
 | ------------ | ------------------------- | ------------- | ---------------- |
-| 2            | € 16 mil (±15%)           | € 16 mil      | 3                |
-| 3            | € 19 mil                  | € 18 mil      | 3                |
-| 4            | € 22 mil                  | € 20 mil      | 4                |
-| 5            | € 25 mil                  | € 22 mil      | 4                |
-| 6            | € 28 mil                  | € 24 mil      | 4                |
+| 2            | € 16 mil (±15%)           | € 20 mil      | 3                |
+| 3            | € 19 mil                  | € 22 mil      | 3                |
+| 4            | € 22 mil                  | € 24 mil      | 4                |
+| 5            | € 25 mil                  | € 26 mil      | 4                |
+| 6            | € 28 mil                  | € 28 mil      | 4                |
 
-Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durante cinco anos. A família pobre ajuda menos e por menos tempo.
+Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durante cinco anos. A família pobre ajuda menos e por menos tempo. A ajuda por ano subiu € 4 mil na Fase 8: com os cartões de dinheiro da Fase 5, a mediana do caixa no fim do primeiro ano tinha caído de € 17 mil para € 13,7 mil.
 
 **Interior.** Quem nasce no interior começa na equipe menor do kart regional (a única que aceita um piloto que mora longe), paga € 500 de viagens a cada etapa e treina 10% menos (menos estrutura) enquanto correr no Brasil. Depois da segunda etapa vem a **Mudança para São Paulo**: mudar com a família (€ 8 mil, −5 de moral), morar com os tios (€ 3 mil, −12 de moral) ou ficar mais um ano (a pergunta volta na temporada seguinte).
 
@@ -93,7 +93,7 @@ Antes do nascimento, todo estreante tinha € 30 mil e € 24 mil por ano durant
 | Frieza       | Consistência +0,10; defesa +0,08                | Disputas de posição; na última volta, disputa mais firme e até 35% menos erros                         |
 | Carisma      | -                                               | Propostas de patrocínio até 20% maiores (ou menores) e satisfação dos patrocinadores                   |
 
-A média de reflexo, físico, inteligência e frieza soma 0,1 ponto de potencial por ponto acima de 50.
+A média de reflexo, físico, inteligência e frieza soma 0,3 ponto de potencial por ponto acima de 50 (e tira, abaixo de 50), até 5 pontos para cada lado: um nascimento muito bom leva o talento natural de 92 a 97, e um muito ruim deixa o piloto técnico em 81. Até a Fase 8 eram 0,1 por ponto (um ponto, raramente dois), e o potencial era quase todo do perfil escolhido.
 
 **Talentos e defeitos ocultos.** Dezesseis no catálogo, em oito pares opostos. Cada piloto nasce com três: um talento, um defeito e um terceiro qualquer (nunca os dois de um par). Ficam como "?" na ficha e já agem desde a primeira corrida; a pista revela cada um, com uma mensagem, e o par tem o mesmo tipo de gatilho, para o jogador não saber qual dos dois tem até acontecer.
 
@@ -403,7 +403,7 @@ Os valores deste documento estão em euros, a moeda de referência do balanceame
 | Patrocínios e bônus de pódio                                         | Custo de vida e estrutura                               |
 | Bônus de contrato (vitória, pódio, pontos, título)                   | Treino (pela intensidade)                               |
 | Apoio da academia (70% da vaga)                                      | Conta de danos (categorias de base)                     |
-| Apoio da família (do nascimento: € 16 a 24 mil por ano, 3 ou 4 anos) | Impostos, juros, multas, taxas de eventos               |
+| Apoio da família (do nascimento: € 20 a 28 mil por ano, 3 ou 4 anos) | Impostos, juros, multas, taxas de eventos               |
 | Dividendos, aluguéis, lucro de empresas                              | Formação e carreira dos filhos, parcelas de empréstimos |
 
 - **Patrocinadores.** Três cotas. O porte de quem procura o piloto vem dos resultados (entre os três primeiros: grande; entre os oito: médio) e da fama. Pagam 20%, 36% ou 60% do valor de referência da categoria e esperam top 15, top 10 ou top 5. A satisfação sobe e desce a cada etapa; abaixo de 35 há pressão (evento), e só renovam com 60 ou mais. Ao mudar de categoria, o valor acompanha a nova vitrine.

@@ -257,11 +257,13 @@ export function formatReport(summary: SimSummary): string {
     ),
     '',
     '"Porta" é uma vaga, fora a de aluguel, que o piloto consegue aceitar de algum jeito: com o que tem (dinheiro, patrocínio',
-    'e bolsa), pela academia, com a vaquinha da cidade ou com um investidor. Depois de duas temporadas seguidas sem nenhuma,',
-    'o investidor de último recurso aparece (e traz uma vaga, se nenhuma equipe fez proposta). "Resultado do ano" é a soma',
-    'de tudo o que entrou e saiu na temporada (vaga, viagens, equipamento, aluguel, treino, patrocínios, apoio da família,',
-    'impostos e juros; aportes de investidor e vaquinha entram no ano seguinte ao da assinatura): terminar mal tem de custar',
-    'dinheiro. A última tabela mostra como cada grupo pagou a primeira temporada na Fórmula Júnior.',
+    'e bolsa), pela academia, com a vaquinha da cidade ou com um investidor. Para quem terminou no pódio do campeonato e tem',
+    'proposta de um degrau acima com os requisitos esportivos cumpridos, só uma vaga de cima conta (Fase 8). Depois de duas',
+    'temporadas seguidas sem nenhuma, o investidor de último recurso aparece (e traz uma vaga, se nenhuma equipe fez',
+    'proposta). "Resultado do ano" é a soma de tudo o que entrou e saiu na temporada (vaga, viagens, equipamento, aluguel,',
+    'treino, patrocínios, apoio da família, impostos e juros; aportes de investidor e vaquinha entram no ano seguinte ao da',
+    'assinatura): terminar mal tem de custar dinheiro. A última tabela mostra como cada grupo pagou a primeira temporada na',
+    'Fórmula Júnior.',
   );
 
   section('9. Lances decisivos');
@@ -609,7 +611,7 @@ function targetsSection(t: TargetStats, summary: SimSummary): string[] {
         `geração só). As três primeiras metas e a grade de renda e talento contam as carreiras da 1ª geração nas temporadas da`,
         `amostra, como a seção 4: chegar ${top} é disputar uma temporada lá. "Talento" é o potencial do piloto na criação (o do`,
         'perfil mais o bônus do nascimento, sem o bônus de talento do simulador); "renda", a soma das faixas de renda da mãe e do',
-        'pai. Hoje o potencial é quase todo do perfil: a tabela dos perfis mostra quantas carreiras de cada um caem em cada faixa.',
+        'pai. O perfil dá a base do potencial e o nascimento soma ou tira até 5 pontos: a tabela dos perfis mostra quantas carreiras de cada um caem em cada faixa.',
         'A nota × resultado conta as temporadas de piloto das duas gerações, a 1ª com a vida de piloto inteira (com',
         '--generations 1, só as temporadas da amostra): a nota é a geral no começo da temporada, e a vantagem sobre o grid é ela',
         'menos o nível médio dos pilotos da categoria (a nota sozinha se confunde com a categoria, porque quem melhora sobe de',

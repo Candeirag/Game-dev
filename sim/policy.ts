@@ -8,7 +8,8 @@
  * Mexer em qualquer decisão daqui muda os valores gravados em `tests/golden/simulation.json`
  * e a linha de base do simulador. Se for de propósito, regrave e explique no PR.
  */
-import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
+import { INVESTOR } from '@/config/balance';
+import type { CareerState, Child, MomentRecord, Offer, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
 import { BIRTH_TRAITS } from '@/data/birth';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
@@ -143,8 +144,15 @@ export function pickBestOffer(career: CareerState, preference: OfferPreference =
   // sem nenhuma assim, a de maior interesse. Evita assinar com uma equipe exigente demais.
   const keen = (o: (typeof offers)[number]) => (o.interest >= 60 || o.kind === 'continue' ? 1 : 0);
   // Antes de tudo, as contas: o robô prefere uma vaga que não o deixe devendo no fim do ano
-  // (ou o contrato que já tem) a uma melhor que o endivide.
-  const sound = (o: (typeof offers)[number]) => (o.kind === 'continue' || engine.financeProjection(career, o).projected >= 0 ? 1 : 0);
+  // (ou o contrato que já tem) a uma melhor que o endivide. Uma vaga no degrau em que ele já corre,
+  // que a equipe aceita, conta como segura: ele não desce de degrau por prudência. Até a Fase 7
+  // descia (trocava o Brasileiro pelo kart regional para não terminar o ano devendo, com dinheiro
+  // em caixa e a vaga do Brasileiro na mão), e o piloto que caía ganhava o campeonato de baixo.
+  const currentTier = getCategory(career.categoryId).tier;
+  const sound = (o: (typeof offers)[number]) =>
+    o.kind === 'continue' || (o.kind !== 'fallback' && getCategory(o.categoryId).tier === currentTier) || engine.financeProjection(career, o).projected >= 0
+      ? 1
+      : 0;
   const family = (o: (typeof offers)[number]) => (preference.familyTeam && engine.isFamilyTeamOffer(career, o) ? 1 : 0);
   offers.sort(
     (a, b) =>
@@ -161,11 +169,46 @@ export function pickBestOffer(career: CareerState, preference: OfferPreference =
 export type BotDoor = engine.DoorKey | 'none';
 
 /**
+ * Quando o robô fecha com o investidor (Fase 8). É política do robô, não regra do jogo: o investidor
+ * é a porta cara, e um jogador cuidadoso só a usa quando não há outra saída razoável. Até a Fase 7 o
+ * robô assinava sempre que ela abria um degrau acima, e 48 de 50 carreiras terminavam com investidor.
+ */
+export const BOT_INVESTOR = {
+  /**
+   * Para subir de degrau, só na terceira batida na porta: o fechamento da terceira temporada, na
+   * passagem atual pelo campeonato, terminada ao alcance do investidor (INVESTOR.MAX_POSITION) sem
+   * que o piloto consiga subir com o que tem, com a academia ou com a vaquinha. Antes disso, ele fica
+   * mais um ano atrás de resultado e de bolsa.
+   */
+  KNOCKS_TO_CLIMB: 3,
+} as const;
+
+/**
+ * Temporadas da passagem atual pelo campeonato (seguidas, até a que acaba de fechar) que o piloto
+ * terminou ao alcance do investidor. Só conta a carreira do personagem atual.
+ */
+export function botInvestorKnocks(career: CareerState): number {
+  const since = career.dynasty.lineage[career.dynasty.lineage.length - 1]?.fromSeason ?? 1;
+  const inReach = (position: number) => position <= INVESTOR.MAX_POSITION;
+  let knocks = career.offseason && inReach(career.offseason.playerPosition) ? 1 : 0;
+  for (let i = career.history.length - 1; i >= 0; i--) {
+    const past = career.history[i];
+    if (past?.mode !== 'driver' || past.season < since || past.categoryId !== career.categoryId) break;
+    if (inReach(past.playerPosition)) knocks++;
+  }
+  return knocks;
+}
+
+/**
  * Portas no fim do ano: o robô fica com a melhor proposta que consegue aceitar sozinho
- * (`pickBestOffer`), a não ser que uma porta paga (academia, vaquinha ou investidor, nesta ordem
- * de preço) abra uma vaga num degrau acima dela, ou qualquer vaga de verdade quando só sobrou a
- * de aluguel. Devolve a carreira com a porta já aberta e a proposta a assinar. `preference` vai para
- * `pickBestOffer`.
+ * (`pickBestOffer`), a não ser que uma porta paga abra uma vaga num degrau acima dela, ou qualquer
+ * vaga de verdade quando só sobrou a de aluguel. A academia e a vaquinha ele usa sempre que abrem
+ * uma vaga assim e também quando deixam a subida mais em conta que pagar sozinho (`cheaperClimbs`).
+ * O investidor, só sem outra saída razoável: para subir de degrau, na terceira batida na porta
+ * (BOT_INVESTOR); e o de último recurso, quando só sobrou a vaga de aluguel ou para subir (o
+ * campeão sem dinheiro para subir, `climbEarned`). Para segurar a vaga no mesmo degrau ele não
+ * assina: cai um degrau e tenta de novo. Devolve a carreira com a porta já aberta e a proposta a
+ * assinar. `preference` vai para `pickBestOffer`.
  */
 export function botOffseason(career: CareerState, preference: OfferPreference = {}): { career: CareerState; offerId: string; door: BotDoor } {
   const strength = (categoryId: CareerState['categoryId'], teamId: string) => {
@@ -175,22 +218,54 @@ export function botOffseason(career: CareerState, preference: OfferPreference = 
   const best = pickBestOffer(career, preference);
   const bestTier = getCategory(career.offseason?.offers.find((o) => o.id === best)?.categoryId ?? career.categoryId).tier;
   const fallbackOnly = career.offseason?.offers.find((o) => o.id === best)?.kind === 'fallback';
+  const currentTier = getCategory(career.categoryId).tier;
   // Só vale abrir uma porta paga por uma vaga melhor do que a que o robô já consegue sozinho: um
   // degrau acima, ou qualquer vaga de verdade quando só sobrou a de aluguel.
   const wanted = engine
     .realOffers(career)
     .filter((o) => !engine.canAcceptOffer(career, o) && (fallbackOnly || getCategory(o.categoryId).tier > bestTier))
     .sort((a, b) => getCategory(b.categoryId).tier - getCategory(a.categoryId).tier || strength(b.categoryId, b.teamId) - strength(a.categoryId, a.teamId));
+  // O investidor só entra sem outra saída razoável (ver BOT_INVESTOR).
+  const lastResort = engine.lastResortActive(career);
+  const climbing = botInvestorKnocks(career) >= BOT_INVESTOR.KNOCKS_TO_CLIMB;
+  const investorOk = (offer: (typeof wanted)[number]) => {
+    const up = getCategory(offer.categoryId).tier > currentTier;
+    return (lastResort && (fallbackOnly || up)) || (climbing && up);
+  };
   // Dentro do degrau mais alto que abre, a porta mais barata: academia, vaquinha e, por último, investidor.
   const cost: Record<engine.DoorKey, number> = { own: 0, academy: 1, crowdfund: 2, investor: 3 };
   const options = wanted.flatMap((offer) => {
     const door = engine.doorFor(career, offer);
-    return door === null ? [] : [{ offer, door }];
+    return door === null || (door === 'investor' && !investorOk(offer)) ? [] : [{ offer, door }];
   });
+  options.push(...cheaperClimbs(career, bestTier, currentTier));
   const topTier = Math.max(0, ...options.map((o) => getCategory(o.offer.categoryId).tier));
   const choice = options.filter((o) => getCategory(o.offer.categoryId).tier === topTier).sort((a, b) => cost[a.door] - cost[b.door])[0];
   if (choice) return { career: engine.openDoor(career, choice.offer, choice.door), offerId: choice.offer.id, door: choice.door };
   return { career, offerId: best, door: fallbackOnly ? 'none' : 'own' };
+}
+
+/**
+ * Portas que deixam a subida mais em conta do que pagar sozinho (Fase 8), para as vagas de um degrau
+ * acima do atual que estão pelo menos no degrau da melhor proposta: a academia, quando deixa as contas
+ * do ano melhores do que pagar a vaga por conta própria (ela paga a vaga e, em troca, cobra
+ * exclusividade: o patrocínio que sai já entra na conta); a vaquinha, só quando o robô até conseguiria
+ * a vaga sozinho, mas terminaria o ano devendo, e com ela não termina (a cidade só ajuda uma vez a cada
+ * CROWDFUND.COOLDOWN_SEASONS: não se gasta à toa). Até a Fase 7 o robô só olhava as portas para as
+ * vagas que não conseguia pagar, e a academia quase nunca aparecia.
+ */
+function cheaperClimbs(career: CareerState, bestTier: number, currentTier: number): { offer: Offer; door: 'academy' | 'crowdfund' }[] {
+  const projected = (c: CareerState, offer: Offer) => engine.financeProjection(c, offer).projected;
+  const joined = engine.canJoinAcademy(career) ? engine.joinAcademyDoor(career) : null;
+  const funded = engine.canLaunchCrowdfund(career) ? engine.launchCrowdfund(career) : null;
+  return engine.realOffers(career).flatMap((offer): { offer: Offer; door: 'academy' | 'crowdfund' }[] => {
+    const tier = getCategory(offer.categoryId).tier;
+    if (tier <= currentTier || tier < bestTier) return [];
+    const own = engine.canAcceptOffer(career, offer) ? projected(career, offer) : Number.NEGATIVE_INFINITY;
+    if (joined && engine.canAcceptOffer(joined, offer) && projected(joined, offer) > own) return [{ offer, door: 'academy' }];
+    if (funded && own < 0 && engine.canAcceptOffer(funded, offer) && projected(funded, offer) >= 0) return [{ offer, door: 'crowdfund' }];
+    return [];
+  });
 }
 
 /**
