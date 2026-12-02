@@ -401,10 +401,11 @@ export function upcomingMoment(state: RaceSimState, ctx: RaceContext): RaceMomen
   if (canPit && onDryTyres && !had('pit') && conditionFor(wetness) === 'dry' && lapsAfter >= M.PIT.STRETCH_LAPS + 2) {
     const next = me.car.plan[0];
     const due = next !== undefined && !TYRES[next.compound].rain && next.lap >= lap && next.lap - lap <= M.PIT.LEAD_LAPS;
+    const wearFactor = me.car.modifiers.tyreWearFactor * me.profile.tyreWear;
     const worn =
       next === undefined &&
       tyreState(me.car.tyre.compound, me.car.tyre.wear) === 'limit' &&
-      pitWindow(me.car, me.driver.attributes, ctx.track, rules, state.currentLap, state.totalLaps, me.car.modifiers.tyreWearFactor * me.profile.tyreWear) !== null;
+      pitWindow(me.car, me.driver.attributes, ctx.track, rules, state.currentLap, state.totalLaps, wearFactor) !== null;
     if (due || worn) {
       const pit = pitMoment(ctx, me, lap);
       if (pit) return pit;
