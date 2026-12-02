@@ -1759,6 +1759,29 @@ describe('o que cada opção faz na pista', () => {
     return { trace, final: current };
   }
 
+  it('o efeito do overcut acaba quando o jogador troca o pneu antes da volta marcada', () => {
+    for (const [setup, state] of [
+      [f1, grandPrixPitState()],
+      [f2, pitState()],
+    ] as const) {
+      const moment = state.pendingMoment!;
+      const me = setup.playerId;
+      const where = `${setup.ctx.category.id}, semente ${state.seed}`;
+      const compound = moment.compounds![0]!;
+      const over = stepRaceLap(state, setup.ctx, { mode: 'balanced', auto: false, moment: { option: 'overcut', compound } });
+      expect(over.carry, where).toMatchObject({ holdPit: true });
+      expect(over.carry!.untilLap, where).toBeGreaterThan(over.currentLap + 1);
+      // Seguindo na pista, o efeito continua; parando já (engenheiro manual), acaba com o pneu novo.
+      const kept = stepRaceLap(over, setup.ctx, { mode: 'balanced', auto: false });
+      const pitted = stepRaceLap(over, setup.ctx, { mode: 'balanced', auto: false, pit: compound });
+      if (carOf(kept, me).status !== 'running' || carOf(pitted, me).status !== 'running') continue;
+      expect(carOf(kept, me).pitStops, where).toBe(carOf(over, me).pitStops);
+      expect(kept.carry, where).toEqual(over.carry);
+      expect(carOf(pitted, me).pitStops, where).toBe(carOf(over, me).pitStops + 1);
+      expect(pitted.carry, where).toBeNull();
+    }
+  });
+
   it('undercut: para naquela volta, com o composto escolhido; overcut: adia a parada', () => {
     for (const [setup, state] of [
       [f1, grandPrixPitState()],

@@ -1058,8 +1058,14 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
 
   /* ---------- 6. Lances e rádio do engenheiro ---------- */
   const playerRunning = runningCars.some((c) => c.driverId === state.playerDriverId);
-  // O efeito de lance segue valendo enquanto durar e o jogador estiver na pista.
-  const carried = lm?.carry ?? state.carry;
+  // O efeito de lance segue valendo enquanto durar e o jogador estiver na pista. O que segura o carro
+  // na pista com o pneu de agora (overcut, ficar na pista na chuva) acaba quando o pneu é trocado
+  // antes da hora (parada pedida pelo jogador, troca na bandeira vermelha); o das voltas de saída do
+  // undercut, que começa depois da parada, não.
+  const tyresBefore = state.cars.find((c) => c.driverId === state.playerDriverId)?.compoundsUsed.length ?? 0;
+  const tyresAfter = runningCars.find((c) => c.driverId === state.playerDriverId)?.compoundsUsed.length ?? 0;
+  const pending = lm?.carry ?? state.carry;
+  const carried = pending?.holdPit && tyresAfter > tyresBefore ? null : pending;
   const next: RaceSimState = {
     ...state,
     currentLap: lap,
