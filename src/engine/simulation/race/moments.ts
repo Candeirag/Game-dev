@@ -200,7 +200,7 @@ function duelParts(state: RaceSimState, ctx: RaceContext, attacker: Side, defend
     driver: SIM.PASS_LOGIT_SKILL * (a.overtaking - d.defending),
     tyres: SIM.PASS_LOGIT_PACE * paceEdge(state, ctx, attacker, defender, wetness),
     track: -SIM.PASS_LOGIT_DIFFICULTY * ctx.track.overtakingDifficulty,
-    form: attacker.cond.attack - defender.cond.attack * 0.5,
+    form: attacker.cond.attack - defender.cond.attack * M.DUEL_DEFENDER_FORM,
     profile:
       attacker.profile.attack +
       attacker.profile.duel -
@@ -230,13 +230,13 @@ function startMoment(state: RaceSimState, ctx: RaceContext, me: Side): RaceMomen
   const reaction: Parts = {
     driver: skill(ctx, (a.experience + a.focus) / 2) * S.SKILL,
     profile: (1 - me.profile.startSpread) * S.REACTION - me.profile.startGain * S.GAIN - me.profile.wetError * wetness,
-    form: me.cond.attack * 0.5,
-    weather: -wetness * S.WET * (1 - a.wetSkill / 100) * 2,
+    form: me.cond.attack * S.FORM,
+    weather: -wetness * S.WET * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
   };
   const options = [
     logitOption('start', 'inside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING }), ''),
-    logitOption('start', 'outside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING * 0.5 }), ''),
-    logitOption('start', 'hold', addParts(scaleParts(reaction, 0.5), { driver: skill(ctx, a.defending) * S.DEFENDING }), ''),
+    logitOption('start', 'outside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING * S.OUTSIDE_OVERTAKING }), ''),
+    logitOption('start', 'hold', addParts(scaleParts(reaction, S.HOLD_REACTION), { driver: skill(ctx, a.defending) * S.DEFENDING }), ''),
   ];
   return moment('start', 1, neighbour, '', options);
 }
@@ -296,15 +296,15 @@ function lastLapMoment(state: RaceSimState, ctx: RaceContext, me: Side, rival: S
     ? duelParts(state, ctx, me, rival, wetness, true)
     : {
         driver: skill(ctx, a.pace) * L.PACE + skill(ctx, a.consistency) * L.CONSISTENCY,
-        tyres: tyres === 'gone' ? -1 : tyres === 'limit' ? -0.4 : 0,
+        tyres: tyres === 'gone' ? L.TYRE_GONE : tyres === 'limit' ? L.TYRE_LIMIT : 0,
         profile: me.profile.lastLapDuel - me.profile.wetError * wetness,
-        weather: -wetness * (1 - a.wetSkill / 100) * 2,
-        form: me.cond.attack * 0.5,
+        weather: -wetness * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
+        form: me.cond.attack * L.FORM,
       };
   const secure: Parts = {
     driver: skill(ctx, a.consistency) * L.SECURE_CONSISTENCY,
-    profile: -Math.log(Math.max(0.2, me.profile.lastLapError)) * L.SECURE_PROFILE,
-    weather: -wetness * (1 - a.wetSkill / 100) * 2,
+    profile: -Math.log(Math.max(L.SECURE_PROFILE_FLOOR, me.profile.lastLapError)) * L.SECURE_PROFILE,
+    weather: -wetness * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
   };
   return moment('lastLap', lap, rival, name, [logitOption('lastLap', 'allIn', allIn, name), logitOption('lastLap', 'secure', secure, name)]);
 }
@@ -329,11 +329,11 @@ function pitMoment(ctx: RaceContext, me: Side, lap: number): RaceMoment | null {
   const planned = me.car.plan[0]?.compound;
   const suggested = planned && compounds.includes(planned) ? planned : first;
   const rate = baseWearPerLap(a, ctx.track, me.car.tyre.compound, me.car.modifiers.tyreWearFactor * me.profile.tyreWear);
-  const margin = clamp((tyreCliff(me.car.tyre.compound) - me.car.tyre.wear) / rate - P.STRETCH_LAPS, -4, 4);
+  const margin = clamp((tyreCliff(me.car.tyre.compound) - me.car.tyre.wear) / rate - P.STRETCH_LAPS, -P.MARGIN_MAX_LAPS, P.MARGIN_MAX_LAPS);
   const undercut: Parts = {
     crew: (me.team.crew - 75) * P.CREW,
     driver: skill(ctx, a.pace) * P.PACE,
-    tyres: (me.car.tyre.wear - 0.5) * P.WORN,
+    tyres: (me.car.tyre.wear - P.WORN_FROM) * P.WORN,
   };
   const overcut: Parts = {
     tyres: margin * P.MARGIN,

@@ -455,6 +455,12 @@ export const RACE_MOMENTS = {
   CHANCE_MAX: 0.97,
   // Pontos de atributo que valem 1 no logit dos termos de habilidade.
   SKILL_SCALE: 15,
+  // A falta de nota de chuva, (1 − nota/100), entra multiplicada por isto: vale 1 para o piloto de
+  // nota 50. Nas disputas, a forma do rival pesa esta fração da do jogador. (Estes números e os pesos
+  // de forma, pneu e chuva de START, LAST_LAP e PIT estavam soltos nas contas de `moments.ts` e
+  // vieram para cá na Fase 8, com os mesmos valores.)
+  WET_DEFICIT: 2,
+  DUEL_DEFENDER_FORM: 0.5,
   OPTIONS: {
     start: {
       // Por dentro: ganha até duas posições na primeira curva; errando, perde tempo e pode tocar.
@@ -508,6 +514,11 @@ export const RACE_MOMENTS = {
     GAIN: 2,
     // Pista molhada atrapalha a largada de quem não sabe andar na chuva.
     WET: 1.2,
+    // Peso da forma do piloto na reação; por fora conta esta fração do peso da ultrapassagem, e
+    // segurar, esta fração da reação.
+    FORM: 0.5,
+    OUTSIDE_OVERTAKING: 0.5,
+    HOLD_REACTION: 0.5,
   },
   ATTACK: {
     // Esperar o erro: chance-base e o que soma a ela.
@@ -546,9 +557,15 @@ export const RACE_MOMENTS = {
     // autódromo), e o piloto ataca melhor quem alcançar.
     SOLO_GAIN: 0.008,
     SOLO_ATTACK: 1,
-    // Garantir: peso da consistência e do erro de última volta do perfil (frieza).
+    // Ainda sem rival: o que o pneu no limite e o acabado tiram do logit, e o peso da forma.
+    TYRE_LIMIT: -0.4,
+    TYRE_GONE: -1,
+    FORM: 0.5,
+    // Garantir: peso da consistência e do erro de última volta do perfil (frieza), que entra no
+    // logaritmo com este piso.
     SECURE_CONSISTENCY: 0.5,
     SECURE_PROFILE: 2,
+    SECURE_PROFILE_FLOOR: 0.2,
   },
   PIT: {
     // A pergunta aparece quando a parada planejada está a até estas voltas.
@@ -558,14 +575,17 @@ export const RACE_MOMENTS = {
     CREW: 0.05,
     PACE: 0.3,
     WORN: 2,
+    WORN_FROM: 0.5,
     // A parada mais rápida que um lance consegue, como fração do serviço perfeito (`RACE.PIT_SERVICE`).
     BEST_SERVICE: 0.8,
     // Dando certo: estas voltas de saída mais rápidas (fração da volta).
     OUT_LAPS: 2,
     OUT_LAP_PACE: -0.0025,
-    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit.
+    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit (a folga
+    // conta até este tanto de voltas, para mais ou para menos).
     STRETCH_LAPS: 3,
     MARGIN: 0.35,
+    MARGIN_MAX_LAPS: 4,
     TYRE_MANAGEMENT: 0.5,
     PROFILE_WEAR: 3,
     // Dando certo: pneu poupado e pista livre. Dando errado: o pneu acaba antes da hora.
