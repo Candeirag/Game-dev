@@ -341,7 +341,7 @@ export const BOT_HEIR_SEAT_ORDER = ['family', 'top', 'current'] as const satisfi
  * equipe da família corre acima do alcance dele (Fase 8). É política do robô: o herdeiro segue a
  * carreira própria, com o apoio da família, e sobe pelos resultados.
  */
-export const BOT_FAMILY_WAIT_AGE = 21;
+export const BOT_FAMILY_WAIT_AGE = 22;
 
 /** A pontuação que o robô dá a um herdeiro pelo que se sabe dele (`BOT_HEIR_SCORE`). */
 export function botHeirScore(outlook: engine.HeirOutlook): number {
