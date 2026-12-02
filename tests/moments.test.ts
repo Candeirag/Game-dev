@@ -1194,7 +1194,8 @@ describe('orçamento: de 2 a 4 lances por corrida', () => {
     // Grand Prix Mundial seco, depois da largada: o jogador sem parada marcada e com o pneu no limite.
     const me = f1.playerId;
     let base = f1.start(1);
-    for (let i = 0; i < 3; i++) base = stepRaceLap(base, f1.ctx, { mode: 'balanced', moment: base.pendingMoment ? { option: base.pendingMoment.options[0]!.id } : null });
+    for (let i = 0; i < 3; i++)
+      base = stepRaceLap(base, f1.ctx, { mode: 'balanced', moment: base.pendingMoment ? { option: base.pendingMoment.options[0]!.id } : null });
     const compound = carOf(base, me).tyre.compound;
     const attributes = f1.ctx.drivers[me]!.attributes;
     const at = (lapsToGo: number, wear: number): RaceSimState => ({
@@ -1950,7 +1951,10 @@ describe('o que cada opção faz na pista', () => {
       // vencida punha pneu de seco na volta seguinte, com a pista molhada).
       if (!step.record.success) {
         const { trace } = follow(f4, step.after, 2, false);
-        expect(trace.map((p) => p.compound), where).toEqual([moment.suggestedCompound, moment.suggestedCompound]);
+        expect(
+          trace.map((p) => p.compound),
+          where,
+        ).toEqual([moment.suggestedCompound, moment.suggestedCompound]);
       }
       checked++;
     }
