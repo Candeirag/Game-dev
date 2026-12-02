@@ -112,13 +112,18 @@ export function drivingStyle(score: number): DrivingStyle {
   return score < M.STYLE.CAUTIOUS_BELOW ? 'cautious' : score >= M.STYLE.AGGRESSIVE_FROM ? 'aggressive' : 'balanced';
 }
 
+/** Limites próprios da opção arriscada em alguns lances (os outros usam `RISKY_MIN_CHANCE`). */
+const riskyMinChanceByKind: Readonly<Partial<Record<MomentKind, readonly [number, number]>>> = M.STYLE.RISKY_MIN_CHANCE_BY_KIND;
+
 /**
  * A escolha do piloto quando o jogador não decide: a opção mais ousada cuja chance o estilo dele
- * aceita. Um piloto cauteloso só arrisca com 75% de chance; um agressivo, com 45%. Sem sorteio.
+ * aceita. Um piloto cauteloso só arrisca com 75% de chance; um agressivo, com 45% (na chuva, ficar na
+ * pista: 65% e 30%). A opção moderada, que não tem toque, vale com 40% a 15%. Sem sorteio.
  */
 export function chooseByStyle(moment: RaceMoment, score: number): MomentChoice {
   const t = clamp(score, 0, 100) / 100;
-  const minimum = [0, lerp(M.STYLE.MODERATE_MIN_CHANCE, t), lerp(M.STYLE.RISKY_MIN_CHANCE, t)] as const;
+  const risky = riskyMinChanceByKind[moment.kind] ?? M.STYLE.RISKY_MIN_CHANCE;
+  const minimum = [0, lerp(M.STYLE.MODERATE_MIN_CHANCE, t), lerp(risky, t)] as const;
   let pick: MomentOption | null = null;
   for (const option of moment.options) {
     if (option.chance < minimum[option.risk]) continue;

@@ -1031,6 +1031,27 @@ describe('estilo do piloto: quem decide quando o jogador não responde', () => {
     expect(chooseByStyle(base, 50).compound).toBeUndefined();
   });
 
+  it('na chuva, ficar na pista tem limite próprio: o agressivo arrisca com menos chance que num mergulho', () => {
+    const [rainCautious, rainAggressive] = M.STYLE.RISKY_MIN_CHANCE_BY_KIND.rain;
+    const [riskyCautious, riskyAggressive] = M.STYLE.RISKY_MIN_CHANCE;
+    expect(rainCautious).toBeGreaterThan(rainAggressive);
+    expect(rainAggressive).toBeLessThan(riskyAggressive);
+    expect(rainCautious).toBeLessThanOrEqual(riskyCautious);
+    const rain = rainState().pendingMoment!;
+    const withStay = (stay: number): RaceMoment => ({ ...rain, options: rain.options.map((o) => (o.id === 'stay' ? { ...o, chance: stay } : o)) });
+    const pick = (stay: number, score: number) => chooseByStyle(withStay(stay), score).option;
+    expect(pick(rainAggressive + 0.01, 100)).toBe('stay');
+    expect(pick(rainAggressive - 0.01, 100)).toBe('pit');
+    expect(pick(rainCautious + 0.01, 0)).toBe('stay');
+    expect(pick(rainCautious - 0.01, 0)).toBe('pit');
+    // A mesma chance que o agressivo aceita na chuva não basta para arriscar a largada por dentro.
+    const between = (rainAggressive + riskyAggressive) / 2;
+    expect(pick(between, 100)).toBe('stay');
+    expect(chooseByStyle(startWith(between, 0.1, 0.9), 100).option).toBe('hold');
+    // Ficando na pista, a escolha leva o pneu de chuva sugerido para a parada que vem depois.
+    expect(chooseByStyle(withStay(0.9), 100).compound).toBe(rain.suggestedCompound);
+  });
+
   it('sem resposta (ausente ou null), o registro sai como decisão do piloto, com a opção do estilo dele', () => {
     for (const seed of [1, 2, 3, 4]) {
       for (const mode of ['conservative', 'balanced', 'aggressive'] as const) {

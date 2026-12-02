@@ -598,8 +598,15 @@ export const RACE_MOMENTS = {
     CAUTIOUS_BELOW: 40,
     AGGRESSIVE_FROM: 60,
     // Chance mínima para o piloto aceitar uma opção arriscada [cauteloso, agressivo] e uma moderada.
+    // A moderada não tem toque nem batida (errando, perde uns décimos de segundo). Até a Fase 7 o
+    // limite dela era [55%, 30%], e "esperar o erro do rival" (16% de chance, em média) era a escolha
+    // em 62% dos ataques, com o vácuo recusado mesmo com o dobro da chance.
     RISKY_MIN_CHANCE: [0.75, 0.45],
-    MODERATE_MIN_CHANCE: [0.55, 0.3],
+    MODERATE_MIN_CHANCE: [0.4, 0.15],
+    // Lances com outro limite para a opção arriscada. Na chuva, ficar na pista vale a parada dos outros
+    // quando dá certo, e o piloto agressivo aceita esse risco com menos chance. Até a Fase 7 valia o
+    // limite geral, e só 11% dos lances de chuva ficavam na pista (dos pilotos agressivos, 7%).
+    RISKY_MIN_CHANCE_BY_KIND: { rain: [0.65, 0.3] },
   },
 } as const;
 
