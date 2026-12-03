@@ -12,12 +12,16 @@
  *
  * De cada passo saem três números: a resposta (do toque até a tela seguinte pintada), o tempo em
  * que a thread principal ficou ocupada (com o trabalho que vem depois da pintura, como a gravação
- * automática) e a maior tarefa (acima de 50 ms a tela engasga; acima de 200 ms, trava).
+ * automática) e a maior tarefa (acima de 50 ms a tela engasga; acima de 200 ms, trava). A
+ * transmissão da corrida, que fica rodando depois da largada, é medida à parte: quadros por
+ * segundo nos 3 s seguintes. No Chromium sem GPU a pintura do canvas é feita em software, então
+ * esse número é pessimista perto de um celular.
  *
  * Uso:
  *   npm run perf                                   # build + 3 rodadas com o save de dinastia
  *   npm run perf -- --sem-build --rodadas 5 --etapas 2 --cpu 6 --save tests/fixtures/v11/outro.json
  *   npm run perf -- --comparar ../build-antigo     # compara com outro build (pasta com index.html)
+ *   npm run perf -- --pasta ../build-novo --comparar ../build-antigo   # dois builds guardados
  *   npm run perf -- --json --saida medidas.json
  *   npm run perf -- --verboso                      # lista cada passo enquanto mede
  *
@@ -44,7 +48,9 @@ const OPCOES = {
   porta: 4319,
   build: true,
   fechamento: true,
-  /** Pasta de outro build, para comparar. */
+  /** Pasta do build medido (o "depois", com --comparar). */
+  pasta: 'dist',
+  /** Pasta de outro build, para comparar (o "antes"). */
   comparar: '',
   /** Lista cada passo na saída de erros enquanto mede. */
   verboso: false,
@@ -65,7 +71,10 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (arg === '--etapas') OPCOES.etapas = Number(valor());
   else if (arg === '--porta') OPCOES.porta = Number(valor());
   else if (arg === '--comparar') OPCOES.comparar = valor();
-  else if (arg === '--sem-build') OPCOES.build = false;
+  else if (arg === '--pasta') {
+    OPCOES.pasta = valor();
+    OPCOES.build = false;
+  } else if (arg === '--sem-build') OPCOES.build = false;
   else if (arg === '--sem-fechamento') OPCOES.fechamento = false;
   else if (arg === '--json') OPCOES.json = true;
   else if (arg === '--verboso') OPCOES.verboso = true;
@@ -83,7 +92,9 @@ for (let i = 2; i < process.argv.length; i++) {
 for (const chave of ['cpu', 'rodadas', 'etapas', 'porta']) {
   if (!Number.isFinite(OPCOES[chave]) || OPCOES[chave] < (chave === 'etapas' ? 0 : 1)) throw new Error(`Valor inválido para --${chave}.`);
 }
-if (OPCOES.comparar && !existsSync(join(OPCOES.comparar, 'index.html'))) throw new Error(`Não há build em ${OPCOES.comparar} (falta o index.html).`);
+for (const pasta of [OPCOES.comparar, OPCOES.pasta === 'dist' ? '' : OPCOES.pasta]) {
+  if (pasta && !existsSync(join(pasta, 'index.html'))) throw new Error(`Não há build em ${pasta} (falta o index.html).`);
+}
 
 const aviso = (texto) => process.stderr.write(`${texto}\n`);
 
@@ -213,6 +224,18 @@ function instrumentar() {
     async quando(chegada, prazo) {
       return pintado(() => condicao(chegada), JSON.stringify(chegada), prazo);
     },
+    /** Os intervalos entre quadros durante `ms` (a animação da corrida, por exemplo). */
+    quadros(ms) {
+      return new Promise((resolve) => {
+        const marcas = [];
+        const marcar = (t) => {
+          marcas.push(t);
+          if (t - marcas[0] < ms) requestAnimationFrame(marcar);
+          else resolve(marcas.slice(1).map((x, i) => x - marcas[i]));
+        };
+        requestAnimationFrame(marcar);
+      });
+    },
     /** Espera a thread principal sossegar: nada gravando e nenhuma tarefa longa há `folga` ms. */
     sossego(folga = 350, prazo = 120_000) {
       return new Promise((resolve) => {
@@ -280,9 +303,11 @@ async function novaSessao(browser, url) {
 
 /**
  * Cronometra um passo: a ação, a chegada da tela seguinte e o trabalho que vem depois (até a
- * thread sossegar). Devolve a resposta, a thread ocupada e as tarefas longas do passo.
+ * thread sossegar). Devolve a resposta, a thread ocupada e as tarefas longas do passo. Com
+ * `comAnimacao` (a largada, depois da qual a corrida fica rodando na tela), conta só até a tela
+ * responder: a transmissão é medida à parte, em quadros por segundo (`transmissao`).
  */
-async function passo(sessao, nome, acao, chegada) {
+async function passo(sessao, nome, acao, chegada, { comAnimacao = false } = {}) {
   if (OPCOES.verboso) aviso(`  ${nome}`);
   const antes = await tempoDeCpu(sessao.cdp);
   let medida;
@@ -293,9 +318,9 @@ async function passo(sessao, nome, acao, chegada) {
     throw new Error(`Passo "${nome}" falhou (print em test-results/medir-desempenho-falha.png): ${erro instanceof Error ? erro.message : erro}`);
   }
   const { inicio, resposta } = medida;
-  const sossegou = await sessao.page.evaluate(() => window.__perf.sossego());
+  const sossegou = comAnimacao ? inicio + resposta : await sessao.page.evaluate(() => window.__perf.sossego());
   const depois = await tempoDeCpu(sessao.cdp);
-  const tarefas = await sessao.page.evaluate((t0) => window.__perf.tarefas.filter((t) => t.inicio + t.duracao > t0), inicio);
+  const tarefas = await sessao.page.evaluate(([t0, t1]) => window.__perf.tarefas.filter((t) => t.inicio + t.duracao > t0 && t.inicio < t1), [inicio, sossegou]);
   return {
     nome,
     resposta,
@@ -307,6 +332,24 @@ async function passo(sessao, nome, acao, chegada) {
 }
 
 const condicao = (sessao, c) => sessao.page.evaluate((x) => window.__perf.condicao(x), c);
+
+/**
+ * A transmissão da corrida rodando: quadros por segundo, o intervalo entre quadros que só 5% passam
+ * (p95) e quanto da thread ficou ocupada, durante `ms` milissegundos. No Chromium sem GPU, a
+ * pintura do canvas é feita em software: o número é pessimista perto de um celular, que pinta na GPU.
+ */
+async function transmissao(sessao, ms = 3000) {
+  const antes = await tempoDeCpu(sessao.cdp);
+  const intervalos = await sessao.page.evaluate((x) => window.__perf.quadros(x), ms);
+  const depois = await tempoDeCpu(sessao.cdp);
+  const ordenados = [...intervalos].sort((a, b) => a - b);
+  const duracao = intervalos.reduce((soma, x) => soma + x, 0) || 1;
+  return {
+    quadros: intervalos.length / (duracao / 1000),
+    p95: ordenados[Math.floor(ordenados.length * 0.95)] ?? 0,
+    ocupada: Math.min(1, (depois - antes) / duracao),
+  };
+}
 
 /** Grava o save no slot automático, como o jogo o deixa no navegador (IndexedDB). */
 async function gravarNoAparelho(page, json) {
@@ -389,7 +432,7 @@ const INICIAR = { re: '^(Iniciar fim de semana|Correr mesmo lesionado|Acompanhar
  * escolha de cada cartão), treino, classificação, largada entregue ao piloto, "Simular até o fim",
  * "Concluir etapa e salvar" e a volta ao Painel. Devolve os passos cronometrados.
  */
-async function jogarEtapa(sessao) {
+async function jogarEtapa(sessao, transmissoes = []) {
   const passos = [];
   const anotar = async (...args) => passos.push(await passo(sessao, ...args));
   await resolverDecisoes(sessao, passos);
@@ -405,7 +448,8 @@ async function jogarEtapa(sessao) {
     await anotar('treino livre', { tocar: 'Disputar treino livre' }, { botao: 'Disputar classificação' });
     await anotar('classificação', { tocar: 'Disputar classificação' }, { botao: 'Ir para a largada' });
     await anotar('ir para a largada', { tocar: 'Ir para a largada' }, { lance: true });
-    await anotar('largada (lance com o piloto)', { tocar: 'Deixar com o piloto' }, { botao: 'Simular até o fim' });
+    await anotar('largada (lance com o piloto)', { tocar: 'Deixar com o piloto' }, { botao: 'Simular até o fim' }, { comAnimacao: true });
+    transmissoes.push(await transmissao(sessao));
     await anotar('simular até o fim', { tocar: 'Simular até o fim' }, { botao: 'Concluir etapa e salvar' });
     await anotar('concluir etapa e salvar', { tocar: 'Concluir etapa e salvar' }, { semBotao: 'Concluir etapa e salvar' });
   }
@@ -444,9 +488,10 @@ async function rodada(browser, url, json) {
 
   // (c) Etapas seguidas.
   const etapas = [];
+  const transmissoes = [];
   for (let i = 0; i < OPCOES.etapas; i++) {
     if ((await progresso(sessao)).encerrada) break;
-    etapas.push(await jogarEtapa(sessao));
+    etapas.push(await jogarEtapa(sessao, transmissoes));
   }
 
   // (d) Fechamento: as etapas até a última do ano vão sem estrangular e sem cronometrar.
@@ -492,7 +537,7 @@ async function rodada(browser, url, json) {
 
   const erros = sessao.erros;
   await sessao.contexto.close();
-  return { aberturaVazia, aberturaComSave, abrirSave, memoria, etapas, fechamento, erros, scripts };
+  return { aberturaVazia, aberturaComSave, abrirSave, memoria, etapas, transmissoes, fechamento, erros, scripts };
 }
 
 /* ------------------------------------------------------------------ relatório */
@@ -548,8 +593,16 @@ function resumir(rodadas, arquivos) {
     medidas.push(['(d) Assinar o contrato: temporada nova', linha((r) => r.fechamento.assinar)]);
   }
   const scripts = [...new Set(rodadas.flatMap((r) => r.scripts))];
+  const transmissoes = rodadas.flatMap((r) => r.transmissoes);
   return {
     medidas,
+    transmissao: transmissoes.length
+      ? {
+          quadros: mediana(transmissoes.map((t) => t.quadros)),
+          p95: mediana(transmissoes.map((t) => t.p95)),
+          ocupada: mediana(transmissoes.map((t) => t.ocupada)),
+        }
+      : null,
     memoria: mediana(rodadas.map((r) => r.memoria)),
     menu: somar(arquivos, scripts),
     js: somar(
@@ -582,12 +635,19 @@ function pacotesEmTexto(r) {
   ];
 }
 
+const TRANSMISSAO = 'Transmissão da corrida (3 s logo depois da largada, pintura em software)';
+
 function relatorioSimples(navegador, r) {
   const linhas = [condicoes(navegador), '', '| Medida | Resposta | Thread ocupada | Maior tarefa |', '| --- | ---: | ---: | ---: |'];
   for (const [nome, m] of r.medidas) {
     const maior = m.maior === undefined ? '' : `${ms(m.maior)}${m.pior !== undefined ? ` (pior: ${ms(m.pior)})` : ''}`;
     linhas.push(`| ${nome} | ${ms(m.resposta)} | ${m.ocupada === undefined ? '' : ms(m.ocupada)} | ${maior} |`);
   }
+  if (r.transmissao)
+    linhas.push(
+      '',
+      `${TRANSMISSAO}: ${r.transmissao.quadros.toFixed(1)} quadros por segundo, p95 de ${ms(r.transmissao.p95)} entre quadros, thread ${Math.round(r.transmissao.ocupada * 100)}% ocupada.`,
+    );
   linhas.push('', ...pacotesEmTexto(r));
   if (r.erros.length) linhas.push('', 'Erros de página durante a medição:', ...r.erros.map((e) => `  ${e}`));
   return linhas.join('\n');
@@ -597,7 +657,7 @@ function relatorioComparado(navegador, antes, depois) {
   const seta = (a, b) => (a === undefined || b === undefined ? '' : `${ms(a)} → ${ms(b)}`);
   const linhas = [
     condicoes(navegador),
-    `Antes: ${OPCOES.comparar}. Depois: dist/ (este código). As rodadas se alternam entre os dois.`,
+    `Antes: ${OPCOES.comparar}. Depois: ${OPCOES.pasta}${OPCOES.pasta === 'dist' ? ' (este código)' : ''}. As rodadas se alternam entre os dois.`,
     '',
     '| Medida | Resposta (antes → depois) | Thread ocupada (antes → depois) | Maior tarefa (antes → depois) |',
     '| --- | ---: | ---: | ---: |',
@@ -612,6 +672,14 @@ function relatorioComparado(navegador, antes, depois) {
       linhas.push(
         `| ${nome} (só depois) | ${ms(b.resposta)} | ${b.ocupada === undefined ? '' : ms(b.ocupada)} | ${b.maior === undefined ? '' : ms(b.maior)} |`,
       );
+  }
+  if (antes.transmissao && depois.transmissao) {
+    const a = antes.transmissao;
+    const b = depois.transmissao;
+    linhas.push(
+      '',
+      `${TRANSMISSAO}: ${a.quadros.toFixed(1)} → ${b.quadros.toFixed(1)} quadros por segundo; p95 entre quadros ${ms(a.p95)} → ${ms(b.p95)}; thread ocupada ${Math.round(a.ocupada * 100)}% → ${Math.round(b.ocupada * 100)}%.`,
+    );
   }
   linhas.push('', 'Antes:', ...pacotesEmTexto(antes), '', 'Depois:', ...pacotesEmTexto(depois));
   const erros = [...antes.erros.map((e) => `  antes: ${e}`), ...depois.erros.map((e) => `  depois: ${e}`)];
@@ -645,9 +713,9 @@ async function principal() {
     const build = spawnSync('npm', ['run', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] });
     if (build.status !== 0) throw new Error('O build falhou.');
   }
-  if (!existsSync('dist/index.html')) throw new Error('Não há build em dist/: rode sem --sem-build.');
+  if (!existsSync(join(OPCOES.pasta, 'index.html'))) throw new Error(`Não há build em ${OPCOES.pasta}: rode sem --sem-build.`);
   const json = readFileSync(OPCOES.save, 'utf8');
-  const builds = [{ nome: 'depois', pasta: 'dist' }];
+  const builds = [{ nome: 'depois', pasta: OPCOES.pasta }];
   if (OPCOES.comparar) builds.unshift({ nome: 'antes', pasta: OPCOES.comparar });
   const servidores = [];
   let browser;
