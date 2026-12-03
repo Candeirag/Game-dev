@@ -84,6 +84,7 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 | `npm run test:e2e`   | Só os testes no navegador (`e2e/`).                                                         |
 | `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
 | `npm run calibrate`  | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
+| `npm run perf`       | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
 | `npm run app:sync`   | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
 | `npm run app:icons`  | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
 | `npm run app:images` | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
