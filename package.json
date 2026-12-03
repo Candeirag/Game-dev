@@ -18,6 +18,7 @@
     "calibrate": "CALIBRATE=1 vitest run --reporter=verbose",
     "sim": "vite build --ssr sim/main.ts --outDir node_modules/.cache/sim --logLevel warn && node node_modules/.cache/sim/main.js",
     "bench": "BENCH=1 vitest run --reporter=verbose",
+    "perf": "node scripts/medir-desempenho.mjs",
     "app:sync": "npm run build && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
