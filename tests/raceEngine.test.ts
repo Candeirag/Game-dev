@@ -291,7 +291,10 @@ describe('corrida de F1', () => {
   });
 
   it('bandeira vermelha: reagrupa, repara e relarga parado; no fim da prova, encerra', () => {
-    const restarted = runUntil(f1.start(1), f1, (s) => s.restart === 'standing');
+    // A primeira semente com bandeira vermelha e relargada parada (procurada aqui, e não fixa: na Fase
+    // 8, com o grid e o peso do carro novos no Grand Prix Mundial, a semente 1 deixou de ter o caso).
+    let restarted = runUntil(f1.start(1), f1, (s) => s.restart === 'standing');
+    for (let seed = 2; seed <= 600 && restarted.restart !== 'standing'; seed++) restarted = runUntil(f1.start(seed), f1, (s) => s.restart === 'standing');
     expect(restarted.restart).toBe('standing');
     expect(restarted.redFlags).toBe(1);
     const running = restarted.cars.filter((c) => c.status === 'running');

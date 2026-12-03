@@ -2066,12 +2066,13 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
-    // Semente 1, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
-    // alcança, e a 2ª geração corre algumas temporadas por ela. (Até a Fase 6 era a semente 2; as metas
+    // Semente 6, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // alcança, e a 2ª geração corre várias temporadas por ela. (Até a Fase 6 era a semente 2; as metas
     // da etapa e os prêmios da Fase 7 mudaram o caminho dela, e passou a ser a 5. Na Fase 8, com as
     // frentes da fase juntas (economia, corrida e dinastia), a 2ª geração da 5 deixou de correr pela
-    // família, e a 1 é a primeira semente que mostra o caso de novo.)
-    const sample = simulateCareer(1, { seasons: 15, talent: 0, generations: 2 });
+    // família e a 1 mostrou o caso; com o grid e o peso do carro novos no Grand Prix Mundial, a 1 também
+    // saiu, e a 6 é a primeira semente que mostra o caso de novo.)
+    const sample = simulateCareer(6, { seasons: 15, talent: 0, generations: 2 });
     const gen2 = sample.dynasty?.gen2?.seasons ?? [];
     expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);

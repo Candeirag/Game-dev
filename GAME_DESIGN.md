@@ -282,7 +282,7 @@ perdas = (100 − nota do piloto) × 0,022%
        + combustível + dano + modo + fase do piloto
 volta  = base × (1 + perdas) × (1 + N(0,1) × σ)
 ```
-O peso do carro vai de 1 (kart) a 4 (Grand Prix Mundial): no kart, o piloto decide; no Grand Prix Mundial, o carro pesa quatro vezes mais.
+O peso do carro vai de 1 (kart) a 3 (Grand Prix Mundial): no kart, o piloto decide; no Grand Prix Mundial, o carro pesa três vezes mais. Até a Fase 8 eram quatro, e só a melhor equipe disputava o título.
 
 ### Incidentes
 
@@ -669,7 +669,7 @@ O jogador sempre sabe o que está em jogo: o Painel mostra as metas em três tem
 
 Essas faixas foram medidas de novo depois da auditoria: com a regra nova de evolução das equipes, três das quatro carreiras do robô bom chegam ao Grand Prix Mundial (aos 24 a 28 anos) e uma das quatro do mediano também.
 
-**Mundo no longo prazo** (60 temporadas acompanhadas de fora, por categoria): o nível médio dos pilotos sobe de 4 a 5 pontos nas primeiras temporadas e fica estável (kart regional 73, Fórmula Sprint 82 a 83, Grand Prix Mundial 89 a 91, para níveis projetados de 68, 78 e 85); as idades ficam estáveis (Grand Prix Mundial: média de 31 a 33 anos, máximo de 38); a média dos carros fica em 75; há de 2 a 7 pilotos campeões diferentes por década no Grand Prix Mundial.
+**Mundo no longo prazo** (60 temporadas acompanhadas de fora, por categoria): o nível médio dos pilotos sobe de 4 a 5 pontos nas primeiras temporadas e fica estável (kart regional 73, Fórmula Sprint 82 a 83, Grand Prix Mundial 89 a 91, para níveis projetados de 68, 78 e 85; medido antes da Fase 8, que baixou o do Grand Prix Mundial para 83); as idades ficam estáveis (Grand Prix Mundial: média de 31 a 33 anos, máximo de 38); a média dos carros fica em 75; há de 2 a 7 pilotos campeões diferentes por década no Grand Prix Mundial.
 
 O mesmo comando simula quatro vidas de 70 temporadas (piloto até os 36 anos, depois dirigente, com sucessões) e confere a integridade do estado a cada passo. Nessas vidas: um campeão do Grand Prix Mundial aposenta-se com cerca de € 180 milhões e recebe proposta da melhor equipe do Grand Prix Mundial; um piloto que parou na Fórmula Sprint ou na Fórmula Elite recebe proposta de uma equipe do fundo da Fórmula Elite; as mortes aconteceram aos 60, 64 e 73 anos (um personagem chegou vivo aos 84); e os herdeiros que assumiram tinham de 16 a 22 anos: dois filhos, um no kart regional e outro na Fórmula Júnior, e um parente, porque os filhos daquele personagem já tinham largado as pistas.
 

@@ -118,9 +118,20 @@ describe('formação dos carros na pista', () => {
     expect(stats.overlapping / stats.pairs).toBeLessThan(0.004);
   });
 
-  // Corrida molhada do topo, com safety car e duas bandeiras vermelhas com relargada. Ninguém para
-  // nos boxes em bandeira verde nesta corrida: a saída dos boxes é o caso do `it.todo` mais abaixo.
-  const wetRace = () => fieldRace('f1', 'suzuka', 147, 1);
+  // Corrida molhada do topo, com safety car (de mais de uma volta) e bandeira vermelha com relargada.
+  // A semente é procurada, a partir da 147 (a de antes): na Fase 8, com o grid e o peso do carro novos
+  // no Grand Prix Mundial, a 147 deixou de ter o caso, e qualquer ajuste de corrida muda a semente.
+  let wet: ReturnType<typeof fieldRace> | null = null;
+  const wetRace = () => {
+    for (let seed = 147; !wet && seed < 147 + 400; seed++) {
+      const race = fieldRace('f1', 'suzuka', seed, 1);
+      const { laps, suspensions } = race.timeline;
+      const longSafetyCar = laps.some((l) => l.flag === 'sc' && laps[l.lap - 2]?.flag === 'sc');
+      if (race.final.safetyCars > 0 && race.final.redFlags > 0 && suspensions.some((s) => !s.final) && longSafetyCar) wet = race;
+    }
+    if (!wet) throw new Error('Nenhuma corrida molhada com safety car e relargada nas sementes procuradas.');
+    return wet;
+  };
 
   it('F1 com chuva, safety car e relargada: a imagem continua contínua em 1× e em 8×', () => {
     const race = wetRace();
