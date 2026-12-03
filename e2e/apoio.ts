@@ -129,7 +129,15 @@ export async function irPara(page: Page, nome: string): Promise<void> {
   if (await direto.count()) await direto.first().click();
   else {
     await page.getByRole('button', { name: 'Mais', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Mais telas' }).getByRole('link', { name: link }).click();
+    // O "Mais" fecha a cada troca de tela. Com a máquina carregada, o toque pode cair no meio da
+    // entrada do painel (o link ganha o foco, mas o clique não chega a ele): toca de novo até fechar.
+    const mais = page.getByRole('dialog', { name: 'Mais telas' });
+    const destino = mais.getByRole('link', { name: link });
+    await destino.waitFor();
+    await expect(async () => {
+      if (await mais.count()) await destino.click({ timeout: 5_000 });
+      await expect(mais).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
   }
   // Espera a troca de tela e as imagens (sprites e fontes) assentarem.
   await page.waitForTimeout(350);
