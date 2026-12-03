@@ -139,6 +139,50 @@ for (const formato of TELAS) {
       expect(erros).toEqual([]);
     });
 
+    test('lance que deu errado: o desfecho em palavras, não só na cor (Fase 4)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      await abrirSave(page, SAVES.naLargada);
+      await irPara(page, 'Fim de semana');
+      await page.getByRole('button', { name: 'Ir para a largada' }).click();
+      // Nesta semente, arriscar por dentro na largada dá errado.
+      await responderLance(page, /^Arriscar por dentro/);
+      const desfecho = desfechoDoLance(page);
+      await expect(desfecho).toContainText('Deu errado', { timeout: 20_000 });
+      await conferirTela(page, 'corrida-lance-deu-errado', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('rádio do engenheiro e pneus do monoposto na transmissão (Fase 4)', async ({ page }) => {
+      test.setTimeout(180_000);
+      const erros = vigiarErros(page);
+      await abrirSave(page, SAVES.formula);
+      await irPara(page, 'Fim de semana');
+      await page.getByRole('button', { name: 'Iniciar fim de semana' }).click();
+      await page.getByRole('button', { name: 'Disputar treino livre' }).click();
+      await page.getByRole('button', { name: 'Disputar classificação' }).click();
+      await page.getByRole('button', { name: 'Ir para a largada' }).click();
+      await responderLance(page, /^Segurar a posição/);
+      await responderLances(page);
+      // Depressa até perto da volta 8; dali em diante devagar, até o aviso do engenheiro (nesta semente, perto da volta 12).
+      const barra = page.getByRole('region', { name: 'Comandos da corrida' });
+      await barra.getByRole('button', { name: '8×' }).click();
+      await expect(barra).toContainText(/Volta ([7-9]|1\d)\/44/, { timeout: 60_000 });
+      await barra.getByRole('button', { name: '2×' }).click();
+      const radio = page.locator('[data-slot="tarja-inferior"]').getByRole('status').filter({ hasText: 'Rádio · engenheiro' });
+      await expect(radio).toBeVisible({ timeout: 60_000 });
+      await barra.getByRole('button', { name: 'Pausar' }).click();
+      await conferirTela(page, 'corrida-radio-do-engenheiro', formato.nome);
+      // O painel de pneus do monoposto (com a janela de parada), na gaveta "Piloto" ou na aba, em pé.
+      const paineis = page.getByRole('group', { name: 'Painéis da corrida' });
+      if (await paineis.count()) await paineis.getByRole('button', { name: 'Piloto' }).click();
+      else await page.getByRole('tab', { name: 'Piloto' }).click();
+      const pneus = page.getByRole('region', { name: 'Pneus' });
+      await expect(pneus).toContainText(/Desgaste \d+% · \S+/);
+      await pneus.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'corrida-pneus-monoposto', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
     test('treino, classificação e modo cronometragem', async ({ page }) => {
       const erros = vigiarErros(page);
       await abrirSave(page, SAVES.formula);
@@ -225,6 +269,44 @@ for (const formato of TELAS) {
       const segundo = page.getByRole('region', { name: 'Mudança para São Paulo' });
       await expect(segundo).toContainText('Decisão 2 de 2');
       await expect(segundo).toContainText('Família');
+      // A mudança para São Paulo (Fase 2): o cartão e o desfecho da escolha natural.
+      await segundo.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-mudanca-sao-paulo', formato.nome);
+      await segundo.getByRole('group', { name: 'Escolhas' }).getByRole('button').first().click();
+      const mudanca = page.getByRole('region', { name: 'Desfecho: Mudança para São Paulo' });
+      await expect(mudanca).toContainText('Você escolheu: Mudar com a família');
+      await mudanca.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-mudanca-sao-paulo-desfecho', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('cartões de história: escolha liberada por traço e passo de cadeia com quem fala (Fase 5)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      // Um cartão com uma escolha liberada por traço (marcada com o traço, em palavras).
+      await abrirSave(page, SAVES.escolhaDeTraco);
+      const cartao = page.getByRole('region', { name: 'Novidade no paddock do Campeonato Regional de Kart' });
+      const escolhas = cartao.getByRole('group', { name: 'Escolhas' }).getByRole('button');
+      await expect(escolhas).toHaveCount(3);
+      await expect(cartao).toContainText('Liberada pelo traço');
+      await cartao.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-escolha-de-traco', formato.nome);
+      await escolhas.first().click();
+      const desfecho = page.getByRole('region', { name: 'Desfecho: Novidade no paddock do Campeonato Regional de Kart' });
+      await expect(desfecho).toBeVisible();
+      await desfecho.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-escolha-de-traco-desfecho', formato.nome);
+      // Um passo de cadeia ("Velho conhecido"), com quem fala, e o desfecho que avisa que a história continua.
+      await abrirSave(page, SAVES.historiaRival);
+      const passo = page.getByRole('region', { name: 'Quem está no grid da Fórmula Júnior?' });
+      await expect(passo).toContainText('Velho conhecido');
+      await expect(passo).toContainText('Felipe Vasconcelos');
+      await passo.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-passo-de-cadeia', formato.nome);
+      await passo.getByRole('group', { name: 'Escolhas' }).getByRole('button').first().click();
+      const continua = page.getByRole('region', { name: 'Desfecho: Quem está no grid da Fórmula Júnior?' });
+      await expect(continua).toContainText('A história continua');
+      await continua.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'decisao-passo-de-cadeia-desfecho', formato.nome);
       expect(erros).toEqual([]);
     });
 
@@ -512,7 +594,12 @@ for (const formato of TELAS) {
     });
 
     test('metas no painel, momento marcante salvo como imagem e cerimônia de premiação (Fase 7)', async ({ page }) => {
+      test.setTimeout(180_000);
       const erros = vigiarErros(page);
+      // A primeira vitória: a tela do momento aparece no lugar do painel.
+      await abrirSave(page, SAVES.momentoPrimeiraVitoria);
+      await expect(page.getByRole('main').getByRole('heading', { name: 'Primeira vitória', level: 2 })).toBeVisible();
+      await conferirTela(page, 'momento-primeira-vitoria', formato.nome);
       await abrirSave(page, SAVES.metasComOlheiro);
       const principal = page.getByRole('main');
       for (const tempo of ['Esta etapa', 'Esta temporada', 'Longo prazo']) await expect(principal.getByText(tempo, { exact: true })).toBeVisible();
@@ -533,9 +620,10 @@ for (const formato of TELAS) {
       expect((await baixando).suggestedFilename()).toMatch(/^apex-primeiro-titulo-\d{4}\.png$/);
       await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
       await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toHaveCount(0);
-      // Fechado o momento, os avisos que esperavam aparecem.
+      // Fechado o momento, os avisos que esperavam aparecem (saem sozinhos em alguns segundos).
       await expect(page.getByText('Carreira importada com sucesso.')).toBeVisible();
       await expect(page.getByText(/^\d+ conquistas desbloqueadas:|^Conquista desbloqueada:/)).toBeVisible();
+      await conferirTela(page, 'avisos-de-conquista', formato.nome);
 
       // A cerimônia: os quatro prêmios do ano, com o do jogador marcado.
       await principal.getByRole('link', { name: /Cerimônia de premiação/ }).click();
@@ -544,6 +632,32 @@ for (const formato of TELAS) {
         await expect(principal.getByText(premio, { exact: true })).toBeVisible();
       await expect(principal.getByText('Você', { exact: true }).first()).toBeVisible();
       await conferirTela(page, 'premios', formato.nome);
+      // O currículo de prêmios, no Histórico.
+      await irPara(page, 'Histórico');
+      const curriculo = principal.getByText(/^Prêmios · \d+$/);
+      await expect(curriculo).toBeVisible();
+      await curriculo.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'historico-premios', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('cartão que pede licença para avisar, no aplicativo (Fase 7)', async ({ page }) => {
+      const erros = vigiarErros(page);
+      // O cartão só existe no aplicativo: a página se apresenta como o Android, e os plugins do
+      // Capacitor usam a versão para navegador (saves no IndexedDB, preferências no localStorage).
+      await page.addInitScript(() => {
+        Object.assign(window, { CapacitorCustomPlatform: { name: 'android', plugins: {} } });
+      });
+      // No fechamento, com propostas esperando resposta: é quando o primeiro aviso faria sentido.
+      await abrirSave(page, SAVES.fimDeTemporada);
+      const avisar = page.getByRole('button', { name: 'Avisar', exact: true });
+      await expect(avisar).toBeVisible();
+      await expect(page.getByRole('main')).toContainText('nunca para pedir que você volte a jogar');
+      await avisar.scrollIntoViewIfNeeded();
+      await conferirTela(page, 'painel-cartao-de-avisos', formato.nome);
+      // "Agora não" guarda a resposta (dá para mudar em Ajustes) e o cartão sai.
+      await page.getByRole('button', { name: 'Agora não', exact: true }).click();
+      await expect(avisar).toHaveCount(0);
       expect(erros).toEqual([]);
     });
 
@@ -599,8 +713,10 @@ for (const formato of TELAS) {
 
     test('dirigente com filhos pilotos: o aviso de favorecimento e os parentes no mercado', async ({ page }) => {
       const erros = vigiarErros(page);
-      // Fechamento do dono da equipe, com dois filhos entre os candidatos.
+      // Fechamento do dono da equipe, com dois filhos entre os candidatos. No painel, as metas do dirigente.
       await abrirSave(page, SAVES.dirigenteComFilhoPiloto);
+      await expect(page.getByRole('main').getByText('Esta etapa', { exact: true })).toBeVisible();
+      await conferirTela(page, 'painel-metas-dirigente', formato.nome);
       await irPara(page, 'Carreira');
       const principal = page.getByRole('main');
       await principal.getByRole('tab', { name: 'Pilotos', exact: true }).click();
