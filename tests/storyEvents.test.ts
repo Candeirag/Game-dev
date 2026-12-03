@@ -358,9 +358,14 @@ function checkCard(card: Card, problems: string[]): void {
       if (!text.trim()) bad(`variante ${i}: texto vazio`);
       if (/\{[^}]*\{|\}[^{]*\}/.test(text.replace(placeholderPattern, ''))) bad(`variante ${i}: chave solta em "${text}"`);
       if (/[{}]/.test(text.replace(placeholderPattern, ''))) bad(`variante ${i}: marcador mal escrito em "${text}"`);
+      // "em {pista}" daria "em Kartódromo Vale do Sol": a preposição vai dentro do marcador (`{pista:em}`).
+      if (/(?:^|[^\p{L}])(?:em|de|para|a|por|com) \{\^?pista\}/iu.test(text)) bad(`variante ${i}: preposição colada à mão antes de {pista} em "${text}"`);
       for (const p of placeholders(text)) {
         if (p.name === 'categoria') {
           if (p.arg && !CATEGORY_LINKS.has(p.arg)) bad(`variante ${i}: ligação de categoria desconhecida em ${p.raw}`);
+        } else if (p.name === 'pista') {
+          // O nome da pista entra na frase com a ligação (`{pista:em}`: "no Kartódromo…", "na Pista…").
+          if (p.arg && !CATEGORY_LINKS.has(p.arg)) bad(`variante ${i}: ligação de pista desconhecida em ${p.raw}`);
         } else if (FREE_PLACEHOLDERS.has(p.name)) {
           if (p.arg) bad(`variante ${i}: ${p.raw} não leva argumento`);
         } else if (p.name === 'antecessor') {

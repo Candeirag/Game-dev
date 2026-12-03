@@ -36,7 +36,6 @@ import {
   expectedLapTime,
   lapNoiseSigma,
   mechanicalFailureProbability,
-  tyreCliff,
   tyreWearPerLap,
   type ConditionEffects,
 } from '../performance';
@@ -268,9 +267,10 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       : chooseAiRaceMode(a, {
           lapsRemaining,
           tyreWear: car.tyre.wear,
-          tyreCliff: tyreCliff(car.tyre.compound),
-          projectedWear: car.tyre.wear + balancedWear * stintLapsLeft,
+          compound: car.tyre.compound,
+          wearPerLap: balancedWear,
           stintLapsLeft,
+          canPit: rules.pitStops,
           gapAhead: ahead ? car.totalTime - ahead.totalTime : null,
           gapBehind: behind ? behind.totalTime - car.totalTime : null,
         });
@@ -952,6 +952,10 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       if (rank[outcome] > rank[call]) call = outcome;
     }
     const lapsRoll = rng.next();
+    // A corrida termina em bandeira verde: a neutralização que sai agora dura no máximo até a volta
+    // anterior às últimas, e um incidente tarde demais para isso não neutraliza a prova.
+    const neutralLaps = Math.max(0, state.totalLaps - RACE.GREEN_FINISH_LAPS - lap);
+    if (neutralLaps === 0 && call !== 'red') call = 'none';
 
     if (call === 'red') {
       redFlags++;
@@ -985,16 +989,16 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
       }
     } else if (call === 'sc') {
       if (neutralization.type === 'sc') {
-        neutralization = { type: 'sc', lapsLeft: Math.max(neutralization.lapsLeft, 2) };
+        neutralization = { type: 'sc', lapsLeft: Math.min(neutralLaps, Math.max(neutralization.lapsLeft, 2)) };
       } else {
         safetyCars++;
-        neutralization = { type: 'sc', lapsLeft: Math.round(lerp(RACE.SC_LAPS, lapsRoll)) };
+        neutralization = { type: 'sc', lapsLeft: Math.min(neutralLaps, Math.round(lerp(RACE.SC_LAPS, lapsRoll))) };
         restart = 'none';
         events.push({ lap, type: 'safetyCar', driverId: leaderId, message: 'Safety car na pista! O pelotão se reagrupa.' });
       }
     } else if (call === 'vsc' && neutralization.type === 'none' && restart === 'none') {
       virtualSafetyCars++;
-      neutralization = { type: 'vsc', lapsLeft: Math.round(lerp(RACE.VSC_LAPS, lapsRoll)) };
+      neutralization = { type: 'vsc', lapsLeft: Math.min(neutralLaps, Math.round(lerp(RACE.VSC_LAPS, lapsRoll))) };
       events.push({ lap, type: 'vsc', driverId: leaderId, message: 'Safety car virtual: todos reduzem o ritmo e as posições ficam congeladas.' });
     }
   }
@@ -1054,8 +1058,14 @@ export function stepRaceLap(state: RaceSimState, ctx: RaceContext, input: Player
 
   /* ---------- 6. Lances e rádio do engenheiro ---------- */
   const playerRunning = runningCars.some((c) => c.driverId === state.playerDriverId);
-  // O efeito de lance segue valendo enquanto durar e o jogador estiver na pista.
-  const carried = lm?.carry ?? state.carry;
+  // O efeito de lance segue valendo enquanto durar e o jogador estiver na pista. O que segura o carro
+  // na pista com o pneu de agora (overcut, ficar na pista na chuva) acaba quando o pneu é trocado
+  // antes da hora (parada pedida pelo jogador, troca na bandeira vermelha); o das voltas de saída do
+  // undercut, que começa depois da parada, não.
+  const tyresBefore = state.cars.find((c) => c.driverId === state.playerDriverId)?.compoundsUsed.length ?? 0;
+  const tyresAfter = runningCars.find((c) => c.driverId === state.playerDriverId)?.compoundsUsed.length ?? 0;
+  const pending = lm?.carry ?? state.carry;
+  const carried = pending?.holdPit && tyresAfter > tyresBefore ? null : pending;
   const next: RaceSimState = {
     ...state,
     currentLap: lap,

@@ -35,10 +35,15 @@ export function formatDate(iso: string): string {
   return `${d}\u00a0${MONTHS[m - 1]}\u00a0${y}`;
 }
 
+/** O formatador da data e hora curtas, criado uma vez: montar um a cada chamada custa caro no celular. */
+let dateTimeFormat: Intl.DateTimeFormat | null = null;
+
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  // O mesmo que `date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })`.
+  dateTimeFormat ??= new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return dateTimeFormat.format(date);
 }
 
 export function formatRating(value: number): string {

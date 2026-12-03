@@ -63,7 +63,11 @@ export const BIRTH = {
   SAVINGS_BY_INCOME: [16_000, 19_000, 22_000, 25_000, 28_000],
   // Variação das economias em torno do valor da linha (±15%), arredondada a R$ 500.
   SAVINGS_VARIATION: 0.15,
-  SUPPORT_PER_SEASON_BY_INCOME: [16_000, 18_000, 20_000, 22_000, 24_000],
+  // Ajuda por ano. Na Fase 8 cada linha subiu R$ 4 mil (eram 16 a 24 mil): com os cartões de
+  // dinheiro da Fase 5, a mediana do caixa no fim da primeira temporada tinha caído de R$ 17 mil
+  // para R$ 13,7 mil. Subir as economias não resolvia: com mais caixa no começo, o robô dispensa o
+  // trabalho paralelo e termina o ano com menos.
+  SUPPORT_PER_SEASON_BY_INCOME: [20_000, 22_000, 24_000, 26_000, 28_000],
   SUPPORT_SEASONS_BY_INCOME: [3, 3, 4, 4, 4],
   // Talentos e defeitos de cada piloto: um talento, um defeito e um terceiro de qualquer tipo.
   TALENTS: 1,
@@ -104,8 +108,14 @@ export const APTITUDE_LINKS = {
  * Corpo e mente ao longo da carreira. `k` é a aptidão em relação a 50, de −1 (0) a +1 (100).
  */
 export const APTITUDE_EFFECTS = {
-  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50.
-  POTENTIAL_PER_POINT: 0.1,
+  // Potencial: soma esta fração da média de reflexo, físico, inteligência e frieza acima de 50 (ou
+  // tira, abaixo de 50), até POTENTIAL_BONUS_MAX pontos para cada lado. A média das quatro aptidões
+  // tem desvio de 7,5: um nascimento muito bom (média 65 ou mais, um em cada quarenta) soma 5
+  // pontos, o teto, e um muito ruim tira 5. Era 0,1 até a Fase 8 (um ponto, raramente dois): o
+  // potencial era quase todo do perfil escolhido, e o piloto técnico (86) nunca passava de "talento
+  // fraco". Com 0,3, cada perfil se espalha por duas faixas de talento (BALANCE_TARGETS.TALENT).
+  POTENTIAL_PER_POINT: 0.3,
+  POTENTIAL_BONUS_MAX: 5,
   // Reflexo: a dispersão da reação na largada cai até 30% (e sobe até 30% com reflexo 0).
   REFLEX_START_SPREAD: 0.3,
   // Físico: o cansaço das provas longas cai até 40%. Prova longa vai de 20 minutos (peso 0) a 60
@@ -166,6 +176,19 @@ export const TRAIT_REVEAL = {
   // Desgaste de pneus da pista (1 = médio) a partir do qual uma corrida completa revela o poupador
   // ou o gastador: 3 das 10 pistas do kart regional.
   HIGH_WEAR_TRACK: 1.1,
+  // Dano no carro numa corrida (a soma dos toques e rodadas; um abandono por batida vale 1) a partir do
+  // qual ela conta como batida e revela o corpo de ferro ou o frágil, mesmo sem abandono (Fase 8). 0,3 é
+  // o teto do toque de disputa lado a lado (`RACE_MOMENTS.CONTACT.PLAYER_DAMAGE`): daí para cima foi
+  // pancada. Só com o abandono, o gatilho acontecia em 30% das temporadas e 4 em cada 10 pilotos com o
+  // traço chegavam à 5ª temporada sem saber dele; com o dano forte, acontece em 64% das temporadas.
+  HARD_HIT_DAMAGE: 0.3,
+  // Revelações por temporada, no máximo (Fase 8). Quase todos os gatilhos acontecem cedo (a estreia
+  // na etapa 1, a classificação contra o companheiro nas duas primeiras, o balanço do ano na última)
+  // e os três traços saíam quase todos na primeira temporada: no simulador (50 carreiras), 2,64 das 3
+  // revelações eram dela e só 34% das carreiras a fechavam com algum traço oculto. Com uma por
+  // temporada, o traço cujo gatilho aconteceu numa temporada já servida espera o gatilho se repetir
+  // numa seguinte, e as três revelações se espalham pelas três primeiras temporadas.
+  MAX_PER_SEASON: 1,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -218,10 +241,13 @@ export const SPONSOR_LADDER = {
   // Marca grande antes das fórmulas de cima: só com um título na carreira e esta reputação.
   BIG_BRAND_MIN_REPUTATION: 30,
   // Degrau até onde o valor pago por cada porte acompanha o preço do campeonato (índice = porte).
-  // O comércio do bairro paga valor de kart regional onde quer que o piloto corra; a empresa
+  // O comércio do bairro acompanha o piloto até o Campeonato Brasileiro de Kart (R$ 9 mil no
+  // regional, R$ 22 mil no Brasileiro) e dali para cima paga o valor do Brasileiro; a empresa
   // regional e a marca grande acompanham o piloto até o topo (a regional paga 36% do valor de
-  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE).
-  VALUE_CEILING_TIER: [7, 1, 7, 7],
+  // referência do campeonato; a grande, 60%: ver SPONSOR_RULES.TIER_SHARE). Até a Fase 7 o comércio
+  // do bairro pagava valor de kart regional em qualquer degrau, e só o campeão regional conseguia
+  // pagar o Brasileiro: o resto ficava anos no regional e o robô ganhava o campeonato de lá.
+  VALUE_CEILING_TIER: [7, 2, 7, 7],
   // Patrocínio esperado ao subir de degrau: a equipe de cima conta com esta fração do valor de um
   // patrocinador do porte que o resultado do piloto atrai no campeonato novo (se ele tiver cota
   // livre ou um patrocinador menor para trocar). É o que deixa o campeão pobre subir com
@@ -242,8 +268,10 @@ export const ACADEMY_DOOR = {
   // Do Campeonato Brasileiro de Kart (2º degrau) à Fórmula Elite (6º).
   MIN_TIER: 2,
   MAX_TIER: 6,
-  // Idade máxima na temporada seguinte e pior posição final aceita.
-  MAX_AGE: 21,
+  // Idade máxima na temporada seguinte e pior posição final aceita. A idade era 21 até a Fase 8:
+  // o piloto que começa no kart aos 14 a 17 anos chega ao Brasileiro perto dos 21, e a porta quase
+  // nunca abria (o robô sem talento passou por uma academia em 1 a 4 de 200 carreiras).
+  MAX_AGE: 23,
   MAX_POSITION: 3,
   // Fração da vaga que a academia paga, e a posição final que ela exige a cada temporada.
   SUPPORT_SHARE: 1,
@@ -255,25 +283,36 @@ export const ACADEMY_DOOR = {
 /**
  * Investidor: paga a vaga de uma proposta e leva uma fatia dos ganhos para sempre. Ganho é o que o
  * piloto recebe por correr: salário, bônus e o que sobra dos patrocínios depois de pagar a parcela
- * da vaga. Enquanto o patrocínio só cobre a vaga, ele leva pouco; quando o piloto passa a ganhar
- * de verdade, a fatia pesa. É a porta cara.
+ * da vaga. É a porta cara, e a Fase 8 a deixou cara de verdade. Era a pendência da Fase 3: com
+ * fatias de 10% e 15% sobre ganhos que só existem no topo, ela saía quase de graça no kart e virou
+ * o caminho padrão (48 de 50 carreiras do simulador terminavam com investidor). Agora as fatias são
+ * maiores e crescem com a posição final, e há um mínimo por temporada, que pesa desde o kart.
  */
 export const INVESTOR = {
   // Quem ele procura: até esta posição final e esta idade (na temporada seguinte).
   MAX_POSITION: 8,
   MAX_AGE: 25,
-  // Fatia pela posição final: até o 3º lugar, 10%; até o 8º, 15%.
-  SHARE_TOP3: 0.1,
-  SHARE_TOP8: 0.15,
-  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia.
+  // Fatia pela posição final: até o 3º lugar, 15%; até o 5º, 20%; até o 8º, 30% (quem aposta num
+  // resultado pior cobra mais). Eram 10% até o 3º e 15% até o 8º.
+  SHARE_TOP3: 0.15,
+  SHARE_TOP5: 0.2,
+  SHARE_TOP8: 0.3,
+  // Quem já tem investidor consegue outro aporte até esta posição; cada vaga a mais soma esta fatia,
+  // até o teto (eram 5 pontos por vaga, até 40%).
   KEEP_POSITION: 12,
-  EXTRA_SEAT_SHARE: 0.05,
-  MAX_SHARE: 0.4,
+  EXTRA_SEAT_SHARE: 0.1,
+  MAX_SHARE: 0.5,
+  // Mínimo por temporada: mesmo que a fatia renda menos (ou nada, enquanto o patrocínio só cobre a
+  // vaga), ele leva esta fração do custo de vida anual do campeonato em que o piloto corre, em
+  // parcelas por etapa: R$ 3 mil no kart regional, R$ 5 mil no Brasileiro, R$ 15 mil na Fórmula
+  // Júnior, R$ 60 mil na Fórmula Elite. Acompanha o degrau sem acompanhar o preço da vaga: cobrar
+  // sobre o patrocínio inteiro, que nas fórmulas mal cobre a vaga, virava espiral de dívida (Fase 3).
+  MIN_PER_SEASON_LIVING_SHARE: 0.5,
   // Último recurso: depois deste número de temporadas seguidas sem nenhuma porta, um investidor
   // aparece para qualquer piloto, cobra mais caro e, se nenhuma equipe fez proposta, traz uma vaga
-  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0).
+  // numa equipe do meio do grid (posição na ordem de forças, a partir de 0). A fatia era 25%.
   LAST_RESORT_AFTER: 2,
-  LAST_RESORT_SHARE: 0.25,
+  LAST_RESORT_SHARE: 0.35,
   LAST_RESORT_TEAM_RANK: 6,
 } as const;
 
@@ -285,11 +324,14 @@ export const CROWDFUND = {
   // Do kart regional à Fórmula Júnior (4º degrau): depois disso os valores são grandes demais para uma cidade.
   MAX_TIER: 4,
   MAX_POSITION: 5,
-  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como 50).
-  MIN_CHARISMA: 55,
+  // Carisma de nascença mínimo (50 é o piloto comum; quem não tem nascimento sorteado conta como
+  // 50). Era 55 até a Fase 8: a porta ficava fechada para dois terços dos pilotos.
+  MIN_CHARISMA: 50,
   // Arrecadação de referência por degrau em que o piloto corre (índice = degrau), multiplicada
-  // por (0,6 + carisma/100): carisma 55 arrecada 115% da referência; carisma 90, 150%.
-  BASE_BY_TIER: [0, 20_000, 80_000, 250_000, 400_000],
+  // por (0,6 + carisma/100): carisma 50 arrecada 110% da referência; carisma 90, 150%. No
+  // Brasileiro a referência subiu de R$ 80 mil para R$ 150 mil na Fase 8: é dali que se pede a
+  // ajuda para a Fórmula Júnior, e R$ 90 mil não abriam vaga nenhuma lá.
+  BASE_BY_TIER: [0, 20_000, 150_000, 250_000, 400_000],
   CHARISMA_BASE: 0.6,
   // Temporadas de intervalo entre duas vaquinhas.
   COOLDOWN_SEASONS: 3,
@@ -374,11 +416,16 @@ export const TYRE_CURVE = {
   // até o penhasco; "no limite" a esta distância do penhasco; "acabado" dali em diante.
   GOOD_UNTIL: 0.6,
   LIMIT_MARGIN: 0.08,
-  // A IA (e o engenheiro automático) passa a poupar quando o pneu entra no limite e para nos boxes
-  // assim que ele passa do penhasco, se ainda faltarem estas voltas: com menos que isso, a parada
-  // (perto de 25 s) custa mais do que arrastar o pneu acabado até a bandeirada.
+  // A IA (e o engenheiro automático) para nos boxes assim que o pneu passa do penhasco, se ainda
+  // faltarem estas voltas: com menos que isso, a parada (perto de 25 s) custa mais do que arrastar o
+  // pneu acabado até a bandeirada.
   PIT_PAST_CLIFF: 0,
   PIT_MIN_LAPS_LEFT: 6,
+  // A IA poupa pneu (ritmo conservador) só quando poupar fecha a conta do stint (`aiSavesTyres`, em
+  // `src/engine/ai/decisions.ts`), e só com mais que estas voltas de stint pela frente: nas últimas,
+  // o que se economiza de pneu não volta em tempo. O número estava solto na conta e veio para cá na
+  // Fase 8, com o mesmo valor.
+  SAVE_MIN_STINT_LAPS: 3,
   // Janela ideal de parada: as últimas voltas antes do penhasco.
   PIT_WINDOW_LAPS: 4,
   // Estratégias que deixariam mais que esta fração da corrida depois do penhasco são descartadas.
@@ -450,6 +497,12 @@ export const RACE_MOMENTS = {
   CHANCE_MAX: 0.97,
   // Pontos de atributo que valem 1 no logit dos termos de habilidade.
   SKILL_SCALE: 15,
+  // A falta de nota de chuva, (1 − nota/100), entra multiplicada por isto: vale 1 para o piloto de
+  // nota 50. Nas disputas, a forma do rival pesa esta fração da do jogador. (Estes números e os pesos
+  // de forma, pneu e chuva de START, LAST_LAP e PIT estavam soltos nas contas de `moments.ts` e
+  // vieram para cá na Fase 8, com os mesmos valores.)
+  WET_DEFICIT: 2,
+  DUEL_DEFENDER_FORM: 0.5,
   OPTIONS: {
     start: {
       // Por dentro: ganha até duas posições na primeira curva; errando, perde tempo e pode tocar.
@@ -503,6 +556,11 @@ export const RACE_MOMENTS = {
     GAIN: 2,
     // Pista molhada atrapalha a largada de quem não sabe andar na chuva.
     WET: 1.2,
+    // Peso da forma do piloto na reação; por fora conta esta fração do peso da ultrapassagem, e
+    // segurar, esta fração da reação.
+    FORM: 0.5,
+    OUTSIDE_OVERTAKING: 0.5,
+    HOLD_REACTION: 0.5,
   },
   ATTACK: {
     // Esperar o erro: chance-base e o que soma a ela.
@@ -541,9 +599,15 @@ export const RACE_MOMENTS = {
     // autódromo), e o piloto ataca melhor quem alcançar.
     SOLO_GAIN: 0.008,
     SOLO_ATTACK: 1,
-    // Garantir: peso da consistência e do erro de última volta do perfil (frieza).
+    // Ainda sem rival: o que o pneu no limite e o acabado tiram do logit, e o peso da forma.
+    TYRE_LIMIT: -0.4,
+    TYRE_GONE: -1,
+    FORM: 0.5,
+    // Garantir: peso da consistência e do erro de última volta do perfil (frieza), que entra no
+    // logaritmo com este piso.
     SECURE_CONSISTENCY: 0.5,
     SECURE_PROFILE: 2,
+    SECURE_PROFILE_FLOOR: 0.2,
   },
   PIT: {
     // A pergunta aparece quando a parada planejada está a até estas voltas.
@@ -553,14 +617,17 @@ export const RACE_MOMENTS = {
     CREW: 0.05,
     PACE: 0.3,
     WORN: 2,
+    WORN_FROM: 0.5,
     // A parada mais rápida que um lance consegue, como fração do serviço perfeito (`RACE.PIT_SERVICE`).
     BEST_SERVICE: 0.8,
     // Dando certo: estas voltas de saída mais rápidas (fração da volta).
     OUT_LAPS: 2,
     OUT_LAP_PACE: -0.0025,
-    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit.
+    // Overcut: voltas a mais na pista; cada volta de folga até o penhasco vale isto no logit (a folga
+    // conta até este tanto de voltas, para mais ou para menos).
     STRETCH_LAPS: 3,
     MARGIN: 0.35,
+    MARGIN_MAX_LAPS: 4,
     TYRE_MANAGEMENT: 0.5,
     PROFILE_WEAR: 3,
     // Dando certo: pneu poupado e pista livre. Dando errado: o pneu acaba antes da hora.
@@ -593,8 +660,17 @@ export const RACE_MOMENTS = {
     CAUTIOUS_BELOW: 40,
     AGGRESSIVE_FROM: 60,
     // Chance mínima para o piloto aceitar uma opção arriscada [cauteloso, agressivo] e uma moderada.
+    // A moderada não tem toque nem batida (errando, perde uns décimos de segundo). Até a Fase 7 o
+    // limite dela era [55%, 30%], e "esperar o erro do rival" (16% de chance, em média) era a escolha
+    // em 62% dos ataques, com o vácuo recusado mesmo com o dobro da chance.
     RISKY_MIN_CHANCE: [0.75, 0.45],
-    MODERATE_MIN_CHANCE: [0.55, 0.3],
+    MODERATE_MIN_CHANCE: [0.4, 0.15],
+    // Lances com outro limite para a opção arriscada. Na chuva, ficar na pista vale a parada dos outros
+    // quando dá certo, e o piloto agressivo aceita esse risco com menos chance. Até a Fase 7 valia o
+    // limite geral, e só 12% dos lances de chuva ficavam na pista (dos pilotos agressivos, 7%). Com
+    // [66%, 37%], ficam na pista 25% dos lances com talento 0 (200 carreiras de 20 temporadas) e 25% e
+    // 37% com talento 4 e 8: quem anda melhor na chuva vê chance maior e arrisca mais.
+    RISKY_MIN_CHANCE_BY_KIND: { rain: [0.66, 0.37] },
   },
 } as const;
 
@@ -803,8 +879,14 @@ export const HERITAGE = {
 export const TRANSITION = {
   // Cachê por etapa, em custos de vida anuais de referência. Comentarista e embaixador também
   // ganham pela reputação (cada ponto acima de FEE_REPUTATION_FLOOR soma esta fração, por etapa).
-  FEE_SHARE: { mentor: 0.04, commentator: 0.06, ambassador: 0.08 },
-  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.001, ambassador: 0.002 },
+  // Fase 8: eram 0,06 + 0,001 (TV) e 0,08 + 0,002 (marca), e um comentarista de reputação alta numa
+  // temporada de 14 etapas recebia perto de dois anos de custo de vida (a marca, três): o cachê
+  // decidia sozinho. Agora, com reputação 100 e 14 etapas, a mentoria paga 0,56 ano, a TV 1,09 e a
+  // marca 1,62; com reputação 50, 0,56, 0,81 e 1,06. A marca segue a que mais paga, com a vida em
+  // viagem; a mentoria, a que menos paga, com o legado para quem tem um filho nas pistas ou vai
+  // comprar equipe; a TV fica no meio, com o prestígio para quem vai procurar cargo.
+  FEE_SHARE: { mentor: 0.04, commentator: 0.05, ambassador: 0.06 },
+  FEE_PER_REPUTATION: { mentor: 0, commentator: 0.0004, ambassador: 0.0008 },
   FEE_REPUTATION_FLOOR: 30,
   // Reputação mínima para cada papel (o embaixador precisa de um nome que venda).
   MIN_REPUTATION: { mentor: 0, commentator: 15, ambassador: 30 },
@@ -1005,8 +1087,13 @@ export const AWARDS = {
   // Revelação: o melhor no campeonato entre os titulares mais jovens do grid (este tanto).
   ROOKIE_POOL: 6,
   // Ultrapassagem do ano: a escalada que terminou até esta posição (o pódio); sem nenhuma, qualquer
-  // escalada. Nota: posições ganhas numa corrida × OVERTAKE_GAIN, mais os bônus da corrida terminada
-  // em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS).
+  // escalada. Nota: posições ganhas na pista numa corrida × OVERTAKE_GAIN, mais os bônus da corrida
+  // terminada em 1º, no pódio e na chuva (umidade a partir de OVERTAKE_RAIN_WETNESS). Desde a Fase 8,
+  // "na pista" é o que o piloto subiu do grid à chegada em ultrapassagens (`trackGain`: a parada na
+  // hora certa não conta), fora das disputas do piloto do jogador nas voltas de lance decisivo, que só
+  // ele tem (`awardOvertakes`). O robô levava o prêmio em 74% das carreiras (50 × 15, talento 0; 90%
+  // com talento 4 e 88% com talento 8); agora, em 30%, 52% e 68%. Os pesos não mudaram: a causa não
+  // estava neles, e nenhuma combinação deles trazia o prêmio para menos de metade das carreiras.
   OVERTAKE_PODIUM_UP_TO: 3,
   OVERTAKE_GAIN: 1,
   OVERTAKE_WIN: 3,
@@ -1063,6 +1150,287 @@ export const ACHIEVEMENT_RULES = {
   VETERAN_AGE: 38,
   // Campeão com um equipamento do meio do grid para trás: a força do carro fora destas primeiras.
   UNDERDOG_CAR_RANK: 4,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Ritmo e metas de equilíbrio (Fase 8)                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ritmo de uma etapa jogada: o relógio da transmissão da corrida e o tempo de cada passo do fim de
+ * semana. Não é regra de jogo (o motor não lê esta tabela): é o que decide quanto tempo de relógio uma
+ * etapa toma do jogador. As contas ficam em `src/ui/race/pacing.ts`, que a transmissão
+ * (`useRacePlayback`), os testes (`tests/pacing.test.ts`) e o simulador (seção 13 do relatório) usam.
+ *
+ * Os números do relógio estavam soltos em `src/ui/race/useRacePlayback.ts` e vieram para cá na
+ * Fase 8. No fim da fase o relógio foi acertado pela meta da etapa jogada (de 2 a 4 minutos,
+ * `BALANCE_TARGETS.ROUND_TIME`): fora da corrida, uma etapa já toma de 1 min 50 s a 3 min 20 s (os
+ * passos, de 2 a 4 lances e de 1 a 3 cartões), então a corrida em 1× tem de caber em pouco mais de
+ * um minuto. Até ali ela levava 165 s (24 s e 40 s no ritmo natural, 2,4 s no mínimo por volta) e a
+ * etapa mediana, 5 minutos.
+ */
+export const ROUND_PACING = {
+  // A corrida roda sozinha e só para nos lances decisivos. Em 1×, as voltas somam no máximo isto na
+  // tela: é o maior valor com que a etapa mais carregada que a meta ainda aceita (4 lances e 2
+  // cartões numa categoria com estratégia de pneus: 71 + 40 + 60 s fora da corrida, mais 3,5 s de
+  // luzes) fecha em 4 minutos. Uma corrida de kart de 22 voltas dá 2,95 s por volta; uma da Fórmula
+  // Elite, de 40, dá 1,6 s.
+  RACE_SECONDS: 65,
+  // Corridas curtas não esticam além do ritmo natural da pista: o traçado percorrido a
+  // LENGTH_PER_SECOND unidades do desenho por segundo, nunca menos que LAP_SECONDS por volta (um
+  // kartódromo) nem mais que MAX_LAP_SECONDS (um autódromo de traçado real, mais longo no desenho).
+  // Os três encolheram na mesma proporção de RACE_SECONDS (65 ÷ 165).
+  LAP_SECONDS: 10,
+  MAX_LAP_SECONDS: 16,
+  LENGTH_PER_SECOND: 430,
+  // Nenhuma volta dura menos que isto na tela, por mais voltas que a corrida tenha. Só as corridas de
+  // 60 voltas ou mais (as mais longas do Grand Prix Mundial) batem neste piso e passam de
+  // RACE_SECONDS: a maior, de 69 voltas, soma 76 s.
+  MIN_LAP_SECONDS: 1.1,
+  // Velocidades da transmissão: 2×, 4× e 8× dividem o tempo das voltas.
+  SPEEDS: [1, 2, 4, 8],
+  // Tempo de corrida que a imagem continua rodando depois que o último carro termina (fração da volta).
+  TAIL: 0.05,
+  // Largada: quantas luzes acendem, a duração de cada uma e a espera antes de apagarem, em segundos
+  // reais (em 1×; nas outras velocidades, divididas pela raiz da velocidade).
+  LIGHTS: 5,
+  LIGHT_STEP: 0.55,
+  LIGHT_HOLD: 0.75,
+  // Quanto tempo o desfecho de um lance fica na tarja e uma mensagem de rádio do engenheiro fica na
+  // faixa, em segundos reais. A corrida continua andando enquanto isso.
+  MOMENT_RESULT_SECONDS: 4,
+  RADIO_SECONDS: 5,
+
+  // Os outros passos do fim de semana que o jogador vive, em segundos de relógio (Fase 8). São
+  // estimativas para quem já conhece as telas: lê o que muda de etapa para etapa a 180 palavras por
+  // minuto (3 por segundo) e gasta 1,5 s por toque (decidir e alcançar o botão, mais a troca de tela,
+  // que o jogo faz em 0,1 a 0,6 s: medido com o jogo aberto em 844×390 e um robô clicando). O que se
+  // repete igual em toda etapa (a descrição de cada programa de treino, por exemplo) não entra:
+  // depois das primeiras etapas ninguém relê. As palavras foram contadas nas telas e nos textos que
+  // 6 carreiras do robô viram em 8 temporadas: 775 cartões, 1.642 lances e 1.746 mensagens.
+  // `playedRoundSeconds` (`src/ui/race/pacing.ts`) soma estes passos à corrida na tela.
+  STEPS: {
+    // Abrir o fim de semana: a etapa, a data, a pista, a cidade, as voltas e a previsão (17 palavras,
+    // 6 s) e o toque em "Iniciar fim de semana".
+    OPEN: 7,
+    // Treino livre: o desgaste, a ultrapassagem e o clima da pista (17 palavras, 6 s), o programa e
+    // "Disputar treino livre" (dois toques) e, na tela seguinte, rolar até o resultado e ler a
+    // posição e o acerto (3 s).
+    PRACTICE: 12,
+    // Classificação: a abordagem e "Disputar classificação" (dois toques), rolar o grid até "Você
+    // larga em Nº" e ler a posição e o clima da largada (5 s) e "Ir para a largada".
+    QUALIFYING: 10,
+    // Estratégia de pneus, só nas categorias com parada nos boxes: rolar até as opções, comparar duas
+    // ou três (o plano e a perda estimada de cada uma: 18 palavras, 6 s), decidir e escolher.
+    STRATEGY: 10,
+    // Cada lance decisivo: a pergunta e as duas ou três opções, com a chance e o prejuízo de cada
+    // uma. Os rótulos se repetem de corrida em corrida; o que se lê de novo são as chances (5 s),
+    // mais decidir e os dois toques (a opção e "Confirmar"). O desfecho não soma tempo: a tarja dele
+    // fica MOMENT_RESULT_SECONDS na tela com a corrida andando (uma corrida de 23 voltas com 4
+    // lances levou 172 s de relógio, contra 169 s da conta sem lance nenhum). Quem abre o detalhe de
+    // uma opção para ler o que se ganha e o que se perde (20 palavras) gasta mais 7 s: é coisa das
+    // primeiras corridas.
+    MOMENT: 10,
+    // Resultado da corrida: a posição, os pontos e o vencedor (16 palavras, 5 s), uma passada de olho
+    // nos lances, que o jogador já viu na corrida (3 s), e "Concluir etapa e salvar".
+    RESULT: 10,
+    // Cada cartão de evento, do título ao desfecho: título e corpo (36 palavras em média), as
+    // escolhas (20) e o texto do desfecho (18) dão 74 palavras, 25 s; mais as duas linhas de "o que
+    // mudou" (2 s) e dois toques (a escolha e "Continuar"). Cartão é sempre texto novo: nenhuma
+    // variante se repete para o mesmo personagem.
+    CARD: 30,
+    // Mensagens e classificação: abrir o Painel, ver a posição e os pontos no campeonato (3 s), rolar
+    // até as mensagens (3 s; são 3,7 novas por etapa, de 27 palavras cada), ler o título de todas
+    // (15 palavras, 5 s) e o corpo de uma (23 palavras, 8 s) e voltar para o fim de semana (dois
+    // toques ao todo).
+    WRAP_UP: 22,
+  },
+} as const;
+
+/**
+ * Metas de equilíbrio da Fase 8 (Parte A): a faixa em que cada medida do simulador tem de cair. É a
+ * seção 13 do relatório (`npm run sim`; as contas estão em `sim/targets.ts`). Não é regra de jogo: o
+ * motor não lê esta tabela, e mexer nela não muda carreira nenhuma, só o que o relatório chama de
+ * "dentro" e "fora". Quem calibra o jogo mexe nas regras até as medidas caírem nas faixas daqui; quem
+ * decide que uma meta era outra muda a faixa aqui. A amostra de referência da fase é
+ * `npm run sim -- --seeds 200 --seasons 20`.
+ */
+export const BALANCE_TARGETS = {
+  // Faixas de talento, pelo potencial do piloto na criação (o do perfil escolhido mais o bônus do
+  // nascimento, de 0 a 100; o bônus de talento do simulador não conta): "alto" a partir de
+  // HIGH_FROM, "fraco" até LOW_UP_TO, "mediano" entre os dois. O perfil dá a base (92 no talento
+  // natural, 89 no lutador, 86 no piloto técnico) e o nascimento soma ou tira até 5 pontos
+  // (APTITUDE_EFFECTS.POTENTIAL_PER_POINT): com estes cortes, o talento natural fica quase todo em
+  // "alto" (um em cada cinco cai para "mediano"), o lutador se divide entre as três faixas e o
+  // técnico, entre "fraco" e "mediano". A seção 13 mostra quantas carreiras de cada perfil caem em
+  // cada faixa.
+  TALENT: { HIGH_FROM: 91, LOW_UP_TO: 86 },
+  // Faixas de renda da família (a soma das faixas da mãe e do pai, de 2 a 6): "pobre" até
+  // ACHIEVEMENT_RULES.POOR_INCOME_MAX, o mesmo corte da conquista de quem nasce pobre e chega ao
+  // topo; "rica" a partir desta; "média" entre as duas.
+  RICH_INCOME_FROM: 5,
+  // Parcela das carreiras que chega ao último degrau nas temporadas da amostra (a 1ª geração; é a
+  // medida da seção 4), por grupo. Faixas [de, até], com as pontas valendo.
+  TOP_SHARE: {
+    // Pobre com talento alto: chegar ao topo tem de ser provável, sem ser garantido.
+    POOR_HIGH_TALENT: [0.5, 0.7],
+    // Talento mediano, com qualquer renda: possível, mas para poucos.
+    MEDIUM_TALENT: [0.1, 0.25],
+    // Talento fraco, com qualquer renda: menos que isto (quase ninguém).
+    LOW_TALENT_UNDER: 0.05,
+  },
+  // Piloto de elite: nota geral no começo da temporada a partir de RATING. Das temporadas de piloto
+  // assim (das duas gerações), a parcela que termina com o título tem de cair em TITLE_SHARE [de,
+  // até]: quem é muito bom ganha bastante, mas não sempre. "Nunca automático": nenhuma carreira com
+  // pelo menos AUTOMATIC_MIN_SEASONS temporadas de elite pode ter levado o título em todas elas.
+  ELITE: { RATING: 90, TITLE_SHARE: [0.3, 0.5], AUTOMATIC_MIN_SEASONS: 5 },
+  // Cortes das faixas de nota geral no começo da temporada, para a tabela "nota × resultado" (cada
+  // faixa vai do corte, inclusive, até o seguinte: abaixo de 70, de 70 a 75, …, de 95 em diante). A
+  // última é "a faixa mais alta", cuja taxa de título a seção mostra à parte.
+  RATING_BANDS: [70, 75, 80, 85, 90, 95],
+  // Cortes das faixas de vantagem sobre o grid (a nota geral no começo da temporada menos o nível
+  // médio dos pilotos da categoria, `field.driverLevel`): até −5, de −5 a 0, …, acima de 15 (cada
+  // faixa vai até o corte, inclusive).
+  EDGE_BANDS: [-5, 0, 5, 10, 15],
+  // Atributos × resultado, "relação clara": a posição média no campeonato tem de melhorar a cada
+  // faixa de vantagem sobre o grid (só contam as faixas com pelo menos MIN_SEASONS temporadas: menos
+  // que isso é ruído), e a correlação de postos (Spearman) entre a vantagem e a posição final tem de
+  // ser no máximo SPEARMAN_MAX (negativa: mais vantagem, posição menor).
+  EDGE: { SPEARMAN_MAX: -0.5, MIN_SEASONS: 30 },
+  // Maior sequência de temporadas sem nenhuma porta numa carreira (a medida da seção 8). É a regra de
+  // ouro da Fase 3: o investidor de último recurso aparece depois de INVESTOR.LAST_RESORT_AFTER.
+  NO_DOOR_STREAK_MAX: 2,
+  // 2ª geração: tem de chegar mais longe que a 1ª (degrau mais alto, em média) sem ganhar tudo: a
+  // parcela das temporadas dela com título fica abaixo de TITLE_SEASON_SHARE_UNDER e ninguém passa
+  // de CAREER_TITLES_UNDER − 1 títulos numa carreira (as medidas da seção 11).
+  SECOND_GENERATION: { TITLE_SEASON_SHARE_UNDER: 0.15, CAREER_TITLES_UNDER: 8 },
+  // Tempo de uma etapa jogada, do "Iniciar fim de semana" às mensagens (`playedRoundSeconds`, com os
+  // passos de ROUND_PACING): a mediana tem de cair em SECONDS [de, até] (de 2 a 4 minutos) e pelo
+  // menos MIN_SHARE_WITHIN das etapas disputadas, também.
+  ROUND_TIME: { SECONDS: [120, 240], MIN_SHARE_WITHIN: 0.8 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Mercado de pilotos e contratos (Fase 8)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * O primeiro contrato da carreira (`createCareer`). O número era uma constante solta do módulo
+ * (`ROOKIE_SEAT_DISCOUNT`) e veio para cá na Fase 8, com o mesmo valor.
+ */
+export const ROOKIE_CONTRACT = {
+  // Desconto no custo da vaga para o estreante: as equipes de entrada apostam em jovens.
+  SEAT_DISCOUNT: 0.25,
+} as const;
+
+/**
+ * Mercado dos pilotos da IA entre as temporadas (`aiDepartures` e `runAiMarket`, em
+ * `src/engine/career/market.ts`). Só a chance do contrato de duas temporadas é da Fase 8; os outros
+ * números estavam soltos no meio da conta e vieram para cá com o mesmo valor.
+ */
+export const AI_MARKET = {
+  // Sobem de categoria os três melhores pilotos da IA no campeonato que terminaram até o 5º lugar.
+  PROMOTED: 3,
+  PROMOTED_MAX_POSITION: 5,
+  // Fora do topo, sai da categoria quem passou da idade máxima dela em mais de um ano.
+  AGE_TOLERANCE: 1,
+  // No topo, aposenta-se quem chega aos 38 anos, ou aos 34 com nota geral mais de 5 pontos abaixo do
+  // nível do grid.
+  RETIREMENT_AGE: 38,
+  EARLY_RETIREMENT_AGE: 34,
+  EARLY_RETIREMENT_GAP: 5,
+  // Valor de mercado de um piloto: a nota geral, mais até 6 pontos pelos pontos no campeonato (em
+  // relação ao campeão), mais 0,3 por ano abaixo dos 22.
+  VALUE_POINTS: 6,
+  VALUE_YOUTH_AGE: 22,
+  VALUE_PER_YOUNG_YEAR: 0.3,
+  // Segundo piloto insatisfeito: pede para sair quem fez mais que 1,25 vez os pontos do primeiro
+  // piloto da equipe, mais 5.
+  UNHAPPY_FACTOR: 1.25,
+  UNHAPPY_MARGIN: 5,
+  // Estreantes que chegam ao mercado: um para cada saída e mais três de margem, com o nível de uma
+  // equipe da 5ª à 9ª posição na ordem de forças (índices 4 a 8), em rodízio.
+  SPARE_ROOKIES: 3,
+  ROOKIE_FIRST_RANK: 4,
+  ROOKIE_RANKS: 5,
+  // Chance de o contrato novo de um piloto valer duas temporadas (senão, uma). Sorteio
+  // 'contract-years', por piloto e temporada. Até a Fase 7 a duração saía do resto da divisão de um
+  // hash por 2. No papel era metade, mas a paridade do hash acompanha o último algarismo da
+  // temporada: quem assinava dois anos voltava ao mercado numa temporada de mesma paridade e
+  // assinava dois anos de novo. Na prática, três em cada quatro contratos eram de dois anos (76,5%
+  // nas 15 primeiras temporadas de um piloto que assina sempre que fica livre). 0,75 mantém essa
+  // rotatividade do mercado; com 0,5 os pilotos da IA ficariam livres em 66% das viradas de ano, e
+  // não em 57%, e o simulador mostra mais títulos do jogador no kart.
+  TWO_YEAR_CHANCE: 0.75,
+  // Reserva de cada equipe: o piloto livre mais bem cotado que ainda está nos primeiros 60% da faixa
+  // de idade da categoria.
+  RESERVE_AGE_SHARE: 0.6,
+  // Movimentações que entram na notícia do mercado (tamanho do texto, não regra de jogo).
+  NEWS_LIMIT: 8,
+} as const;
+
+/**
+ * Mercado do dirigente no fechamento do ano (`buildTeamListings` e `buildDriverCandidates`, em
+ * `src/engine/management/executive.ts`). As duas chances sorteadas são da Fase 8; os outros números
+ * estavam soltos no meio da conta e vieram para cá com o mesmo valor. A idade-limite dos candidatos
+ * é a do mercado da IA (`AI_MARKET`), e o peso de quem já corre pela equipe continua em
+ * `MANAGEMENT.CANDIDATE_ATTRACTION`.
+ */
+export const EXECUTIVE_MARKET = {
+  // Equipes à venda em cada categoria: as duas mais fracas e uma do meio do grid (posição na ordem
+  // de forças, a partir de 0).
+  LISTING_RANKS: [5, 8, 9],
+  // Preço pedido: o valor de tabela da posição com uma variação de −5% a +5%. Sorteio
+  // 'listing-price', por equipe e temporada. Até a Fase 7 a variação saía do resto da divisão de um
+  // hash por 11 (os mesmos limites, em degraus de 1 ponto percentual).
+  LISTING_PRICE_RANGE: [0.95, 1.05],
+  // Atração da equipe sobre os candidatos: a reputação dela, mais 0,3 por ponto do diretor esportivo
+  // acima de 60.
+  DIRECTOR_PIVOT: 60,
+  DIRECTOR_WEIGHT: 0.3,
+  // Candidatos de fora: os 8 melhores pilotos livres do campeonato e 3 estreantes, com o nível de
+  // uma equipe da 3ª, da 6ª e da 9ª posição na ordem de forças (índices 2, 5 e 8).
+  FREE_CANDIDATES: 8,
+  ROOKIE_CANDIDATES: 3,
+  ROOKIE_FIRST_RANK: 2,
+  ROOKIE_RANK_STEP: 3,
+  // Chance de o candidato pedir contrato de duas temporadas (senão, uma). Sorteio 'deal-years', por
+  // piloto e temporada. Até a Fase 7 saía do resto da divisão de um hash por 2, como no mercado da
+  // IA; a chance é a mesma (metade).
+  TWO_YEAR_CHANCE: 0.5,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Eventos de gestão do modo dirigente (Fase 8)                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * As condições e o tamanho dos efeitos de cada evento de gestão
+ * (`src/engine/management/events.ts`). Os números estavam soltos nos construtores e vieram para cá
+ * na Fase 8, com o mesmo valor; a chance por etapa continua em MANAGEMENT_EVENT_CHANCE, no módulo.
+ * Os textos, em variantes, estão em `src/data/managementEvents.ts`.
+ */
+export const MANAGEMENT_EVENTS = {
+  // Ação promocional do patrocinador principal: paga 12% da cota anual e tira 4 de moral dos
+  // pilotos. Recusar custa 1 ponto de reputação da equipe e dá 2 de moral.
+  ACTIVATION: { FEE_SHARE: 0.12, ACCEPT_MORALE: -4, DECLINE_REPUTATION: -1, DECLINE_MORALE: 2 },
+  // Sondagem à direção técnica: só com nota 55 ou mais. Cobrir a proposta custa 30% do salário e
+  // soma 1 ponto à nota; apelar ao projeto dá certo em metade das vezes (senão, −6); ignorar, −8.
+  POACH: { MIN_RATING: 55, RAISE_SHARE: 0.3, RAISE_RATING: 1, TALK_CHANCE: 0.5, TALK_FAIL_RATING: -6, IGNORE_RATING: -8 },
+  // Diretriz técnica: só com pelo menos 1 ponto de melhorias no ano. Adaptar a peça custa 2,5 pontos
+  // de pesquisa. Defender dá certo em metade das vezes (+2 de reputação); perder custa a multa de 4%
+  // do custo operacional, 3 de reputação e os mesmos 2,5 pontos de pesquisa.
+  DIRECTIVE: { MIN_GAINS: 1, RESEARCH_LOSS: -2.5, PROTEST_CHANCE: 0.5, WIN_REPUTATION: 2, FINE_SHARE: 0.04, LOSE_REPUTATION: -3 },
+  // Briga entre os pilotos: os dois terminam a até 2 posições um do outro. A conversa resolve em 70%
+  // das vezes (+4 de moral; senão, −4); impor regras custa 3 de confiança e rende 1 de reputação;
+  // deixar correr custa 3 de moral.
+  CLASH: { MAX_GAP: 2, TALK_CHANCE: 0.7, TALK_MORALE: 4, TALK_FAIL_MORALE: -4, RULES_CONFIDENCE: -3, RULES_REPUTATION: 1, IGNORE_MORALE: -3 },
+  // Atraso na fábrica: recuperar o prazo custa 2,5% do custo operacional; aceitar o atraso, 2 pontos
+  // de pesquisa.
+  FACTORY: { OVERTIME_SHARE: 0.025, DELAY_RESEARCH: -2 },
+  // Bônus de pódio: um carro da equipe entre os 3 primeiros rende 3% do custo operacional, que vira
+  // 2 pontos de pesquisa, ou 2 pontos na nota da chefia dos mecânicos e 5 de moral, ou caixa.
+  WINDFALL: { MAX_POSITION: 3, BONUS_SHARE: 0.03, RESEARCH: 2, MECHANIC_RATING: 2, STAFF_MORALE: 5 },
 } as const;
 
 /**

@@ -23,7 +23,7 @@ import { createRng, hashSeed } from '../../rng';
 import { SIM, TYRES } from '../constants';
 import { conditionEffects, tyreCliff, tyreState, type ConditionEffects } from '../performance';
 import { cleanAirLapTime } from './pace';
-import { baseWearPerLap, bestCompoundFor } from './strategy';
+import { baseWearPerLap, bestCompoundFor, pitWindow } from './strategy';
 import {
   neutralRaceProfile,
   type DriverRaceProfile,
@@ -112,13 +112,18 @@ export function drivingStyle(score: number): DrivingStyle {
   return score < M.STYLE.CAUTIOUS_BELOW ? 'cautious' : score >= M.STYLE.AGGRESSIVE_FROM ? 'aggressive' : 'balanced';
 }
 
+/** Limites próprios da opção arriscada em alguns lances (os outros usam `RISKY_MIN_CHANCE`). */
+const riskyMinChanceByKind: Readonly<Partial<Record<MomentKind, readonly [number, number]>>> = M.STYLE.RISKY_MIN_CHANCE_BY_KIND;
+
 /**
  * A escolha do piloto quando o jogador não decide: a opção mais ousada cuja chance o estilo dele
- * aceita. Um piloto cauteloso só arrisca com 75% de chance; um agressivo, com 45%. Sem sorteio.
+ * aceita. Um piloto cauteloso só arrisca com 75% de chance; um agressivo, com 45% (na chuva, ficar na
+ * pista: 66% e 37%). A opção moderada, que não tem toque, vale com 40% a 15%. Sem sorteio.
  */
 export function chooseByStyle(moment: RaceMoment, score: number): MomentChoice {
   const t = clamp(score, 0, 100) / 100;
-  const minimum = [0, lerp(M.STYLE.MODERATE_MIN_CHANCE, t), lerp(M.STYLE.RISKY_MIN_CHANCE, t)] as const;
+  const risky = riskyMinChanceByKind[moment.kind] ?? M.STYLE.RISKY_MIN_CHANCE;
+  const minimum = [0, lerp(M.STYLE.MODERATE_MIN_CHANCE, t), lerp(risky, t)] as const;
   let pick: MomentOption | null = null;
   for (const option of moment.options) {
     if (option.chance < minimum[option.risk]) continue;
@@ -195,7 +200,7 @@ function duelParts(state: RaceSimState, ctx: RaceContext, attacker: Side, defend
     driver: SIM.PASS_LOGIT_SKILL * (a.overtaking - d.defending),
     tyres: SIM.PASS_LOGIT_PACE * paceEdge(state, ctx, attacker, defender, wetness),
     track: -SIM.PASS_LOGIT_DIFFICULTY * ctx.track.overtakingDifficulty,
-    form: attacker.cond.attack - defender.cond.attack * 0.5,
+    form: attacker.cond.attack - defender.cond.attack * M.DUEL_DEFENDER_FORM,
     profile:
       attacker.profile.attack +
       attacker.profile.duel -
@@ -225,13 +230,13 @@ function startMoment(state: RaceSimState, ctx: RaceContext, me: Side): RaceMomen
   const reaction: Parts = {
     driver: skill(ctx, (a.experience + a.focus) / 2) * S.SKILL,
     profile: (1 - me.profile.startSpread) * S.REACTION - me.profile.startGain * S.GAIN - me.profile.wetError * wetness,
-    form: me.cond.attack * 0.5,
-    weather: -wetness * S.WET * (1 - a.wetSkill / 100) * 2,
+    form: me.cond.attack * S.FORM,
+    weather: -wetness * S.WET * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
   };
   const options = [
     logitOption('start', 'inside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING }), ''),
-    logitOption('start', 'outside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING * 0.5 }), ''),
-    logitOption('start', 'hold', addParts(scaleParts(reaction, 0.5), { driver: skill(ctx, a.defending) * S.DEFENDING }), ''),
+    logitOption('start', 'outside', addParts(reaction, { driver: skill(ctx, a.overtaking) * S.OVERTAKING * S.OUTSIDE_OVERTAKING }), ''),
+    logitOption('start', 'hold', addParts(scaleParts(reaction, S.HOLD_REACTION), { driver: skill(ctx, a.defending) * S.DEFENDING }), ''),
   ];
   return moment('start', 1, neighbour, '', options);
 }
@@ -291,15 +296,15 @@ function lastLapMoment(state: RaceSimState, ctx: RaceContext, me: Side, rival: S
     ? duelParts(state, ctx, me, rival, wetness, true)
     : {
         driver: skill(ctx, a.pace) * L.PACE + skill(ctx, a.consistency) * L.CONSISTENCY,
-        tyres: tyres === 'gone' ? -1 : tyres === 'limit' ? -0.4 : 0,
+        tyres: tyres === 'gone' ? L.TYRE_GONE : tyres === 'limit' ? L.TYRE_LIMIT : 0,
         profile: me.profile.lastLapDuel - me.profile.wetError * wetness,
-        weather: -wetness * (1 - a.wetSkill / 100) * 2,
-        form: me.cond.attack * 0.5,
+        weather: -wetness * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
+        form: me.cond.attack * L.FORM,
       };
   const secure: Parts = {
     driver: skill(ctx, a.consistency) * L.SECURE_CONSISTENCY,
-    profile: -Math.log(Math.max(0.2, me.profile.lastLapError)) * L.SECURE_PROFILE,
-    weather: -wetness * (1 - a.wetSkill / 100) * 2,
+    profile: -Math.log(Math.max(L.SECURE_PROFILE_FLOOR, me.profile.lastLapError)) * L.SECURE_PROFILE,
+    weather: -wetness * (1 - a.wetSkill / 100) * M.WET_DEFICIT,
   };
   return moment('lastLap', lap, rival, name, [logitOption('lastLap', 'allIn', allIn, name), logitOption('lastLap', 'secure', secure, name)]);
 }
@@ -324,11 +329,11 @@ function pitMoment(ctx: RaceContext, me: Side, lap: number): RaceMoment | null {
   const planned = me.car.plan[0]?.compound;
   const suggested = planned && compounds.includes(planned) ? planned : first;
   const rate = baseWearPerLap(a, ctx.track, me.car.tyre.compound, me.car.modifiers.tyreWearFactor * me.profile.tyreWear);
-  const margin = clamp((tyreCliff(me.car.tyre.compound) - me.car.tyre.wear) / rate - P.STRETCH_LAPS, -4, 4);
+  const margin = clamp((tyreCliff(me.car.tyre.compound) - me.car.tyre.wear) / rate - P.STRETCH_LAPS, -P.MARGIN_MAX_LAPS, P.MARGIN_MAX_LAPS);
   const undercut: Parts = {
     crew: (me.team.crew - 75) * P.CREW,
     driver: skill(ctx, a.pace) * P.PACE,
-    tyres: (me.car.tyre.wear - 0.5) * P.WORN,
+    tyres: (me.car.tyre.wear - P.WORN_FROM) * P.WORN,
   };
   const overcut: Parts = {
     tyres: margin * P.MARGIN,
@@ -357,8 +362,8 @@ export function upcomingMoment(state: RaceSimState, ctx: RaceContext): RaceMomen
   if (lap === 1) return startMoment(state, ctx, me);
   const done = state.moments;
   if (done.length >= M.MAX_PER_RACE) return null;
-  // Atrás do safety car (ou sob o virtual) ninguém disputa: não há lance. Uma corrida que termina
-  // assim pode ficar só com o da largada.
+  // Atrás do safety car (ou sob o virtual) ninguém disputa: não há lance. A última volta nunca é
+  // neutralizada (`RACE.GREEN_FINISH_LAPS`), então o lance que fecha a conta não se perde.
   if (state.neutralization.type !== 'none') return null;
 
   const rules = ctx.category.race;
@@ -390,11 +395,17 @@ export function upcomingMoment(state: RaceSimState, ctx: RaceContext): RaceMomen
     return rainMoment(state, ctx, me, lap);
   }
 
-  // Parada: a planejada está chegando (ou o pneu entrou no limite sem parada marcada), em pista seca.
+  // Parada: a planejada está chegando (ou o pneu entrou no limite sem parada marcada, e parar ainda
+  // compensa: o pneu não cai só nas últimas voltas, quando arrastá-lo custa menos que a parada), em
+  // pista seca.
   if (canPit && onDryTyres && !had('pit') && conditionFor(wetness) === 'dry' && lapsAfter >= M.PIT.STRETCH_LAPS + 2) {
     const next = me.car.plan[0];
     const due = next !== undefined && !TYRES[next.compound].rain && next.lap >= lap && next.lap - lap <= M.PIT.LEAD_LAPS;
-    const worn = next === undefined && tyreState(me.car.tyre.compound, me.car.tyre.wear) === 'limit';
+    const wearFactor = me.car.modifiers.tyreWearFactor * me.profile.tyreWear;
+    const worn =
+      next === undefined &&
+      tyreState(me.car.tyre.compound, me.car.tyre.wear) === 'limit' &&
+      pitWindow(me.car, me.driver.attributes, ctx.track, rules, state.currentLap, state.totalLaps, wearFactor) !== null;
     if (due || worn) {
       const pit = pitMoment(ctx, me, lap);
       if (pit) return pit;
@@ -570,7 +581,9 @@ export function resolveMoment(state: RaceSimState, ctx: RaceContext, input: Play
       const compound = pending.suggestedCompound;
       // Dando certo, o piloto fica mais algumas voltas e a parada já fica marcada; dando errado, para na volta seguinte.
       const stopLap = success ? lap + M.RAIN.STAY_LAPS : lap + 1;
-      if (compound && stopLap <= lastStopLap + 1) plan.plan = [{ lap: stopLap, compound }, ...me.car.plan];
+      // As paradas de pneu de seco que venceriam até lá saem do plano: com o engenheiro manual, a
+      // primeira delas punha pneu de seco na volta seguinte à troca, com a pista molhada.
+      if (compound && stopLap <= lastStopLap + 1) plan.plan = [{ lap: stopLap, compound }, ...me.car.plan.filter((stop) => stop.lap > stopLap)];
       if (success) plan.carry = { fromLap: lap, untilLap: lap + M.RAIN.STAY_LAPS - 1, pace: 0, grip: M.RAIN.STAY_GRIP, wear: 1, holdPit: true };
       break;
     }

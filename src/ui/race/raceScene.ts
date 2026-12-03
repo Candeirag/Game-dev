@@ -403,6 +403,45 @@ function drawMiniMap(g: CanvasRenderingContext2D, input: SceneInput, placed: Pla
   g.restore();
 }
 
+/** A câmera de um quadro: o ponto do mundo no centro da tela e a escala (pixels por unidade de mundo). */
+export interface SceneCamera {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/** O enquadramento desliza até o destino a esta taxa, e o zoom a esta outra (por segundo). */
+const CAMERA_PAN_RATE = 5;
+const CAMERA_ZOOM_RATE = 3.5;
+/**
+ * Acompanhando um carro, a câmera nunca fica mais que esta fração do lado menor da tela atrás dele.
+ * No ritmo da transmissão (uma volta em poucos segundos) o deslizamento sozinho deixava o carro na
+ * borda do quadro, ou fora dele, nas retas: com o limite ele fica sempre na parte central.
+ */
+const CAMERA_FOLLOW_MAX_LAG = 0.25;
+
+/**
+ * A câmera do próximo quadro: desliza até o destino e dá zoom aos poucos; com menos movimento
+ * (`still`), vai direto. Acompanhando um carro (`follow`), o atraso é limitado a uma fração do lado
+ * menor da tela (`shortSide`, em pixels). Devolve um objeto novo.
+ */
+export function stepCamera(current: SceneCamera, goal: SceneCamera, dt: number, view: { still: boolean; follow: boolean; shortSide: number }): SceneCamera {
+  if (view.still) return { ...goal };
+  const pan = 1 - Math.exp(-dt * CAMERA_PAN_RATE);
+  const scale = current.scale + (goal.scale - current.scale) * (1 - Math.exp(-dt * CAMERA_ZOOM_RATE));
+  let x = current.x + (goal.x - current.x) * pan;
+  let y = current.y + (goal.y - current.y) * pan;
+  if (view.follow && scale > 0) {
+    const reach = (view.shortSide * CAMERA_FOLLOW_MAX_LAG) / scale;
+    const lag = Math.hypot(goal.x - x, goal.y - y);
+    if (lag > reach) {
+      x = goal.x - ((goal.x - x) / lag) * reach;
+      y = goal.y - ((goal.y - y) / lag) * reach;
+    }
+  }
+  return { x, y, scale };
+}
+
 /** Desenha um quadro. `width` e `height` em pixels CSS; o contexto já está na escala do dispositivo. */
 export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory: SceneMemory, width: number, height: number, now: number): void {
   const { timeline, circuit, art, time } = input;
@@ -426,12 +465,7 @@ export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory
   const goal = follow
     ? { x: focus.x, y: focus.y, scale: clamp(Math.min(width, height) / (circuit.style === 'formula' ? 310 : 250), 1.2, 2.9) }
     : { x: circuit.width / 2, y: circuit.height / 2, scale: fit };
-  const camera = memory.camera ?? goal;
-  // Com menos movimento, o enquadramento não desliza até o destino: vai direto.
-  const pan = input.still ? 1 : 1 - Math.exp(-dt * 5);
-  camera.x += (goal.x - camera.x) * pan;
-  camera.y += (goal.y - camera.y) * pan;
-  camera.scale += (goal.scale - camera.scale) * (input.still ? 1 : 1 - Math.exp(-dt * 3.5));
+  const camera = stepCamera(memory.camera ?? goal, goal, dt, { still: input.still, follow: Boolean(follow), shortSide: Math.min(width, height) });
   memory.camera = camera;
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);

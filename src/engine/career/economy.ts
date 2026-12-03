@@ -6,7 +6,7 @@
  * totais da temporada. O restante do patrimônio (ações, imóveis, empresas,
  * participações e empréstimos) fica em economy/assets.ts.
  */
-import { HUB_RULES, RUNNING_COSTS, SIDE_JOBS } from '@/config/balance';
+import { HUB_RULES, INVESTOR, RUNNING_COSTS, SIDE_JOBS } from '@/config/balance';
 import type { CareerState, CategoryId, Finance, HubId, Investor, LedgerKey, RaceEntryResult, SeasonFinanceReport, Transaction } from '@/domain/schemas';
 import { LIFESTYLE_RULES, initialStockPrices, STOCKS } from '@/data/assets';
 import { getCategory } from '@/data/categories';
@@ -119,9 +119,19 @@ export function investorSponsorBase(sponsorship: number, netSeat: number): numbe
 }
 
 /**
- * A parte do investidor: a fatia dele sobre um ganho do piloto (salário, bônus ou sobra de patrocínio). O
- * lançamento sai do caixa na mesma hora e fica somado em `received`, para a tela de finanças
- * mostrar quanto ele já levou.
+ * O mínimo que o investidor leva por temporada de um piloto que corre neste campeonato: uma fração
+ * do custo de vida anual dele (INVESTOR.MIN_PER_SEASON_LIVING_SHARE). É o que faz a porta pesar
+ * desde o kart, quando a fatia dos ganhos ainda não rende nada.
+ */
+export function investorMinimum(categoryId: CategoryId): number {
+  return Math.round(getCategory(categoryId).economy.living * INVESTOR.MIN_PER_SEASON_LIVING_SHARE);
+}
+
+/**
+ * A parte do investidor: a fatia dele sobre um ganho do piloto (salário, bônus ou sobra de patrocínio)
+ * ou, se ela render menos, o mínimo dado (`minimum`: a parcela do mínimo da temporada naquela etapa;
+ * zero onde não há mínimo, como no bônus do título). O lançamento sai do caixa na mesma hora e fica
+ * somado em `received`, para a tela de finanças mostrar quanto ele já levou.
  */
 export function payInvestor(
   finance: Finance,
@@ -129,11 +139,14 @@ export function payInvestor(
   season: number,
   round: number,
   earnings: number,
+  minimum = 0,
 ): { finance: Finance; investor: Investor | null } {
-  const cut = investor ? Math.round(Math.max(0, earnings) * investor.share) : 0;
+  const byShare = investor ? Math.round(Math.max(0, earnings) * investor.share) : 0;
+  const cut = investor ? Math.max(byShare, Math.round(minimum)) : 0;
   if (!investor || cut === 0) return { finance, investor };
+  const reason = byShare >= cut ? `${Math.round(investor.share * 100)}% dos ganhos` : 'mínimo da temporada';
   return {
-    finance: post(finance, season, round, 'investor', -cut, `Parte de ${investor.name} (${Math.round(investor.share * 100)}% dos ganhos)`),
+    finance: post(finance, season, round, 'investor', -cut, `Parte de ${investor.name} (${reason})`),
     investor: { ...investor, received: investor.received + cut },
   };
 }
@@ -165,7 +178,8 @@ export function settleRound(career: CareerState, round: number, entry: RaceEntry
   }
   if (entry) earn('bonus', contract.bonuses.point * entry.points, 'Bônus por pontos');
   const netSeat = contract.seatCost * share * (1 - (career.academy?.supportShare ?? 0));
-  const paid = payInvestor(f, career.investor, season, round, earnings + investorSponsorBase(sponsorship, netSeat));
+  // A parte do investidor na etapa: a fatia dos ganhos ou a parcela do mínimo da temporada, o que for maior.
+  const paid = payInvestor(f, career.investor, season, round, earnings + investorSponsorBase(sponsorship, netSeat), investorMinimum(category.id) * share);
   f = paid.finance;
 
   // Trabalho paralelo: o dinheiro entra a cada etapa (o tempo de treino que ele tira está em `economyTrainingFactor`).

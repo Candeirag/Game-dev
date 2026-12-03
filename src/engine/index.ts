@@ -9,7 +9,7 @@ export * from './career/condition';
 export * from './career/contracts';
 export * from './career/license';
 export * from './career/sponsors';
-export { ECONOMY, netWorth, incomeTax, stocksValue, seasonRunningCosts, type InvestmentMove, type InvestmentProduct } from './career/economy';
+export { ECONOMY, netWorth, incomeTax, stocksValue, seasonRunningCosts, investorMinimum, type InvestmentMove, type InvestmentProduct } from './career/economy';
 export * from './career/hubs';
 export * from './career/paths';
 export * from './economy/assets';

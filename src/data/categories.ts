@@ -153,11 +153,20 @@ const CIRCUITS = [
  *   piloto pobre e bom chegar à Fórmula Júnior com patrocínio e bolsa, e um pobre mediano precisar
  *   de investidor, academia ou mais um ano. Viagens, equipamento e aluguel do polo ficam em
  *   `RUNNING_COSTS` e `HUB_RULES` (`src/config/balance.ts`).
- * - Os pontos de licença seguem a lógica das licenças por pontos do automobilismo: 40 pontos
- *   em três temporadas para chegar ao Grand Prix Mundial; as três primeiras posições da
- *   Fórmula Elite garantem os 40 de uma vez.
+ * - Os pontos de licença seguem a lógica das licenças por pontos do automobilismo: uma soma
+ *   mínima em três temporadas para chegar a cada degrau. Para o Grand Prix Mundial eram 40 pontos,
+ *   e as três primeiras posições da Fórmula Elite garantiam os 40 de uma vez; desde a Fase 8 são
+ *   60: um pódio na Fórmula Elite (40) e mais uma temporada entre os cinco primeiros, ou três
+ *   temporadas entre os cinco primeiros. Com 40, quase todo piloto de talento alto chegava ao topo
+ *   (91% dos pobres com talento alto na amostra de referência do simulador; a meta é de 50% a 70%).
  * - carFactor: no kart e nas categorias monomarca, o equipamento pesa pouco;
- *   no Grand Prix Mundial, o carro vale quatro vezes mais.
+ *   no Grand Prix Mundial, o carro vale três vezes mais (era quatro até a Fase 8: só a melhor equipe
+ *   disputava o título, e o piloto de nota 90 ou mais na segunda equipe nunca era campeão).
+ * - field do Grand Prix Mundial: nível 83 e diferença de 8 entre a melhor e a pior equipe (eram 85 e
+ *   10 até a Fase 8). Com o desenvolvimento dos pilotos da IA ao longo das temporadas, os melhores do
+ *   grid chegavam a 95 ou 96, e o piloto de nota 90 a 92 numa das equipes da frente era campeão em
+ *   cerca de uma temporada a cada dez; a meta de BALANCE_TARGETS.ELITE é de 30% a 50% para quem tem
+ *   nota 90 ou mais. Medido no simulador (200 × 20): de 17% para 25% das temporadas com título.
  * - lapTimeFactor: razão aproximada entre os tempos de volta de cada carro e
  *   os do Monoposto Grand Prix na mesma pista.
  */
@@ -201,7 +210,9 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
     fastestLapTop10Only: false,
     race: KART_RACE,
     field: { driverLevel: 72, driverSpread: 14, minAge: 14, maxAge: 21 },
-    economy: { seatCost: [140_000, 80_000], salary: [0, 0], living: 10_000, sponsorBase: 110_000, damageBill: 6_000, trainingCost: 600, winBonus: 0 },
+    // Vaga de R$ 100 a 60 mil (era de R$ 140 a 80 mil até a Fase 8): só o campeão regional pagava
+    // a de 80 mil, e o Brasileiro virava um muro para quem terminava do 2º ao 5º.
+    economy: { seatCost: [100_000, 60_000], salary: [0, 0], living: 10_000, sponsorBase: 110_000, damageBill: 6_000, trainingCost: 600, winBonus: 0 },
     requirements: { minAge: 13, licensePoints: 2, minReputation: 10, minExperience: 26, licenseName: CATEGORY_NAMES['kart-national'].licenseName },
     licensePoints: [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
   },
@@ -351,7 +362,7 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
     rounds: 14,
     trackIds: CIRCUITS,
     lapTimeFactor: 1,
-    carFactor: 4,
+    carFactor: 3,
     qualifyingFormat: 'knockout',
     points: KART_POINTS,
     polePoints: 0,
@@ -372,7 +383,7 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
       pitLaneLoss: 21,
       raceMinutes: 82,
     },
-    field: { driverLevel: 85, driverSpread: 10, minAge: 19, maxAge: 40 },
+    field: { driverLevel: 83, driverSpread: 8, minAge: 19, maxAge: 40 },
     economy: {
       seatCost: [0, 0],
       salary: [14_000_000, 600_000],
@@ -382,7 +393,7 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
       trainingCost: 30_000,
       winBonus: 300_000,
     },
-    requirements: { minAge: 18, licensePoints: 40, minReputation: 60, minExperience: 64, licenseName: CATEGORY_NAMES.f1.licenseName },
+    requirements: { minAge: 18, licensePoints: 60, minReputation: 60, minExperience: 64, licenseName: CATEGORY_NAMES.f1.licenseName },
     licensePoints: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
 ];

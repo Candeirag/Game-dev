@@ -553,7 +553,7 @@ export default function CatalogScreen() {
 
         <Section title="Requisitos e estado vazio">
           <ul className="space-y-1">
-            <Check met>Licença nacional (você tem)</Check>
+            <Check met>Licença de Kart Brasileiro (você tem)</Check>
             <Check met={false}>Reputação 40 (você tem 31)</Check>
           </ul>
           <EmptyState title="Nenhuma proposta">As propostas chegam no fim da temporada.</EmptyState>

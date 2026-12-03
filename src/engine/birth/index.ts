@@ -15,4 +15,4 @@ export {
   traitEffect,
 } from './effects';
 export { moveEventFor, relocate } from './move';
-export { revealTraits, revealTriggers, startPositionChange, type RevealContext } from './reveal';
+export { revealTraits, revealTriggers, revealsLeftThisSeason, startPositionChange, type RevealContext } from './reveal';

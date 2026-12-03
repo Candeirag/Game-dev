@@ -268,6 +268,35 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Espera o próximo quadro ser desenhado. O trabalho pesado que vem depois de uma jogada (a gravação
+ * automática) passa a correr depois da pintura, e a tela nova aparece sem esperar por ele. Sem
+ * quadros (página escondida, testes), segue logo.
+ */
+function afterNextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== 'function' || typeof document === 'undefined' || document.visibilityState === 'hidden') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    // O requestAnimationFrame roda logo antes da pintura do quadro; o setTimeout dentro dele, depois dela.
+    requestAnimationFrame(() => setTimeout(finish, 0));
+    // A página pode ser escondida antes do quadro (aí o requestAnimationFrame não vem): a gravação não espera por ele.
+    setTimeout(finish, 250);
+  });
+}
+
+/** A lista de saves com um slot trocado (os outros ficam como estão). */
+function withSlot(slots: SlotInfo[], info: SlotInfo): SlotInfo[] {
+  return slots.some((s) => s.slot === info.slot) ? slots.map((s) => (s.slot === info.slot ? info : s)) : slots;
+}
+
 export const useGameStore = create<GameStore>((set, get) => {
   /** O aviso de "save de versão mais nova no slot automático" já foi mostrado nesta sessão. */
   let newerSaveWarned = false;
@@ -310,15 +339,53 @@ export const useGameStore = create<GameStore>((set, get) => {
       .catch((error: unknown) => reportError(error, { source: 'progresso do aparelho' }));
   }
 
-  /** Salva no slot automático. Erros aparecem no indicador de save, sem interromper o jogo. */
-  async function autosave(career: CareerState) {
+  /** A carreira à espera da gravação automática: só a mais recente (uma mais nova toma o lugar). */
+  let pendingAutosave: CareerState | null = null;
+  /** As gravações automáticas em curso; resolve quando não sobra nenhuma à espera. */
+  let autosaving: Promise<void> | null = null;
+
+  /**
+   * Salva no slot automático. Erros aparecem no indicador de save, sem interromper o jogo.
+   *
+   * A gravação (integridade, checksum, validação e armazenamento: centenas de milissegundos num
+   * celular, com um save longo) espera a tela nova ser desenhada, para o toque responder na hora.
+   * Pedidos que chegam enquanto uma gravação está em curso não se acumulam: grava-se a carreira mais
+   * recente, que já contém os passos anteriores. A promessa resolve quando a carreira (ou uma mais
+   * nova) estiver gravada.
+   */
+  function autosave(career: CareerState): Promise<void> {
     recordProgress(career);
     set({ saveStatus: { kind: 'saving' } });
+    pendingAutosave = career;
+    autosaving ??= runAutosaves();
+    return autosaving;
+  }
+
+  async function runAutosaves(): Promise<void> {
     try {
-      await saveCareer(get().storage, 'auto', career, now());
-      set({ saveStatus: { kind: 'saved', at: now(), slot: 'auto' } });
+      await afterNextPaint();
+      while (pendingAutosave) {
+        const career = pendingAutosave;
+        pendingAutosave = null;
+        await writeAutosave(career);
+      }
+    } finally {
+      // Na mesma volta em que a fila esvaziou: um pedido que chegar depois abre uma gravação nova.
+      autosaving = null;
+    }
+  }
+
+  async function writeAutosave(career: CareerState): Promise<void> {
+    try {
+      const envelope = await saveCareer(get().storage, 'auto', career, now());
       newerSaveWarned = false;
-      void get().refreshSlots();
+      // A lista de saves fica em dia com o que acabou de ser gravado, sem reler nem revalidar o
+      // armazenamento inteiro (os outros slots não mudaram).
+      const auto: SlotInfo = { slot: 'auto', status: 'ok', savedAt: envelope.savedAt, summary: envelope.summary };
+      set((state) => ({
+        slots: withSlot(state.slots, auto),
+        ...(pendingAutosave ? {} : { saveStatus: { kind: 'saved', at: now(), slot: 'auto' } as const }),
+      }));
     } catch (error) {
       set({
         saveStatus: {
@@ -488,6 +555,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     async refreshSlots() {
+      // A lista mostra o que está gravado: a gravação automática em curso termina antes.
+      await autosaving;
       set({ slots: await listSaves(get().storage) });
     },
 
@@ -509,6 +578,8 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     async loadSlot(slot) {
       try {
+        // Abrir o slot automático com uma gravação em curso leria o passo anterior.
+        await autosaving;
         const { career, recoveredFromBackup } = await loadCareer(get().storage, slot);
         set({
           career,
@@ -550,6 +621,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     async removeSlot(slot) {
+      // Uma gravação automática em curso terminaria depois e traria o slot apagado de volta.
+      await autosaving;
       await deleteSave(get().storage, slot);
       await get().refreshSlots();
     },

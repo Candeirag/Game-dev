@@ -17,6 +17,7 @@ import {
   cleanAirLapTime,
   compoundLifeLaps,
   conditionFor,
+  decidePit,
   finalizeRace,
   isRaceFinished,
   lapsToCliff,
@@ -32,6 +33,8 @@ import {
   type RaceSimState,
   type TyreState,
 } from '@/engine';
+import { aiSavesTyres, chooseAiRaceMode, type RaceSituation } from '@/engine/ai/decisions';
+import { RACE_MODE_EFFECTS } from '@/engine/simulation/constants';
 import { tyreManagementFactor } from '@/engine/simulation/performance';
 import { DRY, WET, raceSetup } from './raceSetup';
 
@@ -332,6 +335,21 @@ describe('vida do pneu e janela de parada', () => {
     for (const wear of [0, 0.5, 0.79, 0.95]) expect(pitWindow(tyre('kart', wear), AVERAGE, NEUTRAL_TRACK, kartRules, 5, 22)).toBeNull();
     // Passou do penhasco com corrida pela frente: a janela é a próxima volta.
     expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, 15, RACE_LAPS)).toEqual({ from: 16, to: 16, lapsLeft: 0 });
+  });
+
+  it('não há janela quando o pneu cai nas últimas PIT_MIN_LAPS_LEFT voltas: parar ali custa mais que arrastá-lo', () => {
+    // Achado da revisão da Fase 4: a janela e o rádio mandavam parar a poucas voltas do fim.
+    const rate = baseWearPerLap(attributes, track, 'medium');
+    const worn = tyre('medium', tyreCliff('medium') - 3.5 * rate, 20);
+    // O pneu aguenta mais 3 voltas: a janela termina 3 voltas depois da volta atual.
+    expect(lapsToCliff(worn.tyre, attributes, track)).toBe(3);
+    const lapAt = (lapsAfterWindow: number) => RACE_LAPS - 3 - lapsAfterWindow;
+    // Sobrando PIT_MIN_LAPS_LEFT voltas depois da janela, ainda vale parar.
+    expect(pitWindow(worn, attributes, track, rules, lapAt(TYRE_CURVE.PIT_MIN_LAPS_LEFT), RACE_LAPS)).not.toBeNull();
+    // Com uma a menos, ou o pneu já acabado a poucas voltas do fim, não há janela.
+    expect(pitWindow(worn, attributes, track, rules, lapAt(TYRE_CURVE.PIT_MIN_LAPS_LEFT - 1), RACE_LAPS)).toBeNull();
+    expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, RACE_LAPS - TYRE_CURVE.PIT_MIN_LAPS_LEFT + 1, RACE_LAPS)).toBeNull();
+    expect(pitWindow(tyre('soft', 0.9, 15), attributes, track, rules, RACE_LAPS - TYRE_CURVE.PIT_MIN_LAPS_LEFT, RACE_LAPS)).not.toBeNull();
   });
 
   it('o poupador alonga a vida do pneu e o gastador encurta', () => {
@@ -659,5 +677,187 @@ describe('regra dos dois compostos e a IA nos boxes', () => {
       // Em média, menos de duas voltas por carro por corrida com o pneu além do penhasco.
       expect(laps / cars, id).toBeLessThan(2);
     }
+  });
+});
+
+/**
+ * Fase 8: a IA só anda no ritmo conservador por causa do pneu quando poupar fecha a conta do stint.
+ * Até a Fase 7 ela poupava sempre que a projeção passava do penhasco: na corrida que larga molhada
+ * (sem paradas marcadas, e o pneu de chuva não fecha a prova nem poupando) ficava no ritmo
+ * conservador quase a prova inteira, e o jogador em ritmo equilibrado ganhava mais da metade delas.
+ */
+describe('a IA poupa pneu só quando poupar fecha a conta do stint', () => {
+  const AUTO = { mode: 'balanced', auto: true } as const;
+  const SAVED = RACE_MODE_EFFECTS.conservative.tyreWear;
+  /** Meio da corrida, pneu médio com 30% de desgaste e 2% por volta, sem ninguém por perto para atacar ou defender. */
+  const base: RaceSituation = {
+    lapsRemaining: 30,
+    tyreWear: 0.3,
+    compound: 'medium',
+    wearPerLap: 0.02,
+    stintLapsLeft: 20,
+    canPit: true,
+    gapAhead: 1.5,
+    gapBehind: 1.5,
+  };
+  const cliff = tyreCliff('medium');
+
+  it('o pneu chega ao fim do stint no ritmo normal: não poupa', () => {
+    // 20 voltas a 2%: 40% de desgaste, e cabem 50% até o penhasco.
+    expect(base.wearPerLap * base.stintLapsLeft).toBeLessThan(cliff - base.tyreWear);
+    expect(aiSavesTyres(base)).toBe(false);
+    expect(chooseAiRaceMode(AVERAGE, base)).toBe('balanced');
+    // Com folga de uma volta também chega: 24 voltas a 2% dão 48%.
+    expect(aiSavesTyres({ ...base, stintLapsLeft: 24 })).toBe(false);
+  });
+
+  it('não chega no ritmo normal, mas chega poupando: poupa, e volta ao normal quando a conta fecha', () => {
+    // 28 voltas a 2%: 56% (passa dos 50% que cabem); poupando, 44,8%.
+    const tight = { ...base, stintLapsLeft: 28 };
+    expect(tight.wearPerLap * tight.stintLapsLeft).toBeGreaterThan(cliff - tight.tyreWear);
+    expect(tight.wearPerLap * tight.stintLapsLeft * SAVED).toBeLessThan(cliff - tight.tyreWear);
+    expect(aiSavesTyres(tight)).toBe(true);
+    expect(chooseAiRaceMode(AVERAGE, tight)).toBe('conservative');
+    // Poupar tem prioridade sobre atacar o carro da frente.
+    expect(chooseAiRaceMode({ ...AVERAGE, racecraft: 90 }, { ...tight, gapAhead: 0.3 })).toBe('conservative');
+    // Volta a volta, poupando: a conta fecha antes do fim do stint, e dali em diante o ritmo é o normal.
+    let s: RaceSituation = tight;
+    let saved = 0;
+    let closedAt: number | null = null;
+    while (s.stintLapsLeft > 0) {
+      const saving = aiSavesTyres(s);
+      if (saving) {
+        saved++;
+        // Depois que a conta fecha, não volta a poupar.
+        expect(closedAt, `voltou a poupar com ${s.stintLapsLeft} voltas de stint`).toBeNull();
+      } else closedAt ??= s.stintLapsLeft;
+      s = { ...s, tyreWear: s.tyreWear + s.wearPerLap * (saving ? SAVED : 1), stintLapsLeft: s.stintLapsLeft - 1, lapsRemaining: s.lapsRemaining - 1 };
+    }
+    expect(saved).toBeGreaterThan(0);
+    expect(saved).toBeLessThan(tight.stintLapsLeft);
+    // O pneu chegou ao fim do stint sem cair do penhasco.
+    expect(s.tyreWear).toBeLessThanOrEqual(cliff + 1e-9);
+  });
+
+  it('não chega nem poupando e ainda dá para trocar: ritmo normal até a parada (a corrida que larga molhada)', () => {
+    // Intermediário novo, 58 voltas sem parada marcada, 2,7% por volta: no normal acaba na volta 29; poupando, na 36.
+    const wetStart: RaceSituation = { ...base, compound: 'intermediate', tyreWear: 0, wearPerLap: 0.027, lapsRemaining: 58, stintLapsLeft: 58 };
+    expect(wetStart.wearPerLap * wetStart.stintLapsLeft * SAVED).toBeGreaterThan(tyreCliff('intermediate'));
+    expect(aiSavesTyres(wetStart)).toBe(false);
+    expect(chooseAiRaceMode(AVERAGE, wetStart)).toBe('balanced');
+    // O resto do ritmo segue as regras de sempre: com um carro ao alcance, quem lê bem a corrida ataca.
+    expect(chooseAiRaceMode({ ...AVERAGE, racecraft: 90 }, { ...wetStart, gapAhead: 0.3 })).toBe('aggressive');
+    // Com o pneu no limite e muita corrida pela frente, idem: vai trocar de qualquer jeito.
+    expect(aiSavesTyres({ ...wetStart, tyreWear: 0.75, lapsRemaining: 30, stintLapsLeft: 30 })).toBe(false);
+    // Depois da troca, o jogo novo fecha as 30 voltas que faltam poupando um pouco: aí poupa.
+    expect(aiSavesTyres({ ...wetStart, lapsRemaining: 30, stintLapsLeft: 30 })).toBe(true);
+  });
+
+  it('não chega nem poupando e não há mais parada: poupa se o que o pneu deixa de perder paga o ritmo mais lento', () => {
+    // Kart (sem boxes), 20 voltas, 2,5% por volta a partir de 45%: no normal passa do penhasco na volta 14; poupando, na 18.
+    const kart: RaceSituation = { ...base, compound: 'kart', canPit: false, tyreWear: 0.45, wearPerLap: 0.025, lapsRemaining: 20, stintLapsLeft: 20 };
+    expect(kart.wearPerLap * kart.stintLapsLeft * SAVED).toBeGreaterThan(tyreCliff('kart') - kart.tyreWear);
+    expect(aiSavesTyres(kart)).toBe(true);
+    // Categoria com boxes, mas o pneu acaba dentro das últimas PIT_MIN_LAPS_LEFT voltas: não vai parar, então poupa.
+    const late = { ...base, tyreWear: 0.7, wearPerLap: 0.03, lapsRemaining: 8, stintLapsLeft: 8 };
+    expect(late.lapsRemaining - Math.ceil((cliff - late.tyreWear) / late.wearPerLap)).toBeLessThan(TYRE_CURVE.PIT_MIN_LAPS_LEFT);
+    expect(aiSavesTyres(late)).toBe(true);
+    // O mesmo pneu com corrida de sobra: para quando acabar, sem poupar.
+    expect(aiSavesTyres({ ...late, lapsRemaining: 30, stintLapsLeft: 30 })).toBe(false);
+    // Nas últimas voltas do stint não adianta poupar, com ou sem boxes.
+    for (const laps of [1, 2, TYRE_CURVE.SAVE_MIN_STINT_LAPS]) {
+      expect(aiSavesTyres({ ...kart, tyreWear: 0.79, lapsRemaining: laps, stintLapsLeft: laps }), `${laps} voltas`).toBe(false);
+      expect(aiSavesTyres({ ...late, tyreWear: 0.79, lapsRemaining: laps, stintLapsLeft: laps }), `${laps} voltas`).toBe(false);
+    }
+  });
+
+  /** A corrida inteira com o engenheiro automático: quanto a IA anda no ritmo conservador e como troca de pneu quando a pista seca. */
+  function race(setup: ReturnType<typeof raceSetup>, seed: number, weather = DRY) {
+    let state = setup.start(seed, weather);
+    let laps = 0;
+    let conservative = 0;
+    /** Paradas em que um carro saiu com pneu de chuva com a pista seca. */
+    let rainTyresOnDryTrack = 0;
+    /** Voltas de carros da IA com pneu de chuva depois de a pista secar, com corrida suficiente para trocar. */
+    let stuckOnRainTyres = 0;
+    const dryAt = (lap: number) => conditionFor(state.wetnessByLap[lap] ?? 0) === 'dry';
+    while (!isRaceFinished(state)) {
+      const green = state.neutralization.type === 'none';
+      state = stepRaceLap(state, setup.ctx, AUTO);
+      const lap = state.currentLap;
+      for (const car of state.cars) {
+        if (car.status !== 'running' || car.driverId === setup.playerId) continue;
+        if (green) {
+          laps++;
+          if (car.mode === 'conservative') conservative++;
+        }
+        const pitted = state.events.some((e) => e.lap === lap && e.type === 'pit' && e.driverId === car.driverId);
+        if (dryAt(lap) && dryAt(lap - 1) && pitted && TYRES[car.tyre.compound].rain) rainTyresOnDryTrack++;
+        // Pista seca há mais de duas voltas (quem lê mal a corrida reage com uma de atraso) e mais que PIT_MIN_LAPS_LEFT pela frente.
+        const dryForLong = dryAt(lap) && dryAt(lap - 1) && dryAt(lap - 2) && dryAt(lap - 3);
+        if (dryForLong && green && TYRES[car.tyre.compound].rain && state.totalLaps - lap > TYRE_CURVE.PIT_MIN_LAPS_LEFT) stuckOnRainTyres++;
+      }
+    }
+    return { final: state, share: conservative / laps, rainTyresOnDryTrack, stuckOnRainTyres };
+  }
+
+  it('cenário fixo, Grand Prix Mundial que larga úmido: a IA não passa a corrida no ritmo conservador', () => {
+    const damp = { condition: 'damp', wetness: 0.4, trackTemp: 22 } as const;
+    const kinds = new Set<string>();
+    for (const seed of [1, 2, 3, 4]) {
+      const { final, share, rainTyresOnDryTrack, stuckOnRainTyres } = race(f1, seed, damp);
+      const where = `semente ${seed}`;
+      kinds.add(final.forecast.kind);
+      // Todos largam de intermediário, sem parada marcada.
+      expect(
+        final.cars.every((c) => c.compoundsUsed[0] === 'intermediate'),
+        where,
+      ).toBe(true);
+      // Até a Fase 7, mais de 90% das voltas da IA nestas corridas eram no ritmo conservador.
+      expect(share, where).toBeLessThan(0.4);
+      // Quando a pista seca, quem para sai de pneu de seco, e ninguém fica rodando de pneu de chuva.
+      expect(rainTyresOnDryTrack, where).toBe(0);
+      expect(stuckOnRainTyres, where).toBe(0);
+    }
+    // As quatro sementes cobrem a corrida que fica úmida até o fim e a que seca.
+    expect([...kinds].sort()).toEqual(['drying', 'stable']);
+  });
+
+  it('na corrida seca e na molhada a parcela de voltas poupando fica no mesmo patamar', () => {
+    const shares = { dry: [] as number[], wet: [] as number[] };
+    for (const seed of [1, 2, 3]) {
+      shares.dry.push(race(f1, seed).share);
+      shares.wet.push(race(f1, seed, WET).share);
+    }
+    // No seco, a IA poupa quando o stint planejado passa um pouco do penhasco e administra quando está sozinha.
+    expect(mean(shares.dry)).toBeGreaterThan(0.05);
+    expect(mean(shares.dry)).toBeLessThan(0.4);
+    expect(mean(shares.wet)).toBeLessThan(0.45);
+    expect(Math.abs(mean(shares.wet) - mean(shares.dry))).toBeLessThan(0.2);
+  });
+
+  it('nos boxes, o pneu que sai é o da pista de agora: pneu de chuva em pista seca vira pneu de seco', () => {
+    const rules = getCategory('f1').race;
+    const total = f1.start(1).totalLaps;
+    const car = f1.start(1).cars[0]!;
+    const onInters = { ...car, tyre: { compound: 'intermediate' as const, wear: 0.3, age: 10 }, compoundsUsed: ['intermediate' as const], plan: [] };
+    const at = (lap: number, wetness: number) => ({ lap, totalLaps: total, wetness, neutralized: false, needsSecondCompound: false });
+    // Pista úmida: o intermediário é o pneu certo, e ninguém para.
+    expect(decidePit(onInters, rules, at(20, 0.4))).toBeNull();
+    // A pista secou: troca por um pneu de seco, se a corrida que falta paga a parada.
+    const dry = decidePit(onInters, rules, at(20, 0.05));
+    expect(dry).not.toBeNull();
+    expect(TYRES[dry!].rain).toBe(false);
+    expect(decidePit(onInters, rules, at(total - TYRE_CURVE.PIT_MIN_LAPS_LEFT + 1, 0.05))).not.toBeNull();
+    expect(decidePit(onInters, rules, at(total - TYRE_CURVE.PIT_MIN_LAPS_LEFT + 2, 0.05))).toBeNull();
+    // Pneu de chuva acabado em pista seca: sai de pneu de seco (até a Fase 7, saía com outro jogo de chuva).
+    const gone = { ...onInters, tyre: { ...onInters.tyre, wear: 0.9 } };
+    expect(TYRES[decidePit(gone, rules, at(20, 0))!].rain).toBe(false);
+    // Pneu de chuva forte acabado em pista só úmida: sai de intermediário, o pneu que a pista pede.
+    const onWets = { ...gone, tyre: { compound: 'wet' as const, wear: 0.9, age: 30 }, compoundsUsed: ['wet' as const] };
+    expect(decidePit(onWets, rules, at(20, 0.4))).toBe('intermediate');
+    // Pneu de seco acabado em pista seca continua saindo de pneu de seco.
+    const slicks = { ...car, tyre: { compound: 'medium' as const, wear: 0.9, age: 30 }, compoundsUsed: ['medium' as const], plan: [] };
+    expect(TYRES[decidePit(slicks, rules, at(20, 0))!].rain).toBe(false);
   });
 });

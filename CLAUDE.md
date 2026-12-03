@@ -82,8 +82,9 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 | `npm run check:fast` | O mesmo, sem o Playwright.                                                                  |
 | `npm run format`     | Aplica a formatação e as correções seguras do Biome.                                        |
 | `npm run test:e2e`   | Só os testes no navegador (`e2e/`).                                                         |
-| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e imprime o relatório de equilíbrio. |
+| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
 | `npm run calibrate`  | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
+| `npm run perf`       | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
 | `npm run app:sync`   | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
 | `npm run app:icons`  | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
 | `npm run app:images` | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
@@ -91,12 +92,16 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 O Playwright usa o Chromium. Em uma máquina nova: `npx playwright install chromium`.
 Para depurar um teste do navegador: `npx playwright test <arquivo> --trace on`.
 
-Simulador: `npm run sim -- --seeds 50 --seasons 15` (o padrão: duas gerações, cerca de 2 a 3 minutos;
-com `--generations 1`, só a 1ª geração e sem a seção 11, cerca de 30 s). Outras opções:
+Simulador: `npm run sim -- --seeds 50 --seasons 15` (o padrão: duas gerações, cerca de 2 a 3 minutos
+num processo só e perto da metade com quatro núcleos; com `--generations 1`, só a 1ª geração e sem a
+seção 11, cerca de 30 s). Outras opções:
 `--first-seed N`, `--talent N` (0 = o robô puro; 4 = bom jogador; 8 = excelente),
 `--moments style|safe|bold` (como o robô responde aos lances; o padrão, `style`, deixa o estilo do
-piloto decidir), `--json`, `--out arquivo`, `--help`. O relatório vai para a saída padrão e não tem data nem duração: com
-os mesmos argumentos e o mesmo código, sai sempre igual.
+piloto decidir), `--jobs N` (carreiras simuladas ao mesmo tempo: o padrão são os núcleos da máquina, até 4;
+`--jobs 1` = uma de cada vez), `--json`, `--out arquivo`, `--help`. O relatório vai para a saída padrão e
+não tem data nem duração: com os mesmos argumentos e o mesmo código, sai sempre igual, com qualquer
+`--jobs` (só o tempo muda). A seção 13 põe as medidas ao lado das metas de `BALANCE_TARGETS`
+(`src/config/balance.ts`); a amostra de referência das metas é `--seeds 200 --seasons 20`.
 
 ## O que não pode mudar sem querer
 
@@ -108,7 +113,7 @@ os mesmos argumentos e o mesmo código, sai sempre igual.
 - **Identificadores.** Os ids das categorias (`f4`, `f3`, `f2`, `f1`, `kart-…`) e das equipes
   estão nos saves e entram nas sementes. O nome exibido pode mudar; o id, não
   (`tests/names.test.ts` trava a lista).
-- **Saves.** Os de `tests/fixtures/` (versões 1 a 11) têm de continuar abrindo e jogáveis. Os
+- **Saves.** Os de `tests/fixtures/` (versões 1 a 12) têm de continuar abrindo e jogáveis. Os
   das versões antigas são registros e nunca são regravados.
 - **Telas.** `e2e/telas.spec.ts` abre todas as telas principais em 844×390 (a referência),
   390×844, 1180×820 e 1366×768, tira um print de cada (em `test-results/telas/`) e falha se uma
@@ -156,8 +161,9 @@ simulador, que só usam a API pública do motor).
   e os valores estão em `balance.ts` (`STORY_EVENTS`, `SPONSOR_PROFILE_RULES`). A memória vai para o
   save (`career.story`: textos vistos, marcas, pessoas, cadeias) e é do personagem (a sucessão
   começa uma nova). Regras que não podem quebrar: cada variante de texto sai no máximo uma vez por
-  personagem (vale para os eventos de família, em `src/data/familyTexts.ts`, e para a mudança para
-  São Paulo); a primeira escolha de cada cartão é a "natural" (o robô do simulador escolhe sempre a
+  personagem (vale para os eventos de família, em `src/data/familyTexts.ts`, para a mudança para
+  São Paulo e, desde a Fase 8, para os eventos de gestão do dirigente, em
+  `src/data/managementEvents.ts`); a primeira escolha de cada cartão é a "natural" (o robô do simulador escolhe sempre a
   primeira); escolha de traço só com o traço já revelado; texto sem gênero para "você" (o jogo não
   sabe o gênero do piloto). `tests/storyEvents.test.ts` valida os dados (condições, referências,
   marcadores, cadeias sem ponta solta, texto único no catálogo); `tests/story.test.ts`, o motor; a
@@ -211,10 +217,17 @@ simulador, que só usam a API pública do motor).
   aparelho por causa de um save apagado; nenhuma recompensa por abrir o jogo; textos sem gênero para
   "você". Testes: `tests/goals.test.ts`, `tests/awards.test.ts`, `tests/achievements.test.ts` (um por
   conquista), `tests/hallOfFame.test.ts` e a seção 12 do simulador.
+- Equilíbrio (Fase 8): as metas de equilíbrio e as faixas delas ficam em `BALANCE_TARGETS`
+  (`src/config/balance.ts`), e a seção 13 do simulador as mede (`sim/targets.ts`); o tempo de uma
+  etapa jogada sai dos segundos de cada passo em `ROUND_PACING` (mesmo arquivo), pela conta de
+  `playedRoundSeconds` (`src/ui/race/pacing.ts`). Mexer em `BALANCE_TARGETS` muda só o que o
+  relatório chama de "dentro" e "fora", não o jogo. Relatórios da fase em `docs/simulador/`
+  (`fase-8*.txt`; a referência das metas é o `fase-8-200x20.txt`).
 - Toda aleatoriedade vem de `src/engine/rng.ts`, com semente (regra 4).
 - Dinheiro só por `src/domain/money.ts` (motor: `money(career, valor)`; interface:
   `formatMoney`). Plurais por `src/domain/text.ts`. Nome de categoria em frase só por
-  `categoryRef` (`src/domain/categoryNames.ts`), que acerta "do/da", "no/na", "ao/à".
+  `categoryRef` (`src/domain/categoryNames.ts`), que acerta "do/da", "no/na", "ao/à"; nome de
+  pista em frase, só por `trackRef` (`src/domain/trackNames.ts`), do mesmo jeito.
 - O que ainda não está pronto para o jogador fica atrás de uma feature flag de
   `src/config/featureFlags.ts` (premium, anúncios, conquistas da loja; tudo desligado). O motor
   não lê flags.

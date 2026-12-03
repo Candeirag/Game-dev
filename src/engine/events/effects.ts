@@ -19,6 +19,15 @@ import { advanceChain, changeAttitude, personJoinsTeam, setFlag, setFollow, upda
 
 const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
 
+/**
+ * O campeonato do ano já fechou? Depois do fechamento (`closeSeason`, ou o do modo dirigente), a
+ * posição final, os prêmios, as conquistas e as propostas já saíram da classificação: ela não muda
+ * mais (Fase 8).
+ */
+export function seasonClosed(career: CareerState): boolean {
+  return career.offseason !== null || career.executiveOffseason !== null;
+}
+
 export function applyEffect(career: CareerState, effect: Effect, round: number): CareerState {
   const player = getPlayer(career);
   const updatePlayer = (patch: Partial<typeof player>): CareerState => ({
@@ -72,6 +81,10 @@ export function applyEffect(career: CareerState, effect: Effect, round: number):
     case 'gridPenalty':
       return { ...career, gridPenalties: { ...career.gridPenalties, [effect.driverId]: (career.gridPenalties[effect.driverId] ?? 0) + effect.places } };
     case 'pointsAdjustment': {
+      // Campeonato fechado não muda: um ajuste que chegue depois do fechamento (cartão da última
+      // etapa de um save antigo; desde a Fase 8 a vistoria não sai nela) não entra na tabela, para o
+      // que foi registrado, a tabela final, os prêmios e as conquistas ficarem sempre de acordo.
+      if (seasonClosed(career)) return career;
       const teamId = career.drivers.find((d) => d.id === effect.driverId)?.teamId ?? null;
       return { ...career, adjustments: [...career.adjustments, { driverId: effect.driverId, teamId, points: effect.points, reason: effect.reason, round }] };
     }

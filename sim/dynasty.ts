@@ -6,13 +6,14 @@
  * (compra uma equipe se o caixa permitir, aceita um cargo ou acompanha de fora) e passa o comando em
  * vida quando um filho com carreira de piloto chega a HEIR_RACING_AGE, mas espera enquanto um filho
  * mais novo, que já corre ou quer correr, parecer mais promissor (`botWantsHandover`,
- * `botChildProspect`); aos HANDOVER_AGE anos a espera acaba e, sem filho piloto, o parente jovem
+ * `botChildProspect`) e, até BOT_FAMILY_WAIT_AGE anos do herdeiro, enquanto ele não alcança a equipe da
+ * família (`botWaitsForFamilyTeam`); aos HANDOVER_AGE anos a espera acaba e, sem filho piloto, o parente jovem
  * herda. Morrer antes também abre a sucessão. O robô escolhe o herdeiro e a vaga dele pelo que se vê
  * (`botChooseHeir`: entre os filhos que já correm, sobretudo pela avaliação dos treinadores e pelo
- * teste no kart; o parente jovem só sem filho piloto), e a 2ª geração corre até RETIRE_AGE ou, no
+ * teste no kart; o parente jovem só sem filho piloto; a vaga da família primeiro), e a 2ª geração corre até RETIRE_AGE ou, no
  * máximo, GEN2_MAX_SEASONS temporadas, aceitando a proposta da equipe da família quando ela está no
  * degrau mais alto ao alcance (`OfferPreference.familyTeam`). O bônus de talento do simulador vale
- * para o piloto de cada geração (`heirTakesOver`).
+ * para o piloto de cada geração (no herdeiro, desde a Fase 8, só a parte do potencial: `heirTakesOver`).
  *
  * Nada aqui sorteia: são as decisões do robô (`policy.ts`) sobre a API pública do motor. Em cada
  * fechamento e em cada sucessão, a carreira passa pela conferência de integridade e pelo formato do
@@ -24,6 +25,7 @@ import {
   TRANSITION_ROLES,
   type CareerState,
   type HeirOption,
+  type PendingEvent,
   type RelativePath,
   type Succession,
   type TransitionRole,
@@ -43,7 +45,6 @@ import {
   playExecutiveRound,
   playRound,
   resolvePending,
-  withTalent,
   type Choices,
   type LifePolicy,
 } from './policy';
@@ -75,6 +76,7 @@ export function dynastyPolicy(choices: Choices): LifePolicy {
     buyTeam: true,
     transitionFirst: true,
     familyTeamFirst: true,
+    familyTeamForHeir: true,
     handoverAge: SIM_DYNASTY.HANDOVER_AGE,
     handoverHeirAge: SIM_DYNASTY.HEIR_RACING_AGE,
     choices,
@@ -95,6 +97,8 @@ export interface DynastySeason {
   title: boolean;
   /** Correu pela equipe da família (a participação de 100% na equipe do contrato). */
   familyTeam: boolean;
+  /** Nota geral do piloto no começo da temporada (Fase 8: a seção 13 cruza a nota com o resultado). */
+  overallStart: number;
 }
 
 /**
@@ -158,6 +162,9 @@ export interface AfterDrivingSample {
   owner: number;
   principal: number;
   none: number;
+  /** Eventos de gestão que o dirigente viu (Fase 8), e os textos deles que o mesmo personagem leu mais de uma vez (tem de dar zero). */
+  managementEvents: number;
+  managementRepeats: number;
 }
 
 export interface DynastySample {
@@ -183,6 +190,7 @@ const fromSeasonSample = (s: SeasonSample): DynastySeason => ({
   wins: s.wins,
   title: s.title,
   familyTeam: false,
+  overallStart: s.overallStart,
 });
 
 /** A temporada de piloto que acabou de fechar. */
@@ -196,6 +204,7 @@ function closedSeason(career: CareerState): DynastySeason {
     wins: off.wins,
     title: off.playerPosition === 1,
     familyTeam: engine.racesForFamilyTeam(career),
+    overallStart: engine.overallRating(career.playerSeasonStartAttributes),
   };
 }
 
@@ -246,6 +255,37 @@ function successionSample(before: CareerState, after: CareerState, heir: HeirOpt
   };
 }
 
+/** Os eventos de gestão do modo dirigente começam assim (`management/events.ts`). */
+const MANAGEMENT_PREFIX = 'management-';
+
+/** Os textos que o jogador lê num evento: título, corpo, rótulo de cada escolha e texto de cada desfecho (a conta da seção 10). */
+const eventTexts = (event: PendingEvent): string[] =>
+  [event.title, event.body, ...event.choices.flatMap((c) => [c.label, ...c.outcomes.map((o) => o.text)])].filter((text) => text !== '');
+
+/**
+ * Acompanha os eventos de gestão de uma dinastia (Fase 8): cada evento conta uma vez (pelo id), e
+ * cada texto, por personagem (a memória dos textos é do personagem: outro dirigente da família pode
+ * ler o mesmo texto). Só lê a carreira.
+ */
+function watchManagementEvents(after: AfterDrivingSample): (career: CareerState) => void {
+  const seen = new Set<string>();
+  const texts = new Map<string, number>();
+  return (career) => {
+    for (const event of career.pendingEvents) {
+      if (!event.definitionId.startsWith(MANAGEMENT_PREFIX) || seen.has(event.id)) continue;
+      seen.add(event.id);
+      after.managementEvents++;
+      for (const text of eventTexts(event)) {
+        const key = `${career.playerDriverId}|${text}`;
+        const times = (texts.get(key) ?? 0) + 1;
+        texts.set(key, times);
+        // O texto conta como repetido uma vez só, na segunda leitura.
+        if (times === 2) after.managementRepeats++;
+      }
+    }
+  };
+}
+
 /** Uma temporada da 1ª geração fora das pistas, no fechamento: no ano de transição, dona de equipe, chefe contratada ou sem equipe. */
 function countAfterDriving(after: AfterDrivingSample, career: CareerState): void {
   if (career.transition?.season === career.season) after.transitionSeasons++;
@@ -258,9 +298,23 @@ function countAfterDriving(after: AfterDrivingSample, career: CareerState): void
  * O herdeiro assume: a escolha do robô na sucessão e o bônus de talento do simulador, que vale para o
  * piloto de cada geração (o da semente o recebe na criação; o herdeiro, ao assumir o carro). O bônus
  * representa um jogador que decide melhor que o robô, e é o mesmo jogador que segue com o herdeiro.
+ *
+ * Fase 8 (método de medição, não regra do jogo): o herdeiro recebe só a parte do bônus que dura a
+ * carreira, a do potencial (`withHeirTalent`). No piloto da semente, que recebe o bônus aos 15 anos,
+ * os pontos de atributo somem no teto do desenvolvimento antes de ele chegar ao topo, e o que fica é o
+ * potencial maior (no topo, nota 90 com o talento 8). No herdeiro, que assume aos 20 anos, perto do
+ * topo, os mesmos pontos eram anos de treino de graça bem na hora de subir: ele chegava ao topo com
+ * nota 94 e a 2ª geração era campeã em cerca de 30% das temporadas (sem bônus nenhum no herdeiro, em
+ * 3%; só com a parte do potencial, em 12%: sondas de 25 carreiras).
  */
 export function heirTakesOver(career: CareerState, policy: LifePolicy, talent: number): CareerState {
-  return withTalent(botSuccession(career, policy), talent);
+  return withHeirTalent(botSuccession(career, policy), talent);
+}
+
+/** O bônus de talento do herdeiro: metade do talento no potencial, como no piloto da semente (ver `heirTakesOver`). */
+function withHeirTalent(career: CareerState, talent: number): CareerState {
+  if (talent === 0) return career;
+  return { ...career, drivers: career.drivers.map((d) => (d.isPlayer ? { ...d, potential: Math.min(99, d.potential + talent / 2) } : d)) };
 }
 
 /** De onde a dinastia continua: as temporadas da amostra, a idade de estreia, as escolhas e o talento do simulador. */
@@ -285,7 +339,16 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
   const gen1: GenerationSample = { startAge, startTier: firstSeasons[0]?.tier ?? 1, seasons: firstSeasons.map(fromSeasonSample), end: 'limit' };
   let gen2: GenerationSample | null = null;
   let succession: SuccessionSample | null = null;
-  const afterDriving: AfterDrivingSample = { transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 };
+  const afterDriving: AfterDrivingSample = {
+    transition: null,
+    transitionSeasons: 0,
+    owner: 0,
+    principal: 0,
+    none: 0,
+    managementEvents: 0,
+    managementRepeats: 0,
+  };
+  const watchManagement = watchManagementEvents(afterDriving);
   let c = start;
   try {
     for (let step = 0; ; step++) {
@@ -338,7 +401,10 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
 
       // Fora das pistas (só a 1ª geração): a temporada como dirigente e o fechamento.
       if (c.nextRoundIndex < c.calendar.length) {
-        while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playExecutiveRound(c, choices);
+        while (c.nextRoundIndex < c.calendar.length && !c.succession) {
+          c = playExecutiveRound(c, choices);
+          watchManagement(c);
+        }
         checkCareer(c);
         countAfterDriving(afterDriving, c);
         if (c.succession) continue;
@@ -457,6 +523,11 @@ export interface DynastyStats {
   transition: Record<TransitionRole, number> & { none: number };
   /** Temporadas da 1ª geração depois de parar de correr, em média por carreira. */
   afterDriving: { transition: number; owner: number; principal: number; none: number };
+  /**
+   * Eventos de gestão do modo dirigente (Fase 8): quantos a 1ª geração viu, em quantas carreiras, e
+   * os textos que o mesmo dirigente leu mais de uma vez (a soma das carreiras e quantas têm algum).
+   */
+  managementEvents: { events: number; careers: number; repeatedTexts: number; careersWithRepeats: number };
   /** Temporadas da 2ª geração pela equipe da família, e em quantas carreiras. */
   familyTeam: { seasons: number; careers: number };
 }
@@ -590,6 +661,12 @@ export function dynastyStats(dynasties: readonly DynastySample[]): DynastyStats 
       owner: mean(dynasties.map((d) => d.afterDriving.owner)),
       principal: mean(dynasties.map((d) => d.afterDriving.principal)),
       none: mean(dynasties.map((d) => d.afterDriving.none)),
+    },
+    managementEvents: {
+      events: sum(dynasties.map((d) => d.afterDriving.managementEvents)),
+      careers: dynasties.filter((d) => d.afterDriving.managementEvents > 0).length,
+      repeatedTexts: sum(dynasties.map((d) => d.afterDriving.managementRepeats)),
+      careersWithRepeats: dynasties.filter((d) => d.afterDriving.managementRepeats > 0).length,
     },
     familyTeam: {
       seasons: sum(reached.map((d) => d.gen2.seasons.filter((s) => s.familyTeam).length)),

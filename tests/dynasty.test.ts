@@ -689,6 +689,7 @@ describe('vaga do herdeiro piloto', () => {
     expect(options.map((o) => o.id)).toEqual(['current', 'top', 'family']);
     expect(options[0]).toEqual({
       id: 'current',
+      categoryId: 'f4',
       teamName: ranked[5]!.name,
       rank: 5,
       seatCost: roundSeat(lerp(f4.economy.seatCost, 5 / 9)),
@@ -699,6 +700,7 @@ describe('vaga do herdeiro piloto', () => {
     const price = roundSeat(lerp(f4.economy.seatCost, HEIR_START.TOP_SEAT_RANK / 9) * (1 + HEIR_START.TOP_SEAT_PREMIUM));
     expect(options[1]).toEqual({
       id: 'top',
+      categoryId: 'f4',
       teamName: ranked[HEIR_START.TOP_SEAT_RANK]!.name,
       rank: HEIR_START.TOP_SEAT_RANK,
       seatCost: price,
@@ -706,7 +708,7 @@ describe('vaga do herdeiro piloto', () => {
       reason: null,
       familyTeam: false,
     });
-    expect(options[2]).toMatchObject({ id: 'family', available: false, teamName: null, familyTeam: false });
+    expect(options[2]).toMatchObject({ id: 'family', categoryId: null, available: false, teamName: null, familyTeam: false });
     expect(options[2]!.reason).toMatch(/não é dona/);
     // Quem não corre não tem vaga a escolher.
     expect(engine.heirSeatOptions(opened, 'partner')).toEqual([]);
@@ -841,14 +843,14 @@ describe('vaga do herdeiro piloto', () => {
     expect(() => engine.resolveSuccession(heirIn('f4', 5), 'partner', 'executive', 'top')).toThrow();
   });
 
-  it('a equipe da família: só quando ela é da categoria do herdeiro; entra no grid como está, e a imprensa fala em favorecimento', () => {
+  it('a equipe da família: na categoria do herdeiro (ou num degrau vizinho); entra no grid como está, e a imprensa fala em favorecimento', () => {
     let c = ownerAtSeasonEnd('f3');
     const own = engine.managedTeam(c)!;
     c = withChildren(c, [{ id: 'kid', age: 17, kartYears: 6, talent: 90, interest: 90 }]);
     const inF3 = engine.beginSuccession(racingIn(c, 'kid', 'f3', 6), 'death');
     const options = engine.heirSeatOptions(inF3, 'kid');
     const family = options[2]!;
-    expect(family).toMatchObject({ id: 'family', teamName: own.name, available: true, reason: null });
+    expect(family).toMatchObject({ id: 'family', categoryId: 'f3', teamName: own.name, available: true, reason: null });
 
     const heir = engine.resolveSuccession(inF3, 'kid', 'driver', 'family');
     const player = engine.getPlayer(heir);
@@ -868,10 +870,60 @@ describe('vaga do herdeiro piloto', () => {
     expectValid(heir);
     expectValid(playRound(heir));
 
-    // Outra categoria: não há vaga na equipe da família.
+    // Dois degraus longe: não há vaga na equipe da família.
+    const far = engine.beginSuccession(racingIn(c, 'kid', 'kart-international', 6), 'death');
+    expect(engine.heirSeatOptions(far, 'kid')[2]!.reason).toMatch(/longe/);
+    expect(() => engine.resolveSuccession(far, 'kid', 'driver', 'family')).toThrow(/longe/);
+  }, 60_000);
+
+  it('a equipe da família num degrau vizinho (Fase 8): abaixo, sempre; acima, com os requisitos de entrada da categoria', () => {
+    let c = ownerAtSeasonEnd('f3');
+    const own = engine.managedTeam(c)!;
+    c = withChildren(c, [{ id: 'kid', age: 17, kartYears: 6, talent: 90, interest: 90 }]);
+    // O herdeiro corre a Fórmula Elite, um degrau acima da equipe da família: ele desce para correr por ela.
+    const inF2 = engine.beginSuccession(racingIn(c, 'kid', 'f2', 6), 'death');
+    const below = engine.heirSeatOptions(inF2, 'kid')[2]!;
+    expect(below).toMatchObject({ id: 'family', categoryId: 'f3', teamName: own.name, available: true, familyTeam: true });
+    expect(engine.heirStartCategory(inF2, 'kid')).toBe('f2');
+    const down = engine.resolveSuccession(inF2, 'kid', 'driver', 'family');
+    expect(down.categoryId).toBe('f3');
+    expect(engine.getPlayer(down).teamId).toBe(own.id);
+    expect(down.contract).toMatchObject({ categoryId: 'f3', teamId: own.id });
+    expectValid(down);
+    expectValid(playRound(down));
+
+    // Um degrau abaixo da equipe (Fórmula Júnior): sem os requisitos da Fórmula Sprint, fica de fora, com o motivo.
     const inF4 = engine.beginSuccession(racingIn(c, 'kid', 'f4', 6), 'death');
-    expect(engine.heirSeatOptions(inF4, 'kid')[2]!.reason).toMatch(/corre/);
-    expect(() => engine.resolveSuccession(inF4, 'kid', 'driver', 'family')).toThrow(/corre/);
+    const short = engine.heirSeatOptions(inF4, 'kid')[2]!;
+    expect(short).toMatchObject({ id: 'family', available: false, categoryId: null });
+    expect(short.reason).toMatch(/um degrau acima/);
+    expect(short.reason).toMatch(/requisitos/);
+    // Com os requisitos cumpridos (idade, licença, reputação e experiência), sobe para correr por ela.
+    const f3 = engine.getCategory('f3').requirements;
+    const ready = racingIn(c, 'kid', 'f4', 6, f3.minReputation + 5);
+    const children = ready.family.children.map((k) =>
+      k.id === 'kid' && k.racing && k.driver
+        ? {
+            ...k,
+            driver: { ...k.driver, attributes: { ...k.driver.attributes, experience: f3.minExperience + 5 } },
+            racing: { ...k.racing, license: [{ season: ready.season, categoryId: 'f4' as const, position: 1, points: f3.licensePoints + 5 }] },
+          }
+        : k,
+    );
+    const able = engine.beginSuccession({ ...ready, family: { ...ready.family, children } }, 'death');
+    const up = engine.heirSeatOptions(able, 'kid')[2]!;
+    expect(up).toMatchObject({ id: 'family', categoryId: 'f3', teamName: own.name, available: true });
+    const raised = engine.resolveSuccession(able, 'kid', 'driver', 'family');
+    expect(raised.categoryId).toBe('f3');
+    expect(engine.getPlayer(raised).teamId).toBe(own.id);
+    expectValid(raised);
+    // As outras vagas continuam na categoria do herdeiro.
+    expect(
+      engine
+        .heirSeatOptions(able, 'kid')
+        .slice(0, 2)
+        .map((o) => o.categoryId),
+    ).toEqual(['f4', 'f4']);
   }, 60_000);
 
   it('uma equipe fundada pela família, sem inscrição no grid novo, ocupa a da mais fraca', () => {
@@ -900,7 +952,7 @@ describe('vaga do herdeiro piloto', () => {
     const closed = withChildren(resolvePending(playSeason(second)), [{ id: 'kid', age: 17, kartYears: 6, talent: 90, interest: 90 }]);
     const opened = engine.beginSuccession(racingIn(closed, 'kid', 'f3', 6), 'death');
     const family = engine.heirSeatOptions(opened, 'kid')[2]!;
-    expect(family).toMatchObject({ id: 'family', teamName: own.name, available: true, reason: null });
+    expect(family).toMatchObject({ id: 'family', categoryId: 'f3', teamName: own.name, available: true, reason: null });
 
     const heir = engine.resolveSuccession(opened, 'kid', 'driver', 'family');
     expect(engine.getPlayer(heir).teamId).toBe(own.id);

@@ -144,3 +144,56 @@ prêmios e os momentos); a partir da etapa 8 os pontos, a classificação e as f
 fim da amostra o piloto de referência chega também à Fórmula Sprint (o teste confere os degraus
 visitados). A carreira C (o save de Fórmula Elite) deu os mesmos resultados, pontos, finanças e
 reputação nos 10 pontos; só o `hash` mudou.
+
+## Fase 8 (01/12/2026): correções e limpeza (pendências 14 a 19)
+
+O arquivo foi regravado a cada correção que muda a sorte das carreiras, sempre com os mesmos 65
+pontos.
+
+- **Pendência 14, campeonato fechado não muda.** A vistoria que pode tirar os pontos da etapa não
+  sai mais na última etapa (o vínculo `roundPoints` não existe nela), e um ajuste de pontos que
+  chegue com o ano fechado não entra na tabela. Na carreira A, a última etapa da temporada 4 (Fórmula
+  Júnior) sorteava a vistoria; agora sai outro cartão. 52 pontos ficaram idênticos e 2 mudaram só o
+  `hash` (a etapa 10 da temporada 4 e a virada para a 5: outro cartão na fila e na memória). Nos 11
+  da temporada 5, a reputação fica 1 ponto abaixo (o cartão que saiu no lugar tem outro efeito) e, da
+  etapa 8 em diante, os resultados das corridas, os pontos e a classificação também divergem. Caixa,
+  patrimônio, totais do ano e a posição do piloto no campeonato são os mesmos nos 65. A carreira C
+  não mudou.
+- **Pendência 15, duração dos contratos pelo gerador com semente.** O contrato novo de um piloto da
+  IA (`contract-years`), o que um candidato pede ao dirigente (`deal-years`) e o preço de uma equipe
+  à venda (`listing-price`) deixaram de sair do resto da divisão de um hash. Nos 65 pontos, 43
+  ficaram idênticos e 22 mudaram só o `hash` (o fim de contrato de pilotos da IA, a partir da
+  primeira virada de ano); resultados, pontos, classificações, finanças e reputação são os mesmos.
+  Nas carreiras de referência o piloto troca de campeonato quase todo ano, e o grid novo não depende
+  desses contratos; o efeito aparece em quem fica vários anos no mesmo campeonato (relatório do
+  simulador). O arquivo foi regravado duas vezes: primeiro com a chance de dois anos em 0,5 e
+  depois em 0,75, que é o que a conta antiga dava na prática (ver `AI_MARKET.TWO_YEAR_CHANCE`); da
+  primeira para a segunda, 11 pontos mudaram só o `hash`.
+- **Pendências 16 a 19: o arquivo não muda.** Os números que ganharam nome (16) têm o mesmo valor; os
+  eventos de gestão em variantes (17) só existem no modo dirigente, que as carreiras de referência não
+  têm; os nomes do kart (18) e o gênero das pistas (19) são texto, que fica fora do `hash`; e o número
+  da versão do save (12) também fica fora dele.
+
+## Fase 8 (02/12/2026): equilíbrio do talento e da economia
+
+Ajustes de equilíbrio que mudam as carreiras de propósito. O arquivo foi regravado a cada um, sempre
+com os mesmos 65 pontos.
+
+- **O nascimento pesa mais no potencial** (`APTITUDE_EFFECTS.POTENTIAL_PER_POINT` de 0,1 para 0,3,
+  até 5 pontos para cada lado). A carreira A mudou inteira: o potencial do piloto de referência é
+  outro, e com ele a evolução e os resultados. **Carreira A: sorteio novo.** No terceiro sorteio da
+  semente `20260321` (`birthAttempt: 2`, o das Fases 4 a 7) o piloto passou a nascer com potencial
+  mais baixo e ficava no kart (três temporadas no regional, uma no Brasileiro e a volta ao regional),
+  sem disputar nenhuma corrida de monoposto. A carreira A usa agora o primeiro sorteio da mesma
+  semente (`birthAttempt: 0`): duas temporadas no kart regional (4º e 2º), uma no kart nacional
+  (2º) e duas na Fórmula Júnior (5º e 6º), subindo para a Fórmula Sprint na última virada, que é o
+  caminho que o teste confere. A carreira C (o save de Fórmula Elite, sem nascimento) não mudou.
+- **A economia do kart e o robô das portas.** O apoio da família por ano subiu R$ 4 mil, o comércio
+  do bairro passou a pagar valor de Brasileiro no Brasileiro, a vaga do Brasileiro ficou mais
+  barata (de R$ 140 a 80 mil para R$ 100 a 60 mil), e o robô deixou de descer de degrau por
+  prudência e passou a usar a academia e a vaquinha quando elas deixam a subida mais em conta. A
+  carreira A mudou inteira. **Carreira A: sorteio novo.** No primeiro sorteio o robô passou a ficar
+  na Fórmula Júnior na última virada (com a vaga da Fórmula Júnior na mão, ele não sobe para a
+  Fórmula Sprint terminando o ano devendo). A carreira A usa agora o sexto sorteio da mesma semente
+  (`birthAttempt: 5`): duas temporadas no kart regional (4º e 2º), uma no Brasileiro (3º) e duas na
+  Fórmula Júnior (9º e 6º), subindo para a Fórmula Sprint na última virada. A carreira C não mudou.

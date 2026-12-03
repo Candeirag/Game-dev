@@ -17,8 +17,10 @@ import { storyCardFor } from '@/engine/story/select';
 import { validateCareerIntegrity } from '@/persistence/integrity';
 import { importCareer } from '@/persistence/saveService';
 import { MIGRATIONS, migrateStep } from '@/persistence/migrations';
+import { BOT_INVESTOR, botInvestorKnocks } from '../sim/policy';
 import { runSimulation } from '../sim/run';
 import {
+  archiveSeason,
   buildOffer,
   buildSponsor,
   canAcceptOffer,
@@ -26,6 +28,8 @@ import {
   canLaunchCrowdfund,
   canSignInvestor,
   careerTitles,
+  climbEarned,
+  CONTRACT_RULES,
   convertToExecutive,
   crowdfundAmount,
   crowdfundTarget,
@@ -36,6 +40,7 @@ import {
   getPlayer,
   hasOpenDoor,
   investorAmount,
+  investorMinimum,
   investorTerms,
   joinAcademyDoor,
   lastResortActive,
@@ -55,6 +60,7 @@ import {
   sponsorBaseFor,
   sponsorTierFor,
   startNextSeason,
+  teamsOfCategory,
   withLastResortOffer,
 } from './engineApi';
 import { botOffseason, botTraining, newCareer, pickBestOffer, playRound, playSeason } from './helpers';
@@ -261,11 +267,17 @@ describe('patrocinadores em escada', () => {
     expect(careerTitles(heir)).toBe(0);
   });
 
-  it('o comércio do bairro não acompanha o preço dos degraus de cima; a empresa regional, sim', () => {
+  it('o comércio do bairro acompanha o piloto até o Brasileiro e não além; a empresa regional vai até o topo', () => {
     const regional = getCategory('kart-regional');
+    const national = getCategory('kart-national');
     const junior = getCategory('f4');
-    expect(sponsorBaseFor(1, junior)).toBe(regional.economy.sponsorBase);
+    expect(sponsorBaseFor(1, regional)).toBe(regional.economy.sponsorBase);
+    expect(sponsorBaseFor(1, national)).toBe(national.economy.sponsorBase);
+    expect(sponsorBaseFor(1, junior)).toBe(national.economy.sponsorBase);
     expect(sponsorBaseFor(2, junior)).toBe(junior.economy.sponsorBase);
+    // Quem sobe do regional leva o comércio do bairro com o valor do Brasileiro.
+    const climbing = renewSponsors([sponsorOf(1)], 1, regional, national).kept[0]!;
+    expect(climbing.perSeason).toBe(Math.round((9_000 * national.economy.sponsorBase) / regional.economy.sponsorBase / 100) * 100);
     const local = sponsorOf(1);
     const company = sponsorOf(2, { perSeason: 40_000 });
     const up = renewSponsors([local, company], 1, getCategory('kart-national'), junior).kept;
@@ -354,10 +366,45 @@ describe('investidor: porcentagem para sempre', () => {
     expect(payInvestor(emptyFinance(1_000), investor, 3, 2, 0).finance.transactions).toEqual([]);
   });
 
-  it('a fatia vem pela posição final: 10% até o 3º lugar, 15% até o 8º, e ninguém abaixo disso', () => {
+  it('a fatia vem pela posição final: 15% até o 3º lugar, 20% até o 5º, 30% até o 8º, e ninguém abaixo disso', () => {
     expect(investorTerms(finishing(3))).toMatchObject({ available: true, share: INVESTOR.SHARE_TOP3, lastResort: false });
+    expect(investorTerms(finishing(4))).toMatchObject({ available: true, share: INVESTOR.SHARE_TOP5 });
+    expect(investorTerms(finishing(5))).toMatchObject({ available: true, share: INVESTOR.SHARE_TOP5 });
+    expect(investorTerms(finishing(6))).toMatchObject({ available: true, share: INVESTOR.SHARE_TOP8 });
     expect(investorTerms(finishing(8))).toMatchObject({ available: true, share: INVESTOR.SHARE_TOP8 });
     expect(investorTerms(finishing(9)).available).toBe(false);
+    // Quem aposta num resultado pior cobra mais: é o que faz dela a porta cara (pendência da Fase 3).
+    expect(INVESTOR.SHARE_TOP3).toBeLessThan(INVESTOR.SHARE_TOP5);
+    expect(INVESTOR.SHARE_TOP5).toBeLessThan(INVESTOR.SHARE_TOP8);
+    expect(INVESTOR.SHARE_TOP8).toBeLessThan(INVESTOR.LAST_RESORT_SHARE);
+    expect(INVESTOR.LAST_RESORT_SHARE).toBeLessThanOrEqual(INVESTOR.MAX_SHARE);
+  });
+
+  it('mínimo por temporada: mesmo sem ganho nenhum, ele leva uma parte do custo de vida do campeonato, em parcelas por etapa', () => {
+    const regional = getCategory('kart-regional');
+    expect(investorMinimum('kart-regional')).toBe(regional.economy.living * INVESTOR.MIN_PER_SEASON_LIVING_SHARE);
+    // O mínimo sobe com o degrau, mas não acompanha o preço da vaga.
+    expect(investorMinimum('kart-national')).toBeGreaterThan(investorMinimum('kart-regional'));
+    expect(investorMinimum('f2')).toBeGreaterThan(investorMinimum('f4'));
+    expect(investorMinimum('f2')).toBeLessThan(getCategory('f2').economy.seatCost[1] * 0.02);
+    // Sem salário, sem bônus e sem sobra de patrocínio: sai a parcela do mínimo, com o motivo no extrato.
+    const base: CareerState = { ...closed, investor: investorOf({ share: 0.2 }), sponsors: [], contract: { ...closed.contract, salary: 0, seatCost: 20_000 } };
+    const rounds = base.calendar.length;
+    const round = settleRound(base, 1, entry(12));
+    expect(round.finance.seasonTotals.investor).toBe(-investorMinimum('kart-regional') / rounds);
+    expect(round.finance.transactions.find((t) => t.key === 'investor')?.label).toBe('Parte de Largada Capital (mínimo da temporada)');
+    expect(round.investor?.received).toBe(investorMinimum('kart-regional') / rounds);
+    // Numa temporada inteira sem ganhos, ele leva exatamente o mínimo.
+    let finance = base.finance;
+    for (let r = 1; r <= rounds; r++) finance = settleRound({ ...base, finance }, r, entry(12)).finance;
+    expect(finance.seasonTotals.investor).toBe(-investorMinimum('kart-regional'));
+    // Quando a fatia rende mais que a parcela do mínimo, vale a fatia (e só ela).
+    const paid: CareerState = { ...base, contract: { ...base.contract, salary: 100_000 } };
+    expect(settleRound(paid, 1, entry(12)).finance.seasonTotals.investor).toBe(-Math.round((100_000 / rounds) * 0.2));
+    // O bônus do título não tem mínimo: sem bônus, nada sai.
+    expect(payInvestor(emptyFinance(0), investorOf(), 1, 10, 0).finance.cash).toBe(0);
+    expect(payInvestor(emptyFinance(0), investorOf({ share: 0.2 }), 1, 10, 1_000, 500).finance.cash).toBe(-500);
+    expect(payInvestor(emptyFinance(0), investorOf({ share: 0.2 }), 1, 10, 10_000, 500).finance.cash).toBe(-2_000);
   });
 
   it('o aporte paga a vaga daquela proposta e só vale para ela', () => {
@@ -408,13 +455,14 @@ describe('investidor: porcentagem para sempre', () => {
   it('do patrocínio, ele só leva parte do que sobra depois de pagar a vaga', () => {
     const base: CareerState = { ...closed, investor: investorOf({ share: 0.2 }), contract: { ...closed.contract, salary: 0, seatCost: 20_000 } };
     const rounds = base.calendar.length;
-    // Patrocínio menor que a vaga: nada para o investidor.
+    // Patrocínio menor que a vaga: a fatia não rende nada, e ele fica só com a parcela do mínimo da temporada.
     const covered: CareerState = { ...base, sponsors: [sponsorOf(1, { perSeason: 20_000 })] };
-    expect(settleRound(covered, 1, entry(12)).finance.seasonTotals.investor).toBeUndefined();
+    expect(settleRound(covered, 1, entry(12)).finance.seasonTotals.investor).toBe(-investorMinimum('kart-regional') / rounds);
     // Patrocínio que passa da vaga: 20% da sobra. O apoio da família não entra na conta.
     const family: Sponsor = { ...sponsorOf(1, { perSeason: 500_000 }), id: 'family', tier: 0 };
     const surplus: CareerState = { ...base, sponsors: [sponsorOf(1, { perSeason: 50_000 }), family] };
     expect(settleRound(surplus, 1, entry(12)).finance.seasonTotals.investor).toBe(-Math.round(((50_000 - 20_000) / rounds) * 0.2));
+    expect(Math.round(((50_000 - 20_000) / rounds) * 0.2)).toBeGreaterThan(investorMinimum('kart-regional') / rounds);
   });
 
   it('cada vaga a mais soma à fatia, até o teto', () => {
@@ -426,11 +474,27 @@ describe('investidor: porcentagem para sempre', () => {
     expect(investorTerms(atCap)).toMatchObject({ available: false, share: INVESTOR.MAX_SHARE });
   });
 
-  it('a projeção de uma proposta já desconta a fatia do investidor', () => {
+  it('a projeção de uma proposta já desconta a fatia do investidor, ou o mínimo da temporada', () => {
     const paid: Offer = { ...offer, salary: 100_000, seatCost: 0 };
     const free = financeProjection({ ...closed, sponsors: [] }, paid).seasonFlow;
     const cut = financeProjection({ ...closed, sponsors: [], investor: investorOf({ share: 0.2 }) }, paid).seasonFlow;
     expect(free - cut).toBe(20_000);
+    // Sem salário nem sobra de patrocínio, a equipe conta com o mínimo que ele leva naquele campeonato.
+    const unpaid: Offer = { ...offer, salary: 0 };
+    const before = financeProjection({ ...closed, sponsors: [] }, unpaid).seasonFlow;
+    const after = financeProjection({ ...closed, sponsors: [], investor: investorOf({ share: 0.2 }) }, unpaid).seasonFlow;
+    expect(before - after).toBe(investorMinimum(unpaid.categoryId));
+  });
+
+  it('o aporte cobre também a parte que o próprio investidor leva no primeiro ano: a porta abre de verdade', () => {
+    // Sem dinheiro e sem crédito sobrando: a vaga só fecha se o aporte contar com o mínimo que ele vai cobrar.
+    const broke = withOffer(finishing(6, { ...closed, finance: emptyFinance(-20_000), sponsors: [] }), offer);
+    expect(canAcceptOffer(broke, offer)).toBe(false);
+    expect(investorAmount(broke, offer)).toBeGreaterThan(offer.seatCost);
+    const signed = signInvestor(broke, offer.id);
+    expect(signed.investor?.share).toBe(INVESTOR.SHARE_TOP8);
+    expect(canAcceptOffer(signed, offer)).toBe(true);
+    expect(doorFor(broke, offer)).toBe('investor');
   });
 
   it('o aporte não paga imposto, e o que o investidor leva diminui a renda tributável', () => {
@@ -462,6 +526,183 @@ describe('investidor: porcentagem para sempre', () => {
       sideJob: 'none',
       crowdfund: null,
     });
+  });
+});
+
+describe('robô do simulador: o investidor só sem outra saída razoável', () => {
+  const national = getCategory('kart-national');
+  /** O mesmo fechamento com uma proposta do Campeonato Brasileiro de Kart, que o piloto não consegue pagar sozinho. */
+  const withPromotion = (career: CareerState): CareerState => {
+    const ranked = rankTeams(teamsOfCategory(career, national.id));
+    const promotion: Offer = { ...buildOffer(career, national, ranked[6]!, 6, 'promotion', 60), id: 'offer-subida' };
+    return { ...career, offseason: { ...career.offseason!, offers: [promotion, ...career.offseason!.offers] } };
+  };
+  /** Quarto colocado no kart regional, com os requisitos esportivos do Brasileiro e sem dinheiro para a vaga. */
+  const fourth = withPromotion(
+    finishing(4, {
+      ...closed,
+      finance: emptyFinance(0),
+      sponsors: familyOnly,
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 4, points: 5 }] },
+      offseason: { ...offseason, reputationAfter: 20 },
+    }),
+  );
+  /** Uma temporada anterior no arquivo, no campeonato e na posição dados. */
+  const past = (season: number, position: number, categoryId: CareerState['categoryId'] = 'kart-regional') => ({
+    ...archiveSeason(closed),
+    season,
+    categoryId,
+    playerPosition: position,
+  });
+  /** O mesmo fechamento, anos depois: com as temporadas anteriores dadas no arquivo. */
+  const later = (career: CareerState, ...history: ReturnType<typeof past>[]): CareerState => ({ ...career, season: history.length + 1, history });
+  const promotionOf = (career: CareerState) => career.offseason!.offers.find((o) => o.id === 'offer-subida')!;
+
+  it('a vaga de cima só abre com o investidor, e o robô não assina na primeira batida na porta', () => {
+    expect(canAcceptOffer(fourth, promotionOf(fourth))).toBe(false);
+    expect(doorFor(fourth, promotionOf(fourth))).toBe('investor');
+    expect(botInvestorKnocks(fourth)).toBe(1);
+    const choice = botOffseason(fourth);
+    expect(choice.door).not.toBe('investor');
+    expect(choice.offerId).not.toBe('offer-subida');
+    expect(choice.career.investor).toBeNull();
+  });
+
+  it('na terceira temporada do mesmo campeonato terminada ao alcance do investidor, ele assina para subir', () => {
+    const second = later(fourth, past(1, 6));
+    expect(botInvestorKnocks(second)).toBe(2);
+    expect(botOffseason(second).door).not.toBe('investor');
+    const third = later(fourth, past(1, 8), past(2, 6));
+    expect(doorFor(third, promotionOf(third))).toBe('investor');
+    expect(botInvestorKnocks(third)).toBe(BOT_INVESTOR.KNOCKS_TO_CLIMB);
+    const choice = botOffseason(third);
+    expect(choice).toMatchObject({ door: 'investor', offerId: 'offer-subida' });
+    expect(choice.career.investor).toMatchObject({ share: INVESTOR.SHARE_TOP5, seats: 1 });
+    // Temporada fora do alcance dele não é batida na porta; a passagem por outro campeonato recomeça a conta.
+    expect(botInvestorKnocks(later(fourth, past(1, 8), past(2, INVESTOR.MAX_POSITION + 1)))).toBe(2);
+    expect(botInvestorKnocks(later(fourth, past(1, 3), past(2, 5, 'kart-national'), past(3, 6)))).toBe(2);
+    expect(botInvestorKnocks(finishing(INVESTOR.MAX_POSITION + 1, third))).toBe(2);
+  });
+
+  it('para segurar a vaga no mesmo degrau ele não assina: fica com a de aluguel', () => {
+    const offer = midfieldOffer(closed);
+    const holding = later(withOffer(finishing(3, { ...closed, finance: emptyFinance(0), sponsors: familyOnly }), offer), past(1, 4), past(2, 5));
+    expect(doorFor(holding, offer)).toBe('investor');
+    expect(botInvestorKnocks(holding)).toBe(3);
+    expect(botOffseason(holding)).toMatchObject({ door: 'none', offerId: 'offer-s1-fallback' });
+  });
+
+  it('o investidor de último recurso ele aceita, quando só sobrou a vaga de aluguel', () => {
+    const stuck: CareerState = finishing(19, { ...closed, finance: emptyFinance(-10_000), sponsors: [], noDoorSeasons: INVESTOR.LAST_RESORT_AFTER });
+    const fallback = stuck.offseason!.offers.filter((o) => o.kind === 'fallback');
+    const career: CareerState = {
+      ...stuck,
+      offseason: { ...stuck.offseason!, offers: withLastResortOffer({ ...stuck, offseason: { ...stuck.offseason!, offers: fallback } }, fallback) },
+    };
+    const choice = botOffseason(career);
+    expect(choice.door).toBe('investor');
+    expect(choice.career.investor?.share).toBe(INVESTOR.LAST_RESORT_SHARE);
+  });
+});
+
+describe('robô do simulador: não desce por prudência e sobe pela porta mais em conta', () => {
+  /** Caixa com que a proposta deixaria o ano em `target` (a projeção anda junto com o caixa). */
+  const cashFor = (career: CareerState, offer: Offer, target: number) => target - financeProjection({ ...career, finance: emptyFinance(0) }, offer).projected;
+
+  it('com a vaga do mesmo degrau na mão, não troca por uma de baixo só para não terminar o ano devendo', () => {
+    const offer = juniorSixth.offseason!.offers.find((o) => o.kind !== 'fallback' && o.categoryId === 'f4')!;
+    const base: CareerState = {
+      ...juniorSixth,
+      offseason: { ...juniorSixth.offseason!, offers: [offer, ...juniorSixth.offseason!.offers.filter((o) => o.kind === 'fallback')] },
+    };
+    const { creditLimit } = financeProjection(base, offer);
+    // A equipe aceita (o saldo projetado fica dentro do limite de crédito), mas o ano termina devendo.
+    const career: CareerState = { ...base, finance: emptyFinance(cashFor(base, offer, -creditLimit / 2)) };
+    expect(canAcceptOffer(career, offer)).toBe(true);
+    expect(financeProjection(career, offer).projected).toBeLessThan(0);
+    const rental = career.offseason!.offers.find((o) => o.kind === 'fallback')!;
+    expect(rental.categoryId).toBe('kart-national');
+    expect(financeProjection(career, rental).projected).toBeGreaterThanOrEqual(0);
+    expect(pickBestOffer(career)).toBe(offer.id);
+  });
+
+  it('quando ficar no degrau também deixa o ano devendo, sobe pela vaga que endivida menos (Fase 8)', () => {
+    // O campeão do kart regional sem dinheiro: até a Fase 8 só a vaga do degrau dele contava como
+    // segura, e o robô ficava ali, devendo cada vez mais (na amostra de referência, 14 títulos seguidos).
+    const national = getCategory('kart-national');
+    const req = national.requirements;
+    const champion: CareerState = {
+      ...closed,
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 1, points: req.licensePoints + 5 }] },
+      drivers: closed.drivers.map((d) => (d.isPlayer ? { ...d, attributes: { ...d.attributes, experience: req.minExperience + 5 } } : d)),
+      offseason: { ...closed.offseason!, playerPosition: 1, reputationAfter: req.minReputation + 5 },
+    };
+    const stay = champion.offseason!.offers.find((o) => o.kind !== 'fallback' && o.categoryId === 'kart-regional')!;
+    const team = rankTeams(teamsOfCategory(champion, national.id))[9]!;
+    const plain: Offer = { ...buildOffer(champion, national, team, 9, 'promotion', 70), id: 'offer-subida' };
+    // A vaga de cima com o custo acertado para o ano terminar `margin` acima (ou abaixo) do de ficar.
+    const atZero = (o: Offer) => financeProjection({ ...champion, finance: emptyFinance(0) }, o).projected;
+    const climb = (margin: number): Offer => ({ ...plain, seatCost: Math.max(0, plain.seatCost + atZero(plain) - atZero(stay) - margin) });
+    const withOffers = (up: Offer): CareerState => {
+      const offers = [stay, up, ...champion.offseason!.offers.filter((o) => o.kind === 'fallback')];
+      const { creditLimit } = financeProjection(champion, stay);
+      // Caixa para ficar terminar o ano devendo, dentro do limite de crédito: a equipe aceita.
+      return { ...champion, finance: emptyFinance(-creditLimit / 2 - atZero(stay)), offseason: { ...champion.offseason!, offers } };
+    };
+
+    const better = climb(2_000);
+    const up = withOffers(better);
+    expect(canAcceptOffer(up, stay)).toBe(true);
+    expect(canAcceptOffer(up, better)).toBe(true);
+    expect(financeProjection(up, stay).projected).toBeLessThan(0);
+    expect(financeProjection(up, better).projected).toBeLessThan(0);
+    expect(financeProjection(up, better).projected).toBeGreaterThan(financeProjection(up, stay).projected);
+    expect(pickBestOffer(up)).toBe(better.id);
+
+    // A vaga de cima que endivida mais que ficar continua fora: aí o robô fica no degrau.
+    const worse = climb(-2_000);
+    const stays = withOffers(worse);
+    expect(canAcceptOffer(stays, worse)).toBe(true);
+    expect(financeProjection(stays, worse).projected).toBeLessThan(financeProjection(stays, stay).projected);
+    expect(pickBestOffer(stays)).toBe(stay.id);
+  });
+
+  it('a academia, quando deixa as contas do ano melhores do que pagar a vaga de cima sozinho', () => {
+    const sprint = getCategory('f3');
+    const ranked = rankTeams(teamsOfCategory(juniorSixth, sprint.id));
+    const promotion: Offer = { ...buildOffer(juniorSixth, sprint, ranked[8]!, 8, 'promotion', 60), id: 'offer-subida' };
+    const base: CareerState = finishing(2, {
+      ...juniorSixth,
+      drivers: juniorSixth.drivers.map((d) => (d.isPlayer ? { ...d, age: ACADEMY_DOOR.MAX_AGE - 1 } : d)),
+      offseason: { ...juniorSixth.offseason!, offers: [promotion, ...juniorSixth.offseason!.offers] },
+    });
+    // Dinheiro para pagar a vaga sozinho sem terminar o ano devendo: antes da Fase 8, o robô nem olhava a academia.
+    const career: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, 100_000)) };
+    expect(canAcceptOffer(career, promotion)).toBe(true);
+    expect(canJoinAcademy(career)).toBe(true);
+    const choice = botOffseason(career);
+    expect(choice).toMatchObject({ door: 'academy', offerId: 'offer-subida' });
+    expect(choice.career.academy).not.toBeNull();
+  });
+
+  it('a vaquinha, só quando ele subiria devendo e com ela não deve', () => {
+    const national = getCategory('kart-national');
+    const ranked = rankTeams(teamsOfCategory(closed, national.id));
+    const promotion: Offer = { ...buildOffer(closed, national, ranked[8]!, 8, 'promotion', 60), id: 'offer-subida' };
+    const base: CareerState = finishing(4, {
+      ...closed,
+      sponsors: familyOnly,
+      birth: closed.birth ? { ...closed.birth, aptitudes: { ...closed.birth.aptitudes, charisma: 80 } } : closed.birth,
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 4, points: 5 }] },
+      offseason: { ...offseason, reputationAfter: 20, offers: [promotion, ...offseason.offers] },
+    });
+    const owing: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, -crowdfundAmount(base) / 2)) };
+    expect(canAcceptOffer(owing, promotion)).toBe(true);
+    expect(canLaunchCrowdfund(owing)).toBe(true);
+    expect(botOffseason(owing)).toMatchObject({ door: 'crowdfund', offerId: 'offer-subida' });
+    // Com a vaga paga sem dever, ele guarda a vaquinha para quando precisar.
+    const solvent: CareerState = { ...base, finance: emptyFinance(cashFor(base, promotion, 1_000)) };
+    expect(botOffseason(solvent)).toMatchObject({ door: 'own', offerId: 'offer-subida' });
   });
 });
 
@@ -525,6 +766,76 @@ describe('último recurso: nunca uma parede sem porta', () => {
   }, 60_000);
 });
 
+describe('caso relatado: campeão que não consegue subir, preso a uma academia', () => {
+  // O herdeiro da semente 30 do simulador (2ª geração): campeão do kart regional ano após ano, com a
+  // academia de infância pagando metade da vaga, um patrocinador só (a exclusividade dela), dívida e
+  // idade acima da que o investidor comum aceita. As vagas do Brasileiro esbarravam no dinheiro, e o
+  // contrato em vigor contava como porta: o último recurso nunca aparecia.
+  const national = getCategory('kart-national');
+  const academy = { f1TeamId: 'f1-0', name: 'Academia Teste', joinedSeason: 1, supportShare: 0.5, targetPosition: 6, strikes: 0 };
+  const champion: CareerState = (() => {
+    const base: CareerState = {
+      ...closed,
+      academy,
+      finance: emptyFinance(-15_000),
+      sponsors: [sponsorOf(2, { perSeason: 14_000, targetPosition: 13 })],
+      drivers: closed.drivers.map((d) => (d.isPlayer ? { ...d, age: INVESTOR.MAX_AGE } : d)),
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 1, points: 10 }] },
+      offseason: { ...offseason, playerPosition: 1, reputationAfter: 30 },
+    };
+    const ranked = rankTeams(teamsOfCategory(base, national.id));
+    const promotion: Offer = { ...buildOffer(base, national, ranked[6]!, 6, 'promotion', 60, 0.6), id: 'offer-subida' };
+    return { ...base, offseason: { ...base.offseason!, offers: [promotion, ...base.offseason!.offers] } };
+  })();
+  const promotion = champion.offseason!.offers.find((o) => o.id === 'offer-subida')!;
+  const sameTier = champion.offseason!.offers.filter((o) => o.kind !== 'fallback' && o.categoryId === 'kart-regional');
+
+  it('reproduz o caso: fica no regional por conta própria, e a vaga de cima não abre por porta nenhuma', () => {
+    expect(sameTier.some((o) => canAcceptOffer(champion, o))).toBe(true);
+    expect(canAcceptOffer(champion, promotion)).toBe(false);
+    expect(offerHelp(champion, promotion).missing.map((r) => r.key)).toEqual(['finance']);
+    expect(doorFor(champion, promotion)).toBeNull();
+    expect(
+      investorTerms(champion)
+        .requirements.filter((r) => !r.met)
+        .map((r) => r.label),
+    ).toEqual(['Idade', 'Exclusividade']);
+  });
+
+  it('quem já tem resultado para subir só conta uma vaga de cima como porta: o ano soma na conta', () => {
+    expect(climbEarned(champion)).toBe(true);
+    expect(hasOpenDoor(champion)).toBe(false);
+    const stay = sameTier.find((o) => canAcceptOffer(champion, o))!;
+    expect(startNextSeason(champion, stay.id).noDoorSeasons).toBe(1);
+    // Fora do pódio do campeonato, "mais um ano" continua sendo saída: a vaga do mesmo degrau conta.
+    const fourth = finishing(CONTRACT_RULES.SCHOLARSHIP.length + 1, champion);
+    expect(climbEarned(fourth)).toBe(false);
+    expect(hasOpenDoor(fourth)).toBe(true);
+  });
+
+  it('depois de duas temporadas assim, o investidor de último recurso abre a vaga de cima e encerra o vínculo com a academia', () => {
+    const stuck: CareerState = { ...champion, noDoorSeasons: INVESTOR.LAST_RESORT_AFTER };
+    expect(lastResortActive(stuck)).toBe(true);
+    expect(investorTerms(stuck)).toMatchObject({ available: true, lastResort: true, share: INVESTOR.LAST_RESORT_SHARE });
+    expect(doorFor(stuck, promotion)).toBe('investor');
+    expect(hasOpenDoor(stuck)).toBe(true);
+    // Sem a academia, o aporte cobre a vaga inteira.
+    expect(investorAmount(stuck, promotion)).toBeGreaterThanOrEqual(promotion.seatCost);
+    const signed = signInvestor(stuck, promotion.id);
+    expect(signed.academy).toBeNull();
+    expect(canAcceptOffer(signed, promotion)).toBe(true);
+    const next = startNextSeason(signed, promotion.id);
+    expect(next).toMatchObject({ categoryId: 'kart-national', academy: null, noDoorSeasons: 0 });
+    expect(next.investor?.share).toBe(INVESTOR.LAST_RESORT_SHARE);
+  });
+
+  it('o robô usa o último recurso para subir, e não para ficar no mesmo degrau', () => {
+    const choice = botOffseason({ ...champion, noDoorSeasons: INVESTOR.LAST_RESORT_AFTER });
+    expect(choice).toMatchObject({ door: 'investor', offerId: 'offer-subida' });
+    expect(choice.career.academy).toBeNull();
+  });
+});
+
 describe('caso relatado: 6º na Fórmula Júnior com o caixa negativo', () => {
   const offers = juniorSixth.offseason!.offers;
   const real = offers.filter((o) => o.kind !== 'fallback');
@@ -558,7 +869,12 @@ describe('caso relatado: 6º na Fórmula Júnior com o caixa negativo', () => {
     const help = offerHelp(juniorSixth, real[0]!);
     expect(help.door).toBe('investor');
     expect(help.missing.map((r) => r.label)).toEqual(['Finanças']);
-    expect(help.hint).toMatch(/O investidor abre esta vaga: põe .+ e fica com 15% dos seus ganhos para sempre\. Feche por Caminhos\./);
+    // 6º lugar: a fatia é a de quem termina entre o 6º e o 8º, e a frase já diz o mínimo por temporada no campeonato da vaga.
+    expect(help.hint).toMatch(
+      new RegExp(
+        `O investidor abre esta vaga: põe .+ e fica com ${INVESTOR.SHARE_TOP8 * 100}% dos seus ganhos para sempre \\(no mínimo .+ por temporada n[oa] .+\\)\\. Feche por Caminhos\\.`,
+      ),
+    );
     // Sem porta nenhuma (10º lugar, fora do alcance do investidor), a frase diz isso e aponta a vaga de aluguel.
     const tenth: CareerState = { ...juniorSixth, offseason: { ...juniorSixth.offseason!, playerPosition: 10 } };
     expect(offerHelp(tenth, real[0]!)).toMatchObject({ door: null });
@@ -693,8 +1009,9 @@ describe('vaquinha da cidade', () => {
     expect(canLaunchCrowdfund(good)).toBe(true);
     expect(canLaunchCrowdfund(charismatic(CROWDFUND.MIN_CHARISMA - 1, finishing(4)))).toBe(false);
     expect(canLaunchCrowdfund(charismatic(70, finishing(CROWDFUND.MAX_POSITION + 1)))).toBe(false);
-    // Quem não teve nascimento sorteado conta como carisma 50: abaixo do mínimo.
-    expect(canLaunchCrowdfund({ ...good, birth: null })).toBe(false);
+    // Quem não teve nascimento sorteado conta como carisma 50, o do piloto comum: desde a Fase 8, é o mínimo.
+    expect(CROWDFUND.MIN_CHARISMA).toBe(50);
+    expect(canLaunchCrowdfund({ ...good, birth: null })).toBe(true);
   });
 
   it('o dinheiro entra uma vez, cresce com o carisma, e a cidade passa a esperar um resultado', () => {

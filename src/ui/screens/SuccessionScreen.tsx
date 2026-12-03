@@ -12,7 +12,7 @@
 import { type ReactNode, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, CircleHelp, TriangleAlert } from 'lucide-react';
-import type { CareerState, Child, HeirOption } from '@/domain/schemas';
+import type { CareerState, CategoryId, Child, HeirOption } from '@/domain/schemas';
 import { SUCCESSION_CAUSE_LABELS } from '@/domain/labels';
 import { categoryRef } from '@/domain/categoryNames';
 import { capitalize, counted, joinList, pluralWord } from '@/domain/text';
@@ -261,7 +261,13 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
           </p>
           <div className="grid gap-2 xl:grid-cols-3">
             {seats.map((option) => (
-              <SeatChoice key={option.id} option={option} selected={seat === option.id} onSelect={() => update({ [SEAT_PARAM]: option.id })} />
+              <SeatChoice
+                key={option.id}
+                option={option}
+                startCategory={startCategory}
+                selected={seat === option.id}
+                onSelect={() => update({ [SEAT_PARAM]: option.id })}
+              />
             ))}
           </div>
         </div>
@@ -319,9 +325,26 @@ function SiblingsShare({ career, heir }: { career: CareerState; heir: HeirOption
   return <Stat label="Parte dos irmãos" value={formatMoney(siblingsShareOf(career, heir.id))} hint={capitalize(rule)} />;
 }
 
-/** Uma opção de vaga do herdeiro piloto: equipe, força, custo e, quando não dá, o motivo. */
-function SeatChoice({ option, selected, onSelect }: { option: HeirSeatOption; selected: boolean; onSelect: () => void }) {
+/**
+ * Uma opção de vaga do herdeiro piloto: equipe, força, custo e, quando não dá, o motivo. A vaga da
+ * família num degrau vizinho (Fase 8) diz a categoria em que o herdeiro corre.
+ */
+function SeatChoice({
+  option,
+  startCategory,
+  selected,
+  onSelect,
+}: {
+  option: HeirSeatOption;
+  startCategory: CategoryId | null;
+  selected: boolean;
+  onSelect: () => void;
+}) {
   const team = option.teamName !== null && option.rank !== null ? `${option.teamName} · ${option.rank + 1}ª força do grid` : null;
+  const elsewhere =
+    option.available && option.categoryId !== null && startCategory !== null && option.categoryId !== startCategory
+      ? `Corre ${categoryRef(option.categoryId, 'em')}, um degrau ${getCategory(option.categoryId).tier > getCategory(startCategory).tier ? 'acima' : 'abaixo'}`
+      : null;
   const cost =
     option.seatCost === null
       ? null
@@ -342,6 +365,7 @@ function SeatChoice({ option, selected, onSelect }: { option: HeirSeatOption; se
       meta={
         option.available ? (
           <span className="flex flex-col gap-1">
+            {elsewhere && <span>{elsewhere}</span>}
             {cost && <span className="tabular-nums">{cost}</span>}
             {option.familyTeam && (
               <span className="flex items-start gap-1 text-gold-400">
