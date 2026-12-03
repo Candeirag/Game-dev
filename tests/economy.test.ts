@@ -626,6 +626,47 @@ describe('robô do simulador: não desce por prudência e sobe pela porta mais e
     expect(pickBestOffer(career)).toBe(offer.id);
   });
 
+  it('quando ficar no degrau também deixa o ano devendo, sobe pela vaga que endivida menos (Fase 8)', () => {
+    // O campeão do kart regional sem dinheiro: até a Fase 8 só a vaga do degrau dele contava como
+    // segura, e o robô ficava ali, devendo cada vez mais (na amostra de referência, 14 títulos seguidos).
+    const national = getCategory('kart-national');
+    const req = national.requirements;
+    const champion: CareerState = {
+      ...closed,
+      license: { ...closed.license, history: [{ season: closed.season, categoryId: 'kart-regional', position: 1, points: req.licensePoints + 5 }] },
+      drivers: closed.drivers.map((d) => (d.isPlayer ? { ...d, attributes: { ...d.attributes, experience: req.minExperience + 5 } } : d)),
+      offseason: { ...closed.offseason!, playerPosition: 1, reputationAfter: req.minReputation + 5 },
+    };
+    const stay = champion.offseason!.offers.find((o) => o.kind !== 'fallback' && o.categoryId === 'kart-regional')!;
+    const team = rankTeams(teamsOfCategory(champion, national.id))[9]!;
+    const plain: Offer = { ...buildOffer(champion, national, team, 9, 'promotion', 70), id: 'offer-subida' };
+    // A vaga de cima com o custo acertado para o ano terminar `margin` acima (ou abaixo) do de ficar.
+    const atZero = (o: Offer) => financeProjection({ ...champion, finance: emptyFinance(0) }, o).projected;
+    const climb = (margin: number): Offer => ({ ...plain, seatCost: Math.max(0, plain.seatCost + atZero(plain) - atZero(stay) - margin) });
+    const withOffers = (up: Offer): CareerState => {
+      const offers = [stay, up, ...champion.offseason!.offers.filter((o) => o.kind === 'fallback')];
+      const { creditLimit } = financeProjection(champion, stay);
+      // Caixa para ficar terminar o ano devendo, dentro do limite de crédito: a equipe aceita.
+      return { ...champion, finance: emptyFinance(-creditLimit / 2 - atZero(stay)), offseason: { ...champion.offseason!, offers } };
+    };
+
+    const better = climb(2_000);
+    const up = withOffers(better);
+    expect(canAcceptOffer(up, stay)).toBe(true);
+    expect(canAcceptOffer(up, better)).toBe(true);
+    expect(financeProjection(up, stay).projected).toBeLessThan(0);
+    expect(financeProjection(up, better).projected).toBeLessThan(0);
+    expect(financeProjection(up, better).projected).toBeGreaterThan(financeProjection(up, stay).projected);
+    expect(pickBestOffer(up)).toBe(better.id);
+
+    // A vaga de cima que endivida mais que ficar continua fora: aí o robô fica no degrau.
+    const worse = climb(-2_000);
+    const stays = withOffers(worse);
+    expect(canAcceptOffer(stays, worse)).toBe(true);
+    expect(financeProjection(stays, worse).projected).toBeLessThan(financeProjection(stays, stay).projected);
+    expect(pickBestOffer(stays)).toBe(stay.id);
+  });
+
   it('a academia, quando deixa as contas do ano melhores do que pagar a vaga de cima sozinho', () => {
     const sprint = getCategory('f3');
     const ranked = rankTeams(teamsOfCategory(juniorSixth, sprint.id));

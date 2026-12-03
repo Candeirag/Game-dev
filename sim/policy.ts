@@ -150,10 +150,14 @@ export function pickBestOffer(career: CareerState, preference: OfferPreference =
   // descia (trocava o Brasileiro pelo kart regional para não terminar o ano devendo, com dinheiro
   // em caixa e a vaga do Brasileiro na mão), e o piloto que caía ganhava o campeonato de baixo.
   const currentTier = getCategory(career.categoryId).tier;
-  const sound = (o: (typeof offers)[number]) =>
-    o.kind === 'continue' || (o.kind !== 'fallback' && getCategory(o.categoryId).tier === currentTier) || engine.financeProjection(career, o).projected >= 0
-      ? 1
-      : 0;
+  const stays = (o: (typeof offers)[number]) => o.kind === 'continue' || (o.kind !== 'fallback' && getCategory(o.categoryId).tier === currentTier);
+  const projected = (o: (typeof offers)[number]) => engine.financeProjection(career, o).projected;
+  // Fase 8: quando ficar no degrau também deixa o robô devendo, a vaga que endivida menos que a melhor
+  // delas também é segura. Antes ele ficava para sempre no degrau, devendo cada vez mais, e um campeão
+  // do kart regional sem dinheiro para subir chegou a ganhar 14 títulos seguidos ali.
+  const staying = offers.filter(stays).map(projected);
+  const floor = staying.length > 0 ? Math.min(0, Math.max(...staying)) : 0;
+  const sound = (o: (typeof offers)[number]) => (stays(o) || projected(o) >= floor ? 1 : 0);
   const family = (o: (typeof offers)[number]) => (preference.familyTeam && engine.isFamilyTeamOffer(career, o) ? 1 : 0);
   offers.sort(
     (a, b) =>
