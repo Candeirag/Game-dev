@@ -29,6 +29,10 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 | `fase-7-talento-4.txt` | o mesmo, com `--talent 4` |
 | `fase-7-talento-8.txt` | o mesmo, com `--talent 8` |
 | `fase-8-antes-200x20.txt` | `npm run sim -- --seeds 200 --seasons 20`: o "antes" da Fase 8 (equilíbrio). As regras ainda são as da Fase 7 (no comando padrão, as seções 1 a 12 saem idênticas às de `fase-7.txt`); o relatório ganha a seção 13, com as metas de equilíbrio medidas na amostra de referência da fase (200 carreiras de 20 temporadas, duas gerações) |
+| `fase-8.txt` | `npm run sim -- --seeds 50 --seasons 15`, com tudo da Fase 8: o estilo do piloto e a IA poupando pneu, a economia do kart e as portas, as revelações espaçadas, a equipe da família na sucessão, a ultrapassagem do ano com a mesma régua, o tempo da etapa, o Grand Prix Mundial com o grid de cima menos forte e o carro pesando três vezes (era quatro) e o robô que sobe quando ficar também endivida. Todas as seções mudam; a 13 compara as metas com as faixas |
+| `fase-8-talento-4.txt` | o mesmo, com `--talent 4`. Desde a Fase 8, o herdeiro recebe só a parte do potencial do bônus de talento (`heirTakesOver`): a seção 11 não se compara direto com a das fases anteriores |
+| `fase-8-talento-8.txt` | o mesmo, com `--talent 8` |
+| `fase-8-200x20.txt` | `npm run sim -- --seeds 200 --seasons 20`: o "depois" da Fase 8, na amostra de referência das metas (compare com `fase-8-antes-200x20.txt`, seção 13) |
 
 ## Como usar numa fase
 
@@ -116,7 +120,9 @@ carreira vai até o fim da 2ª geração de qualquer jeito.
   piores posições do kart tem de ser negativo (terminar mal custa dinheiro). O robô da Fase 3 usa as
   portas e pega trabalho paralelo quando o caixa não cobre o ano; ele também passou a preferir a
   vaga que não o deixa devendo. Desde a Fase 8 ele não desce de degrau por prudência (a vaga do
-  degrau em que já corre, que a equipe aceita, conta como segura), usa a academia e a vaquinha
+  degrau em que já corre, que a equipe aceita, conta como segura), sobe quando ficar também o deixa
+  devendo e a vaga de cima endivida menos (antes ficava, e um campeão do kart regional sem dinheiro
+  ganhou ali 14 títulos seguidos), usa a academia e a vaquinha
   também quando elas deixam a subida mais em conta e só fecha com o investidor na terceira
   temporada seguida ao alcance dele sem conseguir subir, ou com o de último recurso.
 - A seção 7 (Fase 2) separa as carreiras pela nota de nascença, a média das cinco aptidões, em três
