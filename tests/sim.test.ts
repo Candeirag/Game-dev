@@ -1123,12 +1123,15 @@ describe('eventos em carreiras de verdade (Fase 5)', () => {
 });
 
 describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
-  // A semente 38 chega ao fim da segunda temporada em 20º, com proposta de equipe e sem caixa para
+  // A semente 106 chega ao fim da segunda temporada em 18º, com proposta de equipe e sem caixa para
   // bancá-la, e nenhuma porta se abre: nem academia, nem vaquinha, nem investidor. (Até a Fase 3 o
   // exemplo era a semente 11; na Fase 4, com a curva de pneus e os lances, foi a 38; na Fase 5, os
   // eventos mudaram o dinheiro da 38, e a 11 voltou a mostrar o caso; na Fase 8, com o estilo do
-  // piloto escolhendo o vácuo mais vezes, a 11 sai do caso e a 38 volta.)
-  const sample = simulateCareer(38, { seasons: 3, talent: 0 });
+  // piloto escolhendo o vácuo mais vezes, a 11 sai do caso e a 38 volta; com as frentes da fase
+  // juntas, a economia do kart que deixa subir por conta própria e o robô usando a academia e a
+  // vaquinha, a 38 sai de novo, e a 106 é a única das 200 primeiras sementes que mostra o caso.)
+  const SEED = 106;
+  const sample = simulateCareer(SEED, { seasons: 3, talent: 0 });
 
   it('a temporada seguinte é disputada pela vaga de aluguel, com o motivo "dinheiro"', () => {
     expect(sample.seasons[2]).toMatchObject({ season: 3, seat: 'fallback', noSeatCause: 'money', door: 'none' });
@@ -1136,8 +1139,8 @@ describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
     expect(sample.seasons[1]?.offersMade).toBeGreaterThan(0);
     expect(sample.seasons[1]?.offers).toBe(0);
     expect(sample.seasons[1]?.doorOpen).toBe(false);
-    expect(sample.seasons[1]?.position).toBe(20);
-    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: 38, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
+    expect(sample.seasons[1]?.position).toBe(18);
+    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: SEED, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
   });
 });
 
@@ -2063,10 +2066,12 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
-    // Semente 5, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // Semente 1, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
     // alcança, e a 2ª geração corre algumas temporadas por ela. (Até a Fase 6 era a semente 2; as metas
-    // da etapa e os prêmios da Fase 7 mudaram o caminho dela.)
-    const sample = simulateCareer(5, { seasons: 15, talent: 0, generations: 2 });
+    // da etapa e os prêmios da Fase 7 mudaram o caminho dela, e passou a ser a 5. Na Fase 8, com as
+    // frentes da fase juntas (economia, corrida e dinastia), a 2ª geração da 5 deixou de correr pela
+    // família, e a 1 é a primeira semente que mostra o caso de novo.)
+    const sample = simulateCareer(1, { seasons: 15, talent: 0, generations: 2 });
     const gen2 = sample.dynasty?.gen2?.seasons ?? [];
     expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);
