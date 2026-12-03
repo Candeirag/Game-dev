@@ -41,11 +41,11 @@ A qualquer fim de ano: mortalidade → sucessão → herdeiro (piloto ou dirigen
 | Degrau | Categoria          | Etapas | Corrida                                                             | Vaga por ano             | Requisitos (licença · reputação · experiência · idade) |
 | ------ | ------------------ | ------ | ------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
 | 1      | Kart Regional      | 10     | sem paradas                                                         | € 16 a 30 mil            | início da carreira                                     |
-| 2      | Kart Brasileiro    | 10     | sem paradas                                                         | € 34 a 60 mil            | 2 pts · 10 · 26 · 13 anos                              |
-| 3      | Kart Mundial       | 10     | sem paradas                                                         | € 90 a 150 mil           | 8 pts · 18 · 34 · 14 anos                              |
-| 4      | Fórmula Júnior     | 10     | 28 min; safety car, bandeira vermelha, clima variável               | € 240 a 380 mil          | 12 pts · 25 · 40 · 15 anos                             |
-| 5      | Fórmula Sprint     | 10     | 40 min; + safety car virtual e ordens de equipe                     | € 620 a 950 mil          | 18 pts · 36 · 50 · 16 anos                             |
-| 6      | Fórmula Elite      | 12     | 58 min; + parada obrigatória (dois compostos) e combustível         | € 1,6 a 2,4 mi           | 25 pts · 48 · 58 · 17 anos                             |
+| 2      | Kart Brasileiro    | 10     | sem paradas                                                         | € 60 a 100 mil           | 2 pts · 10 · 26 · 13 anos                              |
+| 3      | Kart Mundial       | 10     | sem paradas                                                         | € 300 a 480 mil          | 8 pts · 18 · 34 · 14 anos                              |
+| 4      | Fórmula Júnior     | 10     | 28 min; safety car, bandeira vermelha, clima variável               | € 650 mil a 1 mi         | 12 pts · 25 · 40 · 15 anos                             |
+| 5      | Fórmula Sprint     | 10     | 40 min; + safety car virtual e ordens de equipe                     | € 3 a 4,5 mi             | 18 pts · 36 · 50 · 16 anos                             |
+| 6      | Fórmula Elite      | 12     | 58 min; + parada obrigatória (dois compostos) e combustível         | € 8 a 12 mi              | 25 pts · 48 · 58 · 17 anos                             |
 | 7      | Grand Prix Mundial | 14     | 82 min; + três compostos, intermediário, classificação eliminatória | salário de € 0,6 a 14 mi | 60 pts · 60 · 64 · 18 anos                             |
 
 Os nomes das categorias, dos veículos e das licenças são do próprio jogo, sem marcas reais, e saem todos de `src/domain/categoryNames.ts` (os identificadores internos `f4`, `f3`, `f2` e `f1` continuam os mesmos nos saves).
@@ -56,7 +56,7 @@ Do Kart Brasileiro é possível ir direto para a Fórmula Júnior, como na vida 
 
 ### Requisitos de promoção
 
-- **Resultados e licença.** Cada temporada rende pontos de licença pela posição final (por exemplo, Fórmula Sprint: 30, 25, 20, 15, 12…; Fórmula Elite: 40 para os três primeiros). Vale a soma das últimas três temporadas. O Grand Prix Mundial exige 40, na lógica das licenças por pontos do automobilismo.
+- **Resultados e licença.** Cada temporada rende pontos de licença pela posição final (por exemplo, Fórmula Sprint: 30, 25, 20, 15, 12…; Fórmula Elite: 40 para os três primeiros). Vale a soma das últimas três temporadas. O Grand Prix Mundial exige 60 (eram 40 até a Fase 8: um pódio na Fórmula Elite e mais uma temporada entre os cinco primeiros, ou três temporadas entre os cinco primeiros), na lógica das licenças por pontos do automobilismo.
 - **Reputação.** Prestígio de 0 a 100, ancorado ao degrau: cada temporada tem uma nota (base da categoria + bônus da posição) e a reputação anda metade do caminho até ela, mais 0,5 por vitória. Bases: 5, 15, 27, 38, 50, 62 e 74. Bônus: campeão +22, vice +18, 3º +15, até 5º +13, até 10º +6, até 15º 0, abaixo −5. Um campeão regional fica perto de 20, não de 100; quem termina sempre entre os cinco primeiros cumpre o requisito do degrau seguinte a cada ano.
 - **Experiência.** O atributo cresce só competindo: +1,6 por etapa × (1 − exp/110).
 - **Idade.** Mínima por categoria, contada para a temporada seguinte.
