@@ -207,8 +207,18 @@ function relabelStoredMoney(career: CareerState): CareerState {
   return walk(career) as CareerState;
 }
 
+/**
+ * Devolve a vez ao navegador entre as etapas pesadas da gravação: um toque que chegue no meio é
+ * atendido antes da etapa seguinte, em vez de esperar o checksum e a validação de uma vez só (num
+ * save longo, com a CPU de um celular médio, cada uma passa de 100 ms).
+ */
+function yieldToBrowser(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export async function saveCareer(storage: StorageAdapter, slot: SaveSlotId, career: CareerState, now: string): Promise<SaveEnvelope> {
   const envelope = createEnvelope(career, now);
+  await yieldToBrowser();
   // Nunca grava um save que não conseguiria ler: além da integridade (createEnvelope), a carreira
   // passa pelo mesmo schema usado na leitura. A ida e volta completa por JSON (serializar, ler e
   // conferir o checksum de novo) dobrava o tempo de cada gravação automática em saves longos e

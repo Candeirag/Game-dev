@@ -165,3 +165,20 @@ describe('abrir o save automático pelo menu', () => {
     await expect(loadCareer(storage, 'auto')).rejects.toThrow(/checksum/);
   });
 });
+
+describe('gravação em etapas', () => {
+  it('a validação não roda no mesmo trecho do checksum: a gravação devolve a vez ao navegador entre os dois', async () => {
+    const storage = new CountingStorage();
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    const { career } = await loadCareer(storage, 'auto');
+    const validacoes = vi.spyOn(CareerStateSchema, 'safeParse');
+    try {
+      const gravando = saveCareer(storage, 'auto', career, NOW);
+      expect(validacoes).not.toHaveBeenCalled();
+      await gravando;
+      expect(validacoes).toHaveBeenCalledTimes(1);
+    } finally {
+      validacoes.mockRestore();
+    }
+  });
+});
