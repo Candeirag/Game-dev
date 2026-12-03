@@ -275,10 +275,13 @@ const markAllSeen = (career: CareerState): CareerState => career.milestones.redu
  * Semente da família dos saves da dinastia. Até a Fase 6 era a 3; com as metas da etapa e os prêmios da
  * Fase 7 o caminho dela mudou (o fundador morria antes de passar o comando) e passou a ser a 31. Na
  * Fase 8, com os contratos da IA sorteados pelo gerador, a 31 deixou de chegar aos momentos das
- * receitas, e a 13 é a primeira que cumpre de novo todos os cenários conferidos abaixo. Se uma mudança
- * de regra mexer na sorte outra vez, a busca é trocar este número e regravar até o arquivo passar.
+ * receitas e deu lugar à 13. Com as frentes da fase juntas (economia, corrida e dinastia), os quatro
+ * filhos da 13 nascem em anos seguidos (no teste do kart aos 12 anos já não há um irmão mais novo) e
+ * nunca correm dois ao mesmo tempo na categoria da equipe da família; das 80 primeiras sementes, a 67
+ * é a única que cumpre de novo todos os cenários conferidos abaixo. Se uma mudança de regra mexer na
+ * sorte outra vez, a busca é trocar este número e regravar até o arquivo passar.
  */
-const JOURNEY_SEED = 13;
+const JOURNEY_SEED = 67;
 
 /**
  * Os momentos da carreira de onde saem os saves da dinastia (Fase 6). É uma família só: a carreira da
