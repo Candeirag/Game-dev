@@ -276,6 +276,14 @@ export interface PlayerRaceInput {
    * acontece em "simular até o fim" e quando o jogador entrega o lance ao piloto.
    */
   moment?: MomentChoice | null;
+  /**
+   * Revisão do lance desta volta (Fase 9): quantas vezes ele já foi revisto (1 na primeira revisão).
+   * A corrida é refeita com os mesmos comandos até a volta do lance, e este comando leva o número:
+   * o desfecho sai então de um sorteio de nome próprio, diferente do da primeira tentativa. Sem o
+   * campo (o robô, "simular até o fim", toda corrida sem revisão), nada muda. Quem confere se a
+   * revisão é permitida (ficha, limite por corrida) é `momentRetryCheck`, em `src/engine/shop`.
+   */
+  momentRetry?: number;
 }
 
 export interface GridSlot {

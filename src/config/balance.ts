@@ -1514,7 +1514,8 @@ export const AD_REWARDS = {
   // Recuperações mais rápidas de lesão por temporada.
   RECOVERIES_PER_SEASON: 1,
   // Etapas que a recuperação mais rápida tira da lesão. Só vale para lesão com 2 etapas ou mais pela
-  // frente e sempre sobra pelo menos 1: a lesão encurta, não some (as graves duram de 2 a 5 etapas).
+  // frente e sempre sobra pelo menos 1 (`INJURY_RULES.MIN_ROUNDS`): a lesão encurta, não some (as
+  // graves duram de 2 a 5 etapas).
   RECOVERY_ROUNDS: 1,
   // Fichas de revisão de lance que o piloto pode ter guardadas. A ficha é ganha antes da corrida e
   // gasta durante: nenhum anúncio aparece com a corrida aberta.
@@ -1526,6 +1527,25 @@ export const AD_REWARDS = {
   // mostrada e a etapa a menos). A revisão de lance é uma nova tentativa, com sorteio: nunca vem de
   // item pago (regra 1 da Fase 9), então o premium também assiste ao anúncio para ganhar a ficha.
   PREMIUM_WITHOUT_AD: { sponsorOffer: true, recovery: true, momentRetry: false },
+} as const;
+
+/**
+ * Lesões: a gravidade e a duração de uma lesão sofrida em acidente e o que a encurta. É regra antiga
+ * (os números moravam soltos em `src/engine/career/condition.ts` e `roundEffects.ts`) e veio para cá
+ * na Fase 9, sem mudar de valor, porque a recuperação mais rápida (`AD_REWARDS`) mexe na mesma conta.
+ * A chance de se lesionar numa batida continua em `RACE.INJURY_CHANCE` (constantes da simulação).
+ */
+export const INJURY_RULES = {
+  // Parte das lesões que é grave (o piloto fica fora); as outras são leves (corre, rendendo menos).
+  SERIOUS_SHARE: 0.35,
+  // Etapas de recuperação, da menor à maior duração: o sorteio dá um número inteiro da faixa.
+  SERIOUS_ROUNDS: [2, 5],
+  MINOR_ROUNDS: [1, 2],
+  // Etapas a menos na lesão do jogador que tem um parceiro da área da saúde.
+  HEALTH_PARTNER_ROUNDS: 1,
+  // Nada encurta uma lesão abaixo disto: ela diminui, não some na hora (nem pelo parceiro da área
+  // da saúde, nem pela recuperação mais rápida da Fase 9).
+  MIN_ROUNDS: 1,
 } as const;
 
 /**
@@ -1660,6 +1680,46 @@ export const ORIGIN_RULES = {
     FOREIGN_MOVE_FACTOR: 0.5,
     LOCAL_SPONSOR_VALUE: 0.8,
   },
+} as const;
+
+/**
+ * Desafios (Fase 9, premium): carreiras com um objetivo e, às vezes, um prazo. As chaves são os ids
+ * de `CHALLENGE_IDS` (`src/data/challenges.ts`), que ficam gravados no save. O desafio é de quem
+ * começou a carreira: se o personagem deixa as pistas sem cumprir, perdeu. Cumprido ou perdido, a
+ * carreira segue jogável. As regras estão em `src/engine/challenges`.
+ */
+export const CHALLENGES = {
+  // Disputar uma etapa do topo antes de completar esta idade. Quem começa com 14 anos tem oito
+  // temporadas (dos 14 aos 21) para subir os seis degraus: cabe uma temporada repetida, não duas.
+  'topo-antes-dos-22': { BEFORE_AGE: 22 },
+  // Nascer com pouco e levar o título, dos monopostos de entrada para cima, por uma equipe fraca.
+  // INCOME_BAND: a linha das tabelas de renda de BIRTH que vale para o nascimento (0 = a menor).
+  // BOTTOM_TEAMS_SHARE: a parte de baixo do campeonato, pela força das equipes, em que o título vale
+  // (um terço: 3 das 10 equipes).
+  'campeao-de-equipe-pequena': { INCOME_BAND: 0, BOTTOM_TEAMS_SHARE: 1 / 3 },
+  // Disputar uma etapa da categoria TIERS_BELOW_TOP degrau abaixo do topo sem nunca fechar uma
+  // temporada com o caixa abaixo de MIN_CASH.
+  'sem-vermelho': { TIERS_BELOW_TOP: 1, MIN_CASH: 0 },
+} as const;
+
+/**
+ * Desafio semanal (Fase 9, premium): uma temporada do kart regional, igual para todos. A semente, o
+ * nascimento, a idade, o perfil e a equipe saem do número da semana; quem conta as semanas é a store
+ * (`weekIndex`, em `src/engine/challenges/weekly.ts`), nunca o relógio dentro do motor.
+ */
+export const WEEKLY_CHALLENGE = {
+  // Duração de um desafio, em dias.
+  WEEK_DAYS: 7,
+  // Quando a semana vira, em horas depois de 1º de janeiro de 1970, 0h UTC (uma quinta-feira): 4 dias
+  // e 3 horas depois é segunda-feira, 0h de Brasília. O limite é o mesmo para todo mundo, em qualquer
+  // fuso: senão a "mesma semana" daria desafios diferentes.
+  START_OFFSET_HOURS: 99,
+  // Temporadas que o desafio dura.
+  SEASONS: 1,
+  // Pontuação, sem sorteio, pela classificação final: PER_PLACE por piloto que ficou atrás no
+  // campeonato, PER_POINT por ponto e PER_WIN por vitória. Com 20 pilotos e 10 etapas, o título vale
+  // 1.900 pela posição; os pontos e as vitórias separam quem terminou na mesma posição.
+  SCORE: { PER_PLACE: 100, PER_POINT: 10, PER_WIN: 50 },
 } as const;
 
 /**

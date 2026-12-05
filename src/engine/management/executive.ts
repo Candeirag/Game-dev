@@ -103,6 +103,7 @@ import { money } from '../career/selectors';
 import { categoryRef } from '@/domain/categoryNames';
 import { amongTheFirst, counted } from '@/domain/text';
 import { recordSeasonTrend } from '../career/trend';
+import { seasonStartBlockedReason } from '../challenges/progress';
 
 const clamp = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, v));
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -953,6 +954,9 @@ function validTeamName(name: string): string {
 
 export function startExecutiveSeason(career: CareerState, plan: ExecutivePlan): CareerState {
   const off = requireOffseason(career);
+  // Fase 9: o desafio semanal dura uma temporada, também para quem se aposentou no meio dela.
+  const blocked = seasonStartBlockedReason(career);
+  if (blocked) throw new Error(blocked);
   if (career.pendingEvents.length > 0) throw new Error('Resolva as decisões pendentes antes de começar a temporada.');
   const player = getPlayer(career);
   const nextSeason = career.season + 1;

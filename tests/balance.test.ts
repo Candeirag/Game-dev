@@ -121,6 +121,15 @@ const NOT_BALANCE = new Set([
   'SHOP_COLLECTIONS',
   'PREMIUM_INFO',
   'CASH_PACK_INFO',
+  // Desafios e desafio semanal (Fase 9): ids e textos. A idade-limite, a parte de baixo do campeonato
+  // e a pontuação da semana estão em CHALLENGES e WEEKLY_CHALLENGE, em src/config/balance.ts, e
+  // chegam aos textos por parâmetro.
+  'CHALLENGE_IDS',
+  'CHALLENGE_TEXTS',
+  'CHALLENGE_FAILURE_REASONS',
+  'CHALLENGE_FAILURE_TEXTS',
+  'CHALLENGE_COMMON_TEXTS',
+  'WEEKLY_CHALLENGE_TEXTS',
   // Ids e estrutura.
   'PLAYER_DRIVER_ID',
   'ROOKIE_SEAT_DRIVER',

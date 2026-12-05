@@ -60,3 +60,5 @@ export * from './achievements/criteria';
 export * from './reminders';
 export * from './shop/state';
 export * from './shop/cashPacks';
+export * from './challenges';
+export * from './shop/adRewards';

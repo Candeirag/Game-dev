@@ -50,6 +50,7 @@ import { recordSeasonTrend } from './trend';
 import { AWARD_INFO } from '@/data/awards';
 import { awardInterest, awardReputation, playerAwardKinds, seasonAwards } from '../awards/awards';
 import { recordSeasonMilestones } from '../milestones/milestones';
+import { seasonStartBlockedReason } from '../challenges/progress';
 
 /** A pré-temporada equivale a 2 ciclos de treino. */
 const OFFSEASON_TRAINING_CYCLES = 2;
@@ -473,6 +474,9 @@ function enterCategory(
 export function startNextSeason(career: CareerState, offerId: string): CareerState {
   const offseason = career.offseason;
   if (!offseason) throw new Error('A temporada ainda não terminou.');
+  // Fase 9: o desafio semanal dura uma temporada. Na carreira normal e nos outros desafios, nada muda.
+  const blocked = seasonStartBlockedReason(career);
+  if (blocked) throw new Error(blocked);
   const offer = offseason.offers.find((o) => o.id === offerId);
   if (!offer) throw new Error('Não há proposta desta equipe.');
   if (!canAcceptOffer(career, offer)) throw new Error('Você não cumpre os requisitos desta proposta.');
