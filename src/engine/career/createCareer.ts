@@ -40,6 +40,7 @@ import { BIRTH, ROOKIE_CONTRACT } from '@/config/balance';
 import { HOMETOWNS } from '@/data/birth';
 import { birthAttributeBonus, birthPotentialBonus, drawBirth, maxBirthRerolls } from '../birth/draw';
 import { emptyStory } from '../story/memory';
+import { emptyShop } from '../shop/state';
 
 export const PLAYER_DRIVER_ID = 'player';
 
@@ -276,6 +277,8 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     transition: null,
     retiredSeason: null,
     milestones: [],
+    shop: emptyShop(1),
+    gameMode: { kind: 'career' },
     inbox: [
       {
         id: 's1-welcome',

@@ -58,3 +58,4 @@ export * from './milestones/milestones';
 export * from './hallOfFame/hallOfFame';
 export * from './achievements/criteria';
 export * from './reminders';
+export * from './shop/state';

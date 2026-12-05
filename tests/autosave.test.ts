@@ -43,7 +43,7 @@ describe('gravação automática', () => {
     const store = () => useGameStore.getState();
     const storage = new CountingStorage();
     useGameStore.setState({ storage, slots: SAVE_SLOTS.map((slot) => ({ slot, status: 'empty' as const })) });
-    await store().importJson(readFileSync('tests/fixtures/v12/kart-na-largada.json', 'utf8'));
+    await store().importJson(readFileSync('tests/fixtures/v13/kart-na-largada.json', 'utf8'));
     expect(storage.writes).toEqual([['auto']]);
 
     // Três jogadas sem esperar: enquanto a tela nova é desenhada, nada é gravado.
@@ -72,7 +72,7 @@ describe('gravação automática', () => {
     const store = () => useGameStore.getState();
     const storage = new CountingStorage();
     useGameStore.setState({ storage, slots: [] });
-    await store().importJson(readFileSync('tests/fixtures/v12/kart-na-largada.json', 'utf8'));
+    await store().importJson(readFileSync('tests/fixtures/v13/kart-na-largada.json', 'utf8'));
     store().setTrainingFocus('wet');
     // Sem esperar a gravação: a lista relida já traz o passo novo.
     await store().refreshSlots();
@@ -118,7 +118,7 @@ describe('cópia de segurança', () => {
   it('uma cópia de formato anterior deixada por outra sessão continua sendo guardada', async () => {
     const storage = new CountingStorage();
     const antigo = lerSave('tests/fixtures/v11/kart-na-largada.json');
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const { career } = await loadCareer(storage, 'auto');
     await saveCareer(storage, 'auto', career, NOW);
     await saveCareer(storage, 'auto', career, NOW);
@@ -132,7 +132,7 @@ describe('cópia de segurança', () => {
 describe('abrir o save automático pelo menu', () => {
   it('o "Continuar" aproveita a validação que a lista de saves acabou de fazer sobre o mesmo conteúdo', async () => {
     const storage = new CountingStorage();
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const validacoes = vi.spyOn(CareerStateSchema, 'safeParse');
     try {
       await listSaves(storage);
@@ -157,7 +157,7 @@ describe('abrir o save automático pelo menu', () => {
 
   it('conteúdo mexido depois da lista não passa pelo atalho: o checksum é conferido de novo', async () => {
     const storage = new CountingStorage();
-    const save = lerSave('tests/fixtures/v12/kart-na-largada.json') as { career: { reputation: number } };
+    const save = lerSave('tests/fixtures/v13/kart-na-largada.json') as { career: { reputation: number } };
     storage.inner.rawSet('auto', save);
     await listSaves(storage);
     // O mesmo envelope (o mesmo checksum anotado), com o conteúdo alterado.
@@ -169,7 +169,7 @@ describe('abrir o save automático pelo menu', () => {
 describe('gravação em etapas', () => {
   it('a validação não roda no mesmo trecho do checksum: a gravação devolve a vez ao navegador entre os dois', async () => {
     const storage = new CountingStorage();
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const { career } = await loadCareer(storage, 'auto');
     const validacoes = vi.spyOn(CareerStateSchema, 'safeParse');
     try {

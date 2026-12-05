@@ -217,6 +217,18 @@ export function validateCareerIntegrity(career: CareerState): string[] {
   for (const awards of [career.offseason?.awards ?? [], ...career.history.map((h) => h.awards)])
     if (new Set(awards.map((a) => a.kind)).size !== awards.length) problems.push('Prêmio de fim de temporada repetido no mesmo ano.');
 
+  // Loja (Fase 9): cada transação da loja aparece uma vez só (é pelo id que o crédito não se repete e
+  // que o estorno acha o que desfazer) e os números gravados são números de verdade. O caixa negativo
+  // depois de um estorno é dívida comum do jogo, não um problema.
+  const shop = career.shop;
+  const transactionIds = shop.cashPacks.map((pack) => pack.transactionId);
+  if (new Set(transactionIds).size !== transactionIds.length) problems.push('Pacote de dinheiro com id de transação repetido.');
+  for (const pack of shop.cashPacks) {
+    if (![pack.amount, pack.season, pack.round].every(Number.isFinite)) problems.push(`Pacote de dinheiro com valor inválido: ${pack.transactionId}.`);
+  }
+  if (![shop.adRewards.season, shop.adRewards.sponsorOffers, shop.adRewards.recoveries, shop.momentRetryTokens].every(Number.isFinite))
+    problems.push('Valor numérico inválido na loja da carreira.');
+
   career.history.forEach((h, i) => {
     if (h.season !== i + 1) problems.push(`Histórico de temporadas fora de ordem: ${h.season}.`);
   });

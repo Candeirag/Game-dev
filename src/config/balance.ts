@@ -1248,6 +1248,27 @@ export const ROUND_PACING = {
 } as const;
 
 /**
+ * Desenho da transmissão da corrida (Fase 9, regra 12): quantas vezes por segundo a tela é
+ * redesenhada e quando ela descansa. Não é regra de jogo (o motor não lê esta tabela): é o que decide
+ * quanto de bateria a corrida gasta. Até a Fase 8 a transmissão redesenhava a tela em todo quadro do
+ * aparelho (60 ou 120 por segundo), mesmo parada, pausada ou com um lance aberto.
+ */
+export const BROADCAST_RENDER = {
+  // Teto de quadros com a corrida andando. Os carros andam poucos pixels por quadro em 1×: acima de
+  // 30 por segundo o olho não ganha nada e o aparelho gasta o dobro.
+  MAX_FPS: 30,
+  // Quadros por segundo com a imagem parada (pausa, lance aberto, corrida encerrada): zero, a tela só
+  // é redesenhada quando alguma coisa muda.
+  AMBIENT_FPS: 0,
+  // Depois de parar, a tela ainda é desenhada por este tempo, para as transições terminarem.
+  SETTLE_SECONDS: 2,
+  // Intervalo mínimo entre duas atualizações dos números em volta da pista (torre, diferenças).
+  HUD_REFRESH_MS: 180,
+  // Densidade máxima de pixels do desenho: acima disso a imagem não melhora num celular.
+  MAX_PIXEL_RATIO: 2,
+} as const;
+
+/**
  * Metas de equilíbrio da Fase 8 (Parte A): a faixa em que cada medida do simulador tem de cair. É a
  * seção 13 do relatório (`npm run sim`; as contas estão em `sim/targets.ts`). Não é regra de jogo: o
  * motor não lê esta tabela, e mexer nela não muda carreira nenhuma, só o que o relatório chama de
@@ -1431,6 +1452,75 @@ export const MANAGEMENT_EVENTS = {
   // Bônus de pódio: um carro da equipe entre os 3 primeiros rende 3% do custo operacional, que vira
   // 2 pontos de pesquisa, ou 2 pontos na nota da chefia dos mecânicos e 5 de moral, ou caixa.
   WINDFALL: { MAX_POSITION: 3, BONUS_SHARE: 0.03, RESEARCH: 2, MECHANIC_RATING: 2, STAFF_MORALE: 5 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Loja e monetização (Fase 9)                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Premium "Dinastia": o que a compra soma. Nada aqui mexe em resultado de pista. Os nascimentos a
+ * mais (ver outros sorteios da mesma semente e escolher um deles) estão em
+ * `BIRTH.PREMIUM_EXTRA_REROLLS`. O motor não sabe quem é premium: quem confere o direito é a store,
+ * antes de chamar o motor.
+ */
+export const PREMIUM = {
+  // Slots de save a mais, além do automático e dos três manuais de sempre: os manuais passam de
+  // três para seis. Um slot extra que já guarda uma carreira continua abrindo e exportando sem o
+  // premium; só gravar nele pede o direito.
+  EXTRA_SAVE_SLOTS: 3,
+} as const;
+
+/**
+ * Pacotes de dinheiro do jogo: a única venda que mexe em resultado, por isso cara e com regras. O
+ * valor de cada pacote não tem sorteio: é uma parte do preço da vaga mais cara da categoria em que o
+ * piloto está (`economy.seatCost`, em `src/data/categories.ts`), e a loja mostra o valor antes da
+ * compra. O dinheiro paga vaga; não substitui licença, reputação, idade, experiência nem o interesse
+ * da equipe. Dinheiro comprado nunca expira. As chaves de SEAT_SHARE são os ids de `CASH_PACK_IDS`
+ * (`src/domain/schemas.ts`), que ficam gravados no save.
+ */
+export const CASH_PACKS = {
+  // Pacotes por save, somados os três tipos. É do save, não do personagem: a sucessão não abre vaga
+  // nova. A trava fica no motor e na verificação de integridade do save (o schema não tem teto).
+  MAX_PER_SAVE: 3,
+  // Compra estornada continua contando no limite do save. Sem isso, comprar, usar o dinheiro e pedir
+  // o reembolso abriria a vaga de novo: um empréstimo sem juros que se renova para sempre.
+  REFUNDED_COUNTS_TOWARD_LIMIT: true,
+  // Quanto cada pacote vale, em vagas da equipe mais cara da categoria atual: meia temporada, uma
+  // temporada inteira e duas. No kart regional (vaga mais cara de 30 mil) são 15, 30 e 60 mil; no
+  // degrau abaixo do topo (12 milhões), 6, 12 e 24 milhões. O valor acompanha a escada, então o
+  // mesmo pacote nunca vira troco nem fortuna fora de hora.
+  SEAT_SHARE: { investimento: 0.5, 'investimento-grande': 1, 'patrocinador-da-familia': 2 },
+  // Piso do valor de um pacote: a meia vaga do kart regional, o menor valor da tabela acima. Numa
+  // categoria sem vaga paga (a principal, em que as equipes pagam salário), a conta usa a vaga da
+  // categoria de baixo; o piso garante que um pacote nunca saia valendo zero.
+  MIN_AMOUNT: 15_000,
+} as const;
+
+/**
+ * Recompensas de anúncio: sempre por escolha do jogador e sempre com o resultado escrito antes. O
+ * motor não sabe o que é anúncio: recebe "o jogador resgatou a recompensa" de quem mostrou o anúncio
+ * (a store). Nenhuma vale em desafio nem no desafio semanal. O robô do simulador nunca resgata.
+ */
+export const AD_REWARDS = {
+  // Propostas de patrocínio a mais por temporada. Uma só: é uma proposta extra na mesa (que ainda
+  // pode ser recusada), não uma segunda escada de patrocinadores.
+  SPONSOR_OFFERS_PER_SEASON: 1,
+  // Recuperações mais rápidas de lesão por temporada.
+  RECOVERIES_PER_SEASON: 1,
+  // Etapas que a recuperação mais rápida tira da lesão. Só vale para lesão com 2 etapas ou mais pela
+  // frente e sempre sobra pelo menos 1: a lesão encurta, não some (as graves duram de 2 a 5 etapas).
+  RECOVERY_ROUNDS: 1,
+  // Fichas de revisão de lance que o piloto pode ter guardadas. A ficha é ganha antes da corrida e
+  // gasta durante: nenhum anúncio aparece com a corrida aberta.
+  MOMENT_RETRY_TOKENS_MAX: 1,
+  // Lances revistos por corrida (uma corrida tem de 2 a 4 lances). Um só: a revisão conserta um
+  // lance que deu errado, não refaz a corrida.
+  MOMENT_RETRIES_PER_RACE: 1,
+  // O premium recebe a recompensa sem assistir ao anúncio? Só as de resultado certo (a proposta
+  // mostrada e a etapa a menos). A revisão de lance é uma nova tentativa, com sorteio: nunca vem de
+  // item pago (regra 1 da Fase 9), então o premium também assiste ao anúncio para ganhar a ficha.
+  PREMIUM_WITHOUT_AD: { sponsorOffer: true, recovery: true, momentRetry: false },
 } as const;
 
 /**
