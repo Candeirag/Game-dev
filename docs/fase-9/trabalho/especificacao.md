@@ -61,7 +61,7 @@ As 12 regras (resumo operacional):
 | data | `src/data/shop.ts` | itens de visual (capacetes de loja, macacões, pinturas, comemorações, coleções): nomes e desenhos |
 | data | `src/data/challenges.ts` | textos dos desafios |
 | data | `src/data/legal.ts` | resumo da política e dos termos mostrado dentro do jogo |
-| domain | `src/domain/schemas.ts` | save v13: `career.shop`, `career.mode`, chave de extrato nova |
+| domain | `src/domain/schemas.ts` | save v13: `career.shop`, `career.gameMode`, chave de extrato nova |
 | engine | `src/engine/shop/cashPacks.ts` | pacotes de dinheiro: valor, limite, crédito, estorno |
 | engine | `src/engine/shop/adRewards.ts` | recompensas de anúncio: proposta extra, recuperação, ficha de revisão |
 | engine | `src/engine/birth/origins.ts` | origens premium e país |
@@ -199,7 +199,7 @@ export function refundCashPacks(career: CareerState, transactionIds: readonly st
 
 - `applyCashPack`: lança por `post(..., 'store-investment', valor, 'Patrocinador da família' | 'Investimento')` e
   registra em `career.shop.cashPacks`. Idempotente por `transactionId` (repetir não credita de novo). Lança
-  erro em português se o limite já foi atingido ou se o modo da carreira não permite (`mode.kind !== 'career'`).
+  erro em português se o limite já foi atingido ou se o modo da carreira não permite (`gameMode.kind !== 'career'`).
 - `refundCashPacks`: para cada id presente e ainda não estornado, lança o valor negativo (mesma chave, rótulo
   "Estorno de compra") e marca `refunded: true`. Idempotente. O caixa pode ficar negativo (é dívida normal
   do jogo); o save continua válido e jogável.
@@ -235,7 +235,7 @@ export function refundCashPacks(career: CareerState, transactionIds: readonly st
   mostrada na revisão é a mesma que resolve o lance. A store refaz a corrida a partir de `racePlan` +
   `raceSteps` (como `resumeRace`) até a volta do lance e reabre a decisão.
 - Os contadores da temporada viram zero quando a temporada muda (compare `shop.adRewards.season`).
-- Nada disso vale em `mode.kind === 'weekly'` (o desafio semanal é igual para todos) nem em desafio.
+- Nada disso vale em `gameMode.kind === 'weekly'` (o desafio semanal é igual para todos) nem em desafio.
 - O robô do simulador nunca resgata: o relatório não muda.
 - Leve para `balance.ts` os números soltos das regras antigas em que mexer (por exemplo os da recuperação
   de lesão em `condition.ts`), sem mudar os valores.

@@ -9,19 +9,28 @@ Medições e scripts de apoio (fora do repositório): `/tmp/claude-0/s/765227279
   estados com o canvas na tela (andando, pausada, lance aberto, página oculta simulada) e 120 quadros
   pedidos/s (dois laços); depois da bandeirada, 0 desenhos e 60 quadros pedidos/s (relógio ocioso).
   `npm run perf` de antes: transmissão a 13,9 quadros/s, p95 100 ms, thread 100% (CPU 4×).
-- `src/ui/race/frameLoop.ts` (laço puro: teto com acumulador, estado sujo, assentamento, página
-  oculta, retomada) e `tests/frameLoop.test.ts` (41 testes, passando).
+- `src/ui/race/frameLoop.ts` (laço puro: teto com acumulador, estado sujo, assentamento com repouso,
+  página oculta, retomada) e `tests/frameLoop.test.ts` (43 testes, passando).
+- `RaceCanvas.tsx` (laço novo, `memo`, resize sem reatribuir, invalidações), `useRacePlayback.ts`
+  (relógio só tocando, dorme à espera do jogador, `onTimeChange`), `raceScene.ts` + `trackPainter.ts`
+  (camada da pista com a câmera parada; câmera e carros param no destino), `liveries.ts`
+  (`onCarArtChange`), `RaceBroadcast.tsx` (passa `onTimeChange`), `BROADCAST_RENDER` (SETTLE 4 s).
+- Medição de DEPOIS (cópia isolada `so-a2/` = commit de base + só este pacote; `montar-so-a2.sh`):
+  andando 30 desenhos/s; pausada e lance aberto 0 depois de assentar; oculta 0; resultado 0 e nenhum
+  quadro pedido (`depois-cpu1.txt`, `depois-cpu4.txt`). Imagem parada igual pixel a pixel
+  (`comparar-imagens.cjs`, `comparacao-imagens.txt`).
 
-## Pela metade (compila; falta conferir no navegador)
+- e2e: `npx playwright test e2e/ritmo.spec.ts e2e/movimento.spec.ts --project jogo` = 10 passaram
+  (o teste novo dos desenhos está em `e2e/ritmo.spec.ts`).
+- `scripts/medir-transmissao.mjs` (a medição dentro do repositório, com `--comparar`).
 
-- `src/ui/race/RaceCanvas.tsx`: usa o laço novo, `memo`, resize sem reatribuir, invalidações.
-- `src/ui/race/useRacePlayback.ts`: relógio só tocando, dorme à espera do jogador, `onTimeChange`.
-- `src/ui/race/raceScene.ts` + `trackPainter.ts`: camada da pista com a câmera parada.
-- `src/ui/race/liveries.ts`: `onCarArtChange`. `RaceBroadcast.tsx`: passa `onTimeChange`.
+## Pela metade
+
+- (nada)
 
 ## Falta
 
-- medir DEPOIS e conferir os e2e (`ritmo`, `movimento`, `telas`, `fluxo-principal`)
-- e2e novo em `e2e/ritmo.spec.ts`
+- conferir `e2e/telas.spec.ts`, `fluxo-principal`, `prints-fase-4`
+- `npm run perf` de depois
 - `docs/fase-9/desempenho-transmissao.md`
-- `npx biome check` nos arquivos e `npm run check:fast`
+- `npm run check:fast`
