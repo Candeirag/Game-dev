@@ -15,12 +15,17 @@ import { defineConfig } from '@playwright/test';
  *   telas da monetização não existem no build de produção, então é aqui que elas são conferidas.
  *
  * O build de teste vai para uma pasta própria para não trocar os arquivos que o outro servidor está
- * servindo. Os tipos já foram conferidos pelo primeiro servidor (`npm run build` roda o `tsc`): o
- * segundo só empacota. Os servidores sobem um depois do outro, na ordem da lista.
+ * servindo. Os tipos já foram conferidos pelo primeiro servidor (o mesmo `tsc -b` do `npm run build`):
+ * o segundo só empacota. Os servidores sobem um depois do outro, na ordem da lista.
+ *
+ * Portas e pastas podem ser trocadas por variável de ambiente (`E2E_PORT`, `E2E_DIST`,
+ * `E2E_LOJA_PORT`, `E2E_LOJA_DIST`), para duas rodadas ao mesmo tempo na mesma máquina não disputarem
+ * o servidor nem a pasta do build. Sem elas, vale o de sempre (`dist` na 4317, `dist-sandbox` na 4318).
  */
-const PORT = 4317;
-const SANDBOX_PORT = 4318;
-const SANDBOX_DIR = 'dist-sandbox';
+const PORT = Number(process.env.E2E_PORT ?? 4317);
+const DIST_DIR = process.env.E2E_DIST ?? 'dist';
+const SANDBOX_PORT = Number(process.env.E2E_LOJA_PORT ?? 4318);
+const SANDBOX_DIR = process.env.E2E_LOJA_DIST ?? 'dist-sandbox';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -44,7 +49,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+      command: `npx tsc -b && npx vite build --outDir ${DIST_DIR} && npx vite preview --outDir ${DIST_DIR} --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
