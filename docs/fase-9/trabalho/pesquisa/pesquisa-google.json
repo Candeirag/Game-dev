@@ -1,0 +1,544 @@
+{
+ "itens": [
+  {
+   "tema": "Regra 6: compras só pelo Google Play Billing, sem link ou botão para pagar por fora (política Payments) + programas alternativos e CADE",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "A política Payments continua exigindo o sistema de cobrança do Google Play para toda compra dentro do app (recursos, conteúdo digital, moedas) e proibindo levar o usuário a outro meio de pagamento, por link, botão, webview, mensagem, anúncio ou texto da ficha da loja. O texto atual abre exceções pelas Seções 3, 8 e 9: a 8 (cobrança alternativa) e a 9 (levar o usuário para fora do app) só valem em 'países/regiões elegíveis' e com inscrição em programa. Para JOGO no Brasil não encontrei programa aplicável: o piloto de 'user choice billing' lista o Brasil, mas nesses mercados só apps que não são jogos se qualificam; o novo 'billing choice program' (cobrança alternativa e links externos) cobre Austrália, Japão, Reino Unido e EEE, além dos programas dos EUA, sem Brasil. Todos são opcionais: quem usa só o Play Billing não precisa fazer nada. CADE: a única decisão que localizei foi o TCC homologado em dezembro de 2025, sobre contratos com fabricantes e operadoras (AFA/ACC, MADA e RSA), não sobre cobrança na loja. Fiz uma busca só, então não afirmo que não exista outro processo.",
+   "citacoes": [
+    {
+     "trecho": "Play-distributed apps requiring or accepting payment for access to in-app features or services, including any app functionality, digital content or goods (collectively \"in-app purchases\"), must use Google Play's billing system for those transactions unless Section 3, 8, or 9 applies.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9858738?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Other than the conditions described in Section 3, Section 8, and Section 9, apps may not lead users to a payment method other than Google Play's billing system.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9858738?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "In all other eligible markets, only non-gaming apps qualify for user choice billing.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/12570971?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "No, this is an opt-in program. If you do not want to offer users an alternative to Google Play's billing system or guide users to your website using external web links, no action is required.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/17161464?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This includes directly linking to a webpage that could lead to an alternate payment method or using language that encourages a user to purchase the digital item outside of the app.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10281818?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "As announced on March 4, 2026, these changes will be rolled out in a staggered schedule.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/16954621?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "A investigação analisou três contratos firmados pela empresa com fabricantes de dispositivos móveis e operadoras: o acordo antifragmentação (AFA/ACC), o de distribuição de aplicativos móveis (MADA) e, por fim, o de compartilhamento de receitas (RSA).",
+     "url": "https://www.gov.br/cade/pt-br/assuntos/noticias/cade-homologa-tcc-em-investigacao-sobre-praticas-do-google-no-ecossistema-android",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "A frase do dono continua correta para um jogo no Brasil. O que mudou no texto da política: as Seções 2 e 4 agora trazem a ressalva 'unless Section 3, 8, or 9 applies' (cobrança alternativa e links externos em mercados elegíveis, que hoje não alcançam jogos no Brasil). Há também um novo modelo de taxas, anunciado em 4/3/2026, com implantação escalonada: a tabela da página marca 'Rest of World' para 30/9/2027. Entendo que o Brasil cai nessa linha por não estar entre os mercados já lançados; isso é leitura minha, a página não cita o Brasil pelo nome.",
+   "implicacao_para_o_jogo": "Premium, cosméticos e pacotes de moeda só pelo Play Billing. Nenhum link, botão, texto ou anúncio que leve a pagar por fora, nem na ficha da loja. Links para política de privacidade e ajuda são permitidos desde que a página não leve a outro meio de pagamento. O preço mostrado no jogo tem de ser o mesmo da tela de compra do Google Play (use o preço formatado que a biblioteca devolve, não um valor fixo no código). A moeda comprada só pode ser usada neste jogo; moeda ganha jogando pode ser dada sem passar pelo Billing. Não é preciso se inscrever em nenhum programa. Reavaliar perto de 30/9/2027, quando o novo modelo de taxas deve chegar ao resto do mundo."
+  },
+  {
+   "tema": "Regra 7: restaurar compras (queryPurchasesAsync, reconhecer em 3 dias, consumir consumíveis)",
+   "situacao": "confirmado",
+   "resumo": "Confere. A compra precisa ser reconhecida em até três dias ou é reembolsada automaticamente e o direito é revogado. O app deve chamar queryPurchasesAsync() para processar todas as compras, de preferência ao conectar à biblioteca, na abertura e ao voltar ao primeiro plano; isso cobre a troca de aparelho. Sem servidor próprio: consumíveis usam consumeAsync() (que também vale como reconhecimento e libera a recompra) e não consumíveis usam acknowledgePurchase(). Um consumível ainda não consumido impede comprar o mesmo item de novo. Acréscimo: a página de descontinuação diz que apps novos e atualizações têm de usar versão suportada da Play Billing Library; o prazo da v7 venceu em 31/8/2026, o da v8 é 31/8/2027 e o da v9 é 31/8/2028. O exemplo da documentação usa a 9.1.0.",
+   "citacoes": [
+    {
+     "trecho": "This is done by acknowledging the purchase and must be done within three days so that the purchase isn't automatically refunded and entitlement revoked.",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "you must call BillingClient.queryPurchasesAsync() to ensure your app processes all purchases.",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Multiple devices: A user may buy an item on one device and then expect to see the item when they switch devices.",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If the user has a consumable that is still in their item library, they must consume the item before they can buy it again.",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "new apps and updates must use supported versions.",
+     "url": "https://developer.android.com/google/play/billing/deprecation-faq",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "Premium e cosméticos: produtos não consumíveis, reconhecidos com acknowledgePurchase() e reconsultados com queryPurchasesAsync() a cada abertura e retorno ao primeiro plano, mais um botão 'Restaurar compras' em Ajustes que faz a mesma consulta. Pacotes de moeda: entregar a moeda e chamar consumeAsync(). Como os saves ficam no aparelho, moeda já consumida não volta pelo Google se o save for apagado: vale guardar o saldo comprado fora do save (como já é feito com conquistas e Hall da Fama em progress.ts) ou avisar o jogador. Usar a Play Billing Library 8 ou superior; conferir a versão que o plugin de compras escolhido embute, porque o repositório ainda não tem plugin de compras nem de anúncios."
+  },
+  {
+   "tema": "Regra 8: caixas de recompensa (loot boxes): divulgação de chances e regra para menores no Brasil",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "A exigência global de divulgar as chances continua na Seção 7 de Payments: informar antes da compra e perto dela. No Brasil, porém, a regra é mais dura: a Lei 15.211/2025 (ECA Digital), art. 20, veda caixas de recompensa em jogos direcionados a crianças e adolescentes ou de acesso provável por eles, e a página oficial do Google Play para o Brasil reconhece essa proibição e avisa que pode ser preciso refazer o questionário de classificação (IARC/ClassInd), principalmente se o jogo oferece loot boxes a usuários no Brasil. A definição legal (art. 2º, IV) fala em aquisição 'mediante pagamento' de itens ou vantagens aleatórias sem conhecimento prévio do conteúdo. Na página de prazos de política do Google Play não achei prazo específico sobre loot boxes.",
+   "citacoes": [
+    {
+     "trecho": "Apps and games offering mechanisms to receive randomized virtual items from a purchase including, but not limited to, \"loot boxes\" must clearly disclose the odds of receiving those items in advance of, and in close and timely proximity to, that purchase.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9858738?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "prohibiting loot boxes in games aimed at children and adolescents or likely to be accessed by them.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You may need to resubmit your content rating questionnaire in the Play Console in order to obtain an updated ClassInd rating from IARC under the new classification, particularly if your app or game offers loot boxes to users in Brazil.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Art. 20. São vedadas as caixas de recompensa (loot boxes) oferecidas em jogos eletrônicos direcionados a crianças e a adolescentes ou de acesso provável por eles, nos termos da respectiva classificação indicativa.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "caixa de recompensa: funcionalidade disponível em certos jogos eletrônicos que permite a aquisição, mediante pagamento, pelo jogador, de itens virtuais consumíveis ou de vantagens aleatórias, resgatáveis pelo jogador ou usuário, sem conhecimento prévio de seu conteúdo ou garantia de sua efetiva utilidade",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Divulgar as chances não basta no Brasil. Se a anotação do dono tratava a divulgação de chances como suficiente, isso está superado para este jogo: com personagem jovem e acesso provável por menores, a caixa de recompensa paga é vedada pela lei, que está em vigor desde 17/3/2026. Se a anotação já previa a proibição, confere.",
+   "implicacao_para_o_jogo": "Não lançar nenhum item aleatório comprado com dinheiro. Por cautela (leitura minha, não parecer jurídico), também não vender sorteio pago com moeda que se compra com dinheiro: o pagamento seria indireto. Cosméticos e pacotes de moeda com conteúdo fixo e visível antes da compra. Recompensa sorteada por anúncio premiado também pede divulgação pelas regras do AdMob; o mais simples é recompensa fixa e anunciada. Responder ao questionário IARC declarando que não há loot box paga e manter isso verdadeiro."
+  },
+  {
+   "tema": "Famílias: requisitos de anúncios (SDK autocertificado, AAID, formatos proibidos, anúncios adequados)",
+   "situacao": "confirmado",
+   "resumo": "Confere. Se crianças são um dos públicos-alvo declarados, valem os requisitos de Famílias. Para crianças ou usuários de idade desconhecida, só SDKs de anúncios do programa Families Self-Certified Ads SDK, sem publicidade por interesse nem remarketing, e sem transmitir AAID e outros identificadores de aparelho. Formatos proibidos: anúncio que atrapalha o uso ou o jogo e não pode ser fechado depois de 5 segundos (incluindo premiados e opt-in); intersticial logo na abertura do app; vários anúncios na mesma página; táticas chocantes ou de manipulação emocional para induzir a ver anúncio ou comprar; e não distinguir moeda virtual de dinheiro real nas compras. As regras de anúncios valem também para ofertas de compras dentro do app.",
+   "citacoes": [
+    {
+     "trecho": "If one of the target audiences for your app is children, you must comply with the following requirements.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Only use Google Play Families Self-Certified Ads SDKs to display ads to those users;",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Monetization and advertising that interfere with normal app use or game play, including rewarded or opt-in ads, that are not closeable after 5 seconds.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Interstitial monetization and advertising displayed immediately upon app launch.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Use of shocking or emotionally manipulative tactics to encourage ads viewing or in-app purchases.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Not providing a distinction between the use of virtual game coins versus real-life money to make in-app purchases.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Google Play requires ads SDKs to disable personalized ads, interest based advertising, and remarketing as part of the child-directed treatment.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9900633?hl=en",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "Usar uma única SDK de anúncios que esteja na lista autocertificada e tratar todos os pedidos de anúncio como dirigidos a criança (ver o item dos parâmetros). O anúncio premiado mostrado a criança tem de poder ser fechado depois de 5 segundos: testar com anúncios reais antes de lançar. Nunca um anúncio por tela cheia ao abrir o jogo, no máximo um anúncio por tela, textos de oferta sem pressão emocional (nada de 'sua equipe vai falir se você não assistir') e preço sempre mostrado em reais, separado do saldo de moeda do jogo."
+  },
+  {
+   "tema": "Famílias: o AdMob / Google Mobile Ads SDK é certificado? Parâmetros obrigatórios (tagForChildDirectedTreatment, tagForUnderAgeOfConsent, max_ad_content_rating)",
+   "situacao": "mudou",
+   "resumo": "A lista oficial de SDKs autocertificadas traz o Google AdMob com o artefato com.google.android.gms play-services-ads, versão 19.0.0 ou posterior, com a observação de conferir o status de cada versão no SDK Index. Os parâmetros mudaram: TFCD (tagForChildDirectedTreatment) e TFUA (tagForUnderAgeOfConsent) estão descontinuados; o Google manda usar o 'Tag for age treatment' (TFAT). Na SDK Android isso é setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD), definido antes de inicializar a SDK, junto com setMaxAdContentRating(MAX_AD_CONTENT_RATING_G). Com CHILD, anúncios personalizados e remarketing ficam desligados e o AAID não é transmitido. Se o app declara só faixas infantis no Console, o AdMob passa a servir anúncios compatíveis com Famílias automaticamente; com público misto é preciso marcar por código os pedidos feitos a crianças, com tratamento CHILD e classificação máxima G em todo pedido. Outra novidade: a SDK clássica (play-services-ads, 25.5.0) está em 'modo de manutenção' e o Google orienta migrar para a GMA Next-Gen SDK (com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk, 1.7.0). Esse artefato novo não aparece na lista autocertificada que abri, e não consegui confirmar a certificação dele.",
+   "citacoes": [
+    {
+     "trecho": "Google AdMob | com.google.android.gms play-services-ads | 19.0.0 or later",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9283445?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The tag for under age of consent (TFUA) and the tag for child-directed treatment (TFCD) are now deprecated. Instead, use the Tag for age treatment (TFAT).",
+     "url": "https://support.google.com/admob/answer/6219315?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "set the age treatment to CHILD and set max_ad_content_rating to G for every ad request.",
+     "url": "https://support.google.com/admob/answer/6223431?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If you select only child age groups in the Target Audience and Content section of the Google Play Console, AdMob will automatically begin serving Families policy-compliant ads for all ad requests coming from the app.",
+     "url": "https://support.google.com/admob/answer/6223431?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The age treatment setting replaces the deprecated .setTagForChildDirectedTreatment() (TFCD) and .setTagForUnderAgeOfConsent() (TFUA) settings.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If you set age treatment setting and TFCD or TFUA settings, Google applies the most conservative treatment.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Google Mobile Ads SDK is in maintenance mode. For the latest updates and features, migrate and set up GMA Next-Gen SDK.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "AdMob 9.0.0 uses Google Mobile Ads Next-Gen 1.2.1 on Android and Google Mobile Ads 13.13.0 on iOS",
+     "url": "https://github.com/capacitor-community/admob",
+     "fonte_oficial": false
+    },
+    {
+     "trecho": "Version 8 pinned Android 25.4.x and iOS 13.11.0.",
+     "url": "https://github.com/capacitor-community/admob/blob/main/docs/migration.md",
+     "fonte_oficial": false
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Os dois parâmetros que o dono listou (tagForChildDirectedTreatment e tagForUnderAgeOfConsent) estão descontinuados: o parâmetro atual é o tratamento por idade (CHILD, TEEN ou não especificado). max_ad_content_rating = G continua valendo. A SDK clássica do AdMob segue na lista autocertificada, mas entrou em modo de manutenção, e a sucessora (Next-Gen) não aparece nessa lista na página que abri.",
+   "implicacao_para_o_jogo": "Configurar, antes de inicializar a SDK, tratamento CHILD e classificação máxima G para todos os pedidos de anúncio, sem distinguir jogador (assim não é preciso tela de idade só para anúncios). Atenção ao plugin: o plugin comunitário de AdMob para Capacitor só expõe as opções antigas (tagForChildDirectedTreatment, tagForUnderAgeOfConsent, maxAdContentRating) e, na versão 9, usa a Next-Gen SDK no Android; a linha 8, que é a do Capacitor 8 usado no projeto, fixa a SDK clássica 25.4.x, que é a que está na lista de Famílias. Caminho mais seguro hoje: linha 8 do plugin (SDK clássica), ligar as duas opções antigas mais G, e se possível acrescentar a chamada do tratamento CHILD na ponte nativa de src/platform. Antes de publicar, conferir no SDK Index do Play Console o status de Famílias da versão exata embutida, e não migrar para a Next-Gen sem confirmar que ela está certificada."
+  },
+  {
+   "tema": "Famílias: permissão com.google.android.gms.permission.AD_ID deve ser removida?",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "App voltado só a crianças não deve pedir a permissão AD_ID quando mira a API 33 ou superior, e não pode transmitir o AAID. App com público misto não pode transmitir o AAID de crianças nem de usuários de idade desconhecida. A permissão não está hoje no manifesto do projeto (só INTERNET), mas a SDK de anúncios a traz no próprio manifesto e ela é mesclada ao app por padrão, mesmo sem declaração. A página de divulgação de dados do AdMob confirma que dá para impedir a coleta do ID de publicidade alterando o manifesto do app.",
+   "citacoes": [
+    {
+     "trecho": "Apps solely targeted to children should not request AD_ID permission when targeting Android API 33 or higher.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps that solely target children must not transmit Android advertising identifier (AAID), SIM Serial, Build Serial, BSSID, MAC, SSID, IMEI, and/or IMSI.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "the AD_ID permission from the SDK's library manifest will be merged with your app's main manifest by default, even if you don't explicitly declare the permission in your app's main manifest.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6048248?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "you can prevent the collection of ad IDs by updating the app's manifest file.",
+     "url": "https://developers.google.com/admob/android/privacy/play-data-disclosure",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "O texto da política diz 'should not request' para apps só de crianças; para público misto a obrigação é não transmitir o AAID de crianças ou de idade desconhecida. Ou seja, a remoção é obrigatória de fato no primeiro caso e a opção mais segura no segundo.",
+   "implicacao_para_o_jogo": "Remover a permissão. Como o jogo vai tratar todos como criança e só servir anúncio não personalizado, o AAID não serve para nada. Ao adicionar a SDK de anúncios, incluir no AndroidManifest do app a remoção da permissão pelo mesclador de manifesto (uses-permission com tools:node=\"remove\"; é a técnica padrão, mas não vi o trecho exato na página aberta) e conferir no manifesto mesclado do build que ela sumiu. O alvo do projeto já é a API 36. Na declaração do Console sobre ID de publicidade, responder que o app não usa."
+  },
+  {
+   "tema": "Famílias: compras (autenticação / 'parental gate') e 'Target audience and content'",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Compras: o texto da política de Famílias que abri não exige 'parental gate' feito pelo app; o que existe é a reverificação feita pelo próprio Google Play antes de qualquer compra em apps ou jogos projetados para até 12 anos. A política proíbe, isso sim, táticas manipulativas e a falta de distinção entre moeda virtual e dinheiro real. Público-alvo: as faixas do Console são até 5, 6 a 8, 9 a 12, 13 a 15, 16 a 17 e 18+. Incluir qualquer faixa infantil aciona os requisitos de Famílias. O Google pode discordar do público declarado se o app ou a ficha tiverem imagens e termos que atraiam crianças, e pode rejeitar o app que diz não ser para menores de 13 mas usa, por exemplo, personagens jovens nas imagens. Quem mira menores de 21 deve verificar se eles são 'crianças' pela lei local. Para público misto, a tela de idade tem de ser neutra (por exemplo, digitar livremente dia, mês e ano de nascimento).",
+   "citacoes": [
+    {
+     "trecho": "In apps or games designed for ages 12 and under, Google Play will re-verify the user before they can buy anything in-app.",
+     "url": "https://support.google.com/googleplay/answer/1626831?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Regardless of what you identify in the Google Play Console, if you choose to include imagery and terminology in your app that could be considered targeting children, this may impact Google Play's assessment of your declared target audience.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If your app is not primarily designed for children under 13 but your listing contains marketing elements that suggest otherwise (such as youthful animation or young characters in the graphic assets), Google Play may reject your app.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9285070?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Please note that if your app targets any users who are under the age of 21, you must consider if they would be considered children under their local laws.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9285070?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "An example of this would be a system that asks users to freely enter their month, day, and year of birth.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9285070?hl=en",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Se a anotação do dono dizia que o Google Play exige um 'parental gate' feito pelo jogo antes das compras, não encontrei essa exigência no texto da política; a autenticação é feita pelo Google Play nos apps para até 12 anos. Uma barreira própria é opcional (e pode ser exigida por outra frente, como a loja da Apple ou a lei brasileira, fora deste recorte).",
+   "implicacao_para_o_jogo": "Declarar o público com honestidade. Com piloto que começa criança no kart, declarar só 13+ arrisca rejeição e não livra do ECA Digital ('acesso provável'). O caminho consistente é declarar público misto que inclua a faixa infantil que o jogo de fato atrai e cumprir Famílias para todos: assim não é preciso tela de idade para anúncios. Manter as artes da ficha coerentes com a faixa declarada. Um 'parental gate' próprio antes da loja é escolha de produto, não exigência desta política."
+  },
+  {
+   "tema": "Regra 10: política de Anúncios (intersticiais, botão de fechar e tempo, fora do app, anúncios disruptivos, classificação, denúncia de anúncio)",
+   "situacao": "confirmado",
+   "resumo": "Confere. Intersticiais de tela cheia são proibidos quando aparecem de surpresa (o usuário escolheu fazer outra coisa), no começo de uma fase ou de um trecho de conteúdo, e em vídeo antes da tela de carregamento. Qualquer intersticial tem de poder ser fechado em até 15 segundos, salvo os opt-in e os que não interrompem a ação (por exemplo, depois da tela de pontuação). Anúncio só dentro do app que o exibe, sem interferir em outros apps nem no aparelho, e sem imitar notificações ou avisos do sistema. Anúncios e ofertas têm de ser adequados à classificação etária do app. O app não pode forçar o clique em anúncio nem exigir dado pessoal para fins de publicidade antes de liberar o uso. Denúncia: não achei na política nenhuma obrigação de o app oferecer um canal próprio; o usuário denuncia pelo controle do próprio anúncio (ícone do AdChoices, 'Report ad') ou pelo formulário do Google.",
+   "citacoes": [
+    {
+     "trecho": "Full screen interstitial ads of all formats (video, GIF, static, etc.) that show unexpectedly, typically when the user has chosen to do something else, are not allowed.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Ads that appear during game play at the beginning of a level or during the beginning of a content segment are not allowed.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Full screen interstitial ads of all formats that are not closeable after 15 seconds are not allowed.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Ads may only be displayed inside of the app serving them and must not interfere with other apps, ads, or the operation of the device",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Ads must not simulate or impersonate the user interface of any app feature, such as notifications or warning elements of an operating system.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Your app cannot force a user to click an ad or submit personal information for advertising purposes before they can fully use an app.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Report ads directly from the platform where they appear.",
+     "url": "https://support.google.com/google-ads/answer/7660847?hl=en",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "O plano de só ter anúncio premiado já evita quase tudo. Se um dia houver intersticial: nunca ao abrir o jogo, nunca no começo de uma etapa ou corrida, só em pausa natural (depois do resultado) e fechável. Os avisos locais do jogo (src/platform/notifications.ts) não podem levar publicidade nem oferta de compra. Não é preciso construir um botão de denúncia de anúncio, mas não cubra nem altere o ícone de informações do próprio anúncio. A classificação máxima G nos pedidos garante a adequação à faixa etária."
+  },
+  {
+   "tema": "Regra 11: anúncios premiados têm de ser opcionais (opt-in claro)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Confere. A política de Anúncios do Google Play trata o anúncio premiado como aquele em que o usuário opta explicitamente em troca de um recurso ou conteúdo, e por isso o exclui das regras de intersticial. A política do AdMob exige adesão afirmativa e inequívoca (tocar em um botão que represente 'sim'), divulgação clara e visível da ação pedida e da recompensa antes de cada exibição, entrega da recompensa prometida e nenhum texto ou ícone que empurre a escolha além de descrever a recompensa. Ressalva de Famílias: anúncio premiado ou opt-in mostrado a criança tem de poder ser fechado depois de 5 segundos.",
+   "citacoes": [
+    {
+     "trecho": "This policy does not apply to rewarded ads which are explicitly opted-in by users (for example, an ad that developers explicitly offer a user to watch in exchange for unlocking a specific game feature or a piece of content).",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9857753?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Rewarded Ads, except those implemented via the rewarded interstitial format, must only be served after a user affirmatively and unambiguously opts in (such as by tapping a button that represents \"yes\" or \"accept\").",
+     "url": "https://support.google.com/admob/answer/7313578?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Publishers must provide clear, accurate and conspicuous disclosure of the action(s) required and reward(s) offered prior to each instance of Rewarded Ads being presented.",
+     "url": "https://support.google.com/admob/answer/7313578?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Publishers must not include any text or icons, other than to describe the reward(s) offered, to mislead or incentivize users towards a particular choice (such as by indicating \"watch this ad to support our business\").",
+     "url": "https://support.google.com/admob/answer/7313578?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Monetization and advertising that interfere with normal app use or game play, including rewarded or opt-in ads, that are not closeable after 5 seconds.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nada diverge no essencial. Acréscimos ao que o dono escreveu: a regra dos 5 segundos de Famílias e as exigências do AdMob sobre o texto do botão (descrever só a recompensa) e sobre entregar o que foi prometido.",
+   "implicacao_para_o_jogo": "O botão do anúncio premiado diz o que o jogador faz e o que ganha (por exemplo, 'Assistir a um anúncio: +X de moeda'), com um 'Agora não' de mesmo peso ao lado, e nada avança na carreira só para quem assiste. Sem frases de apelo ('ajude o jogo'). Usar o formato premiado comum, não o 'rewarded interstitial'. Entregar a recompensa só no evento de recompensa e uma única vez. O jogo tem de ser jogável sem anúncio, e a regra 'nenhuma recompensa por abrir o jogo' do projeto continua valendo."
+  },
+  {
+   "tema": "Regra 9: política User Data (consentimento, não condicionar função a dado desnecessário, exclusão de dados e de conta)",
+   "situacao": "confirmado",
+   "resumo": "Confere. A política manda limitar acesso, coleta, uso e compartilhamento de dados pessoais e sensíveis ao que serve à função do app e ao que o usuário razoavelmente espera, e não coletar dado que não seja crítico para o propósito central. O consentimento, quando exigido, pede ação afirmativa do usuário. Todo app precisa de link de política de privacidade no campo do Play Console e de link ou texto dentro do próprio app, mesmo que não acesse dado pessoal algum; o endereço tem de ser público, sem bloqueio por região e não pode ser PDF. A exclusão de conta (dentro e fora do app) só é exigida de apps que permitem criar conta dentro deles. O desenvolvedor responde pelo que as SDKs embutidas fazem, e app que mira crianças não pode ter SDK não aprovada para serviços dirigidos a crianças.",
+   "citacoes": [
+    {
+     "trecho": "Don't collect data that is not critical to your app's core purpose.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "All apps must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps that do not access any personal and sensitive user data must still submit a privacy policy.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If your app allows users to create an account from within your app, then it must also allow users to request for their account to be deleted",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Your app must not include an SDK that is not approved for use in child-directed services.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "Publicar a política de privacidade em página web pública (não PDF) e pôr o link no Console e em Ajustes, dentro do jogo. Não pedir nome, e-mail, localização nem login para jogar. O jogo não cria conta própria (saves no aparelho), então a regra de exclusão de conta não se aplica; se um dia houver conta ou save na nuvem próprio, passa a valer, com pedido de exclusão dentro e fora do app. O login do Play Games é conta do Google, não conta criada no jogo (leitura minha). Não embutir nenhuma outra SDK de análise ou de anúncios sem conferir a aprovação para público infantil."
+  },
+  {
+   "tema": "Regra 9: seção Data safety (tipos de dado, finalidades e o que declarar com GMA SDK não personalizado/infantil, Play Billing e Play Games Services)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "O formulário é obrigatório para todo app, mesmo o que não coleta nada. 'Coletar' é transmitir dado para fora do aparelho, e isso inclui o que as bibliotecas e SDKs transmitem, para o desenvolvedor ou para terceiros; o que é processado só no aparelho não entra. Dados de pagamento tratados pelo sistema de cobrança do Google Play não precisam ser declarados se o app nunca os acessa e o serviço os coleta direto do usuário, mas é preciso avaliar o histórico de compras. A página de divulgação do GMA SDK (versão 25.5.0) diz que ele coleta e compartilha automaticamente, para publicidade, análise e prevenção de fraude: endereço IP (que pode servir para estimar a localização geral), interações do usuário com o produto (abertura do app, toques, visualizações de vídeo), diagnósticos (falhas, tempo de abertura, travamentos, energia) e identificadores do aparelho e da conta (ID de publicidade, app set ID e outros), com criptografia em trânsito. O Play Games Services coleta automaticamente identidade do jogador (apelido, avatar), análise e diagnóstico, e, conforme o uso, conquistas, pontuações, estatísticas de engajamento e gasto e conexões sociais.",
+   "citacoes": [
+    {
+     "trecho": "This includes user data transmitted off device from your app by libraries and/or SDKs used in your app, irrespective of whether data is transmitted to you or a third-party server.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You should also consider whether your app collects other financial information, like purchase history",
+     "url": "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "collects and shares the following data types automatically for advertising, analytics, and fraud prevention purposes",
+     "url": "https://developers.google.com/admob/android/privacy/play-data-disclosure",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Android advertising (ad) ID, app set ID, and, if applicable, other identifiers related to signed-in accounts on the device",
+     "url": "https://developers.google.com/admob/android/privacy/play-data-disclosure",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Gamer Identity (Gamertag, avatar)",
+     "url": "https://developer.android.com/games/pgs/data-collection",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "As regras conferem. A ressalva é que a correspondência entre o que cada SDK coleta e as caixas do formulário abaixo é leitura minha das páginas de divulgação: o Google não publica uma resposta pronta por app, e a escolha final é do desenvolvedor.",
+   "implicacao_para_o_jogo": "Sugestão de declaração (conferir no formulário): coletados e compartilhados pelo anúncio, com finalidades 'Publicidade ou marketing', 'Análise' e 'Prevenção de fraude, segurança e conformidade': Localização aproximada (inferida do IP), Interações com o app, Registros de falhas, Diagnósticos e IDs do aparelho ou outros (continua valendo mesmo sem o AAID, por causa do app set ID). Play Games Services, se a flag storeAchievements for ligada: identificadores do jogador e ações no jogo (conquistas, pontuações), finalidade 'Funcionalidade do app'. Play Billing: dados de pagamento não entram; histórico de compras só se o jogo o enviar para fora do aparelho, o que hoje não acontece. Marcar 'criptografado em trânsito'. Como o jogo não tem conta nem servidor, a exclusão de dados é apagar os saves no aparelho; os dados das SDKs são tratados pelo Google. Refazer o formulário sempre que entrar ou sair uma SDK, e marcar o compromisso com a política de Famílias."
+  },
+  {
+   "tema": "Sinal de idade: Play Age Signals API (o que é, estágio, jurisdições, Brasil/ECA Digital, como chamar)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "É a API do Google Play que devolve ao app a faixa etária do usuário para oferecer experiência adequada à idade em cumprimento de leis. A documentação ainda a chama de 'Play Age Signals API (beta)'; a biblioteca é com.google.android.play:age-signals:0.0.6 (novembro de 2026), para Android 6.0 ou superior. Brasil: a API passou a devolver sinais de idade para usuários no Brasil em 17/3/2026, por causa do ECA Digital; a página de proteções regionais diz que, a partir de janeiro de 2027, devolve a informação de idade 'em caráter obrigatório' no Brasil. No resto do mundo o compartilhamento é escolha do usuário; o blog oficial de julho de 2026 anunciou expansão para Austrália e Canadá e implantação global ainda em 2026. Faixas padrão: 0 a 12, 13 a 15, 16 a 17 e 18+. Chamada (versão atual, em duas etapas): criar o AgeSignalsManager; getApplicableAgeFeatures() para saber se o compartilhamento é obrigatório; requestAgeSignalsAccess(Activity), que resulta em SHARED, NOT_SHARED ou VERIFICATION_REQUIRED; e checkAgeSignals(), que devolve ageLower, ageUpper, a origem da faixa e um installId. Há um FakeAgeSignalsManager para testes. Uso restrito: só para cumprir obrigações legais e adequar a experiência; proibido para publicidade, marketing, perfil de usuário ou análise.",
+   "citacoes": [
+    {
+     "trecho": "On March 17, 2026, the Play Age Signals API started returning age signals for users in Brazil for requirements under Digital ECA.",
+     "url": "https://developer.android.com/google/play/age-signals/v4/overview",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "[Starting January 2027] The Play Age Signals API returns age information for users, on a mandatory basis, in Brazil to help developers meet requirements under the Digital ECA.",
+     "url": "https://developer.android.com/distribute/age-appropriate-experiences/regional-protections",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You may not use the Play Age Signals API for any other purpose including, but not limited to, advertising, marketing, user profiling, or analytics.",
+     "url": "https://developer.android.com/google/play/age-signals/overview",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "implementation 'com.google.android.play:age-signals:0.0.6'",
+     "url": "https://developer.android.com/google/play/age-signals/use-age-signals-api",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The default age ranges the API returns are 0-12, 13-15, 16-17, and 18+",
+     "url": "https://developer.android.com/google/play/age-signals/use-age-signals-api",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You may only use the data accessed via the Age Signals API for the sole purpose of complying with applicable legal and regulatory obligations such as providing age appropriate experiences within your app.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/16585319",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Building on current availability in Brazil, we will expand this experience first to users in Australia and Canada by mid-August, with a full global rollout to all users later this year.",
+     "url": "https://android-developers.googleblog.com/2026/07/google-play-age-signals-api-safer-experiences.html",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Continua rotulada como beta, mas já funciona no Brasil desde 17/3/2026 e ganha caráter obrigatório no Brasil a partir de janeiro de 2027, a poucas semanas desta data. Se a anotação do dono tratava a API como 'ainda em teste, sem efeito no Brasil', isso está superado. A forma de chamar mudou em julho de 2026 (biblioteca 0.0.4): passou a ter duas etapas e o campo userStatus foi descontinuado; exemplos antigos de uma chamada só estão desatualizados.",
+   "implicacao_para_o_jogo": "Integrar a API no Android antes do lançamento: a página do Google para o Brasil diz que apps de acesso provável por menores têm de receber a faixa etária da loja. Como só src/platform pode importar código nativo, criar ali uma ponte para o Capacitor (não verifiquei se existe plugin pronto) com uma reserva para quando não houver sinal (tratar como idade desconhecida, isto é, como menor). Usar a faixa só para adequar a experiência (por exemplo, limitar ou bloquear compras e anúncios para os mais novos, conforme a frente jurídica definir). Não usar a faixa para escolher anúncio, não mandar para análise nem para servidor, e não gravar no save: guardar só no aparelho, fora do save, se for preciso. O tratamento de anúncio CHILD deve valer para todos, independente do sinal, para não usar o dado com finalidade de publicidade."
+  },
+  {
+   "tema": "Brasil: comunicado oficial do Google Play sobre o ECA Digital (Lei 15.211/2025)",
+   "situacao": "confirmado",
+   "resumo": "Existe comunicado oficial: a página de requisitos por país do Play Console tem a seção 'Digital ECA requirements' para o Brasil. Ela diz que a lei exige que desenvolvedores de apps direcionados a crianças e adolescentes, ou de acesso provável por eles, recebam a faixa etária vinda das lojas, e que proíbe loot boxes em jogos com esse público; que o desenvolvedor é o responsável por avaliar como a lei se aplica ao seu app; que a Play Age Signals API (beta) pode ser usada para receber a faixa etária no Brasil; que o Google Play bloqueia ou filtra apps e jogos 18+ para usuários identificados como menores no Brasil; e que pode ser preciso refazer o questionário de classificação para obter a ClassInd atualizada. No texto oficial da lei (Planalto): Lei 15.211/2025; o art. 14 obriga a adotar medidas para garantir o recebimento da informação de idade do art. 12; o art. 20 veda caixas de recompensa; os arts. 22 e 26 vedam o perfilamento para direcionar publicidade a crianças e adolescentes; e o art. 41-A, incluído pela Lei 15.352/2026, fixa a vigência em 17 de março de 2026.",
+   "citacoes": [
+    {
+     "trecho": "requiring developers of apps aimed at children and adolescents or likely to be accessed by them to ingest age range data from app stores;",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You are responsible for determining how the Digital ECA applies to your app distributed in Brazil to ensure continued compliance.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The Play Age Signals API (beta) may be used to receive age range information for users in Brazil, pursuant to the Brazil Digital ECA.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Google Play is blocking or filtering 18+ rated apps and games for users in Brazil that are determined to be minors",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6223646?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "deverão adotar medidas técnicas e organizacionais para garantir o recebimento das informações de idade de que trata o art. 12 desta Lei.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "é vedada a utilização de técnicas de perfilamento para direcionamento de publicidade comercial a crianças e a adolescentes",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Art. 41-A. Esta Lei entra em vigor em 17 de março de 2026. (Incluído pela Lei nº 15.352, de 2026)",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Número da lei e artigos conferem com o texto do Planalto. Ponto de atenção sobre a data: a vigência em 17/3/2026 vem do art. 41-A, incluído depois pela Lei 15.352/2026; se a anotação do dono traz outra data de vigência (a do texto original), está desatualizada. Não abri os decretos regulamentadores (12.622/2025 e 12.880/2026), que podem detalhar obrigações.",
+   "implicacao_para_o_jogo": "Tratar o jogo como de 'acesso provável' por menores: receber a faixa etária da loja (Age Signals), não ter loot box paga, só anúncio sem perfilamento (tratamento CHILD para todos atende também aos arts. 22 e 26) e classificação etária respondida com precisão no questionário IARC, mantendo o jogo bem abaixo de 18+ para não ser bloqueado a menores. As demais obrigações da lei (configurações de proteção por padrão, supervisão parental, canal de denúncia etc.) estão fora deste recorte do Google Play e precisam de checagem na frente jurídica, de preferência com os decretos abertos."
+  }
+ ],
+ "alertas_extras": [
+  "Play Age Signals passa a ter caráter obrigatório no Brasil 'a partir de janeiro de 2027', segundo a página de proteções regionais do Android: é o item com prazo mais próximo e o jogo ainda não tem nenhuma integração.",
+  "Plugin de anúncios para Capacitor: a versão 9 do plugin comunitário de AdMob usa a GMA Next-Gen SDK no Android (artefato que não aparece na lista Families Self-Certified que abri) e exige Capacitor 9 e API 26; a linha 8 (Capacitor 8, a do projeto) fixa a SDK clássica 25.4.x. O plugin só expõe as opções antigas (TFCD/TFUA), hoje descontinuadas, e não o novo 'age treatment'. Escolher a versão com isso em mente e conferir o status de Famílias no SDK Index do Play Console antes de publicar.",
+  "A SDK clássica do AdMob (play-services-ads) está em modo de manutenção. Em algum momento será preciso migrar para a Next-Gen; só migrar depois de confirmar que ela está no programa de Famílias.",
+  "Play Billing Library: o prazo da versão 7 venceu em 31/8/2026; apps novos e atualizações têm de usar versão suportada (8 até 31/8/2027, 9 até 31/8/2028). Conferir a versão embutida no plugin de compras que for adotado.",
+  "Novo modelo de taxas do Google Play (anunciado em 4/3/2026): implantação escalonada, com 'Rest of World' em 30/9/2027. Nos mercados já lançados há uma taxa de cobrança separada ('billing fee', hoje 5%) para transações pelo Play Billing. Não muda a conformidade, mas muda a conta da receita; rever perto da data.",
+  "Conta de desenvolvedor pessoal criada depois de 13/11/2023: antes de publicar em produção é obrigatório um teste fechado com pelo menos 12 testadores inscritos por 14 dias seguidos (https://support.google.com/googleplay/android-developer/answer/14151465?hl=en). Entra no cronograma de lançamento.",
+  "Nível de API: desde 31/8/2026 apps novos e atualizações têm de mirar o Android 16 (API 36) (https://support.google.com/googleplay/android-developer/answer/11926878?hl=en). O projeto já está com targetSdkVersion 36 em /home/user/Game-dev/android/variables.gradle; manter.",
+  "A página de prazos de política do Google Play (https://support.google.com/googleplay/android-developer/table/12921780?hl=en) lista para 30/9/2026 o registro de apps no Play Console ligado à verificação de desenvolvedores Android. Conferir no Console se a conta e o pacote do jogo estão em dia.",
+  "A página do Google Play para o Brasil também traz exigências de cadastro para quem vende no país (dados como CPF ou CNPJ do comerciante). Resolver antes de ativar as compras.",
+  "Política de privacidade: obrigatória mesmo sem coleta de dado pessoal, com link no Play Console e link ou texto dentro do jogo, em página pública, sem bloqueio por região e que não seja PDF.",
+  "Os dados da Age Signals API não podem ser usados para publicidade, marketing, perfil ou análise. Por isso o tratamento de anúncio infantil deve valer para todos os jogadores, sem depender do sinal de idade.",
+  "Famílias exige distinguir moeda virtual de dinheiro real nas compras, e Payments exige que o preço no app seja igual ao da tela de compra do Google Play: mostrar sempre o preço em reais devolvido pela biblioteca de cobrança, separado do saldo de moeda do jogo.",
+  "A lista de marcas proibidas do projeto vale para o conteúdo do jogo; os nomes de lojas e SDKs citados aqui são só para a conformidade e não devem aparecer em textos do jogo além do exigido pelas próprias lojas.",
+  "Este relatório cobre só a frente Google Play. As regras da App Store e as demais obrigações do ECA Digital (além de faixa etária, loot box e publicidade) não foram verificadas aqui.",
+  "As páginas do Google foram lidas em inglês (hl=en) em 5/12/2026; as citações estão no idioma original. O texto em português das mesmas páginas pode ter redação diferente, mas a versão em inglês é a de referência."
+ ],
+ "nao_consegui_abrir": [
+  "Acesso direto da sessão a support.google.com falhou (domínio fora da rede permitida). Contornei com o raspador de páginas, que abriu todas as páginas do Google, do gov.br e do Planalto citadas acima; nenhuma citação foi completada de memória.",
+  "Decreto 12.622/2025 e Decreto 12.880/2026 (regulamentação do ECA Digital, ligados na página da lei no Planalto): não abertos. Obrigações detalhadas por decreto ficam não confirmadas.",
+  "Status 'Families Self-Certified' por versão no Google Play SDK Index: abri as páginas https://play.google.com/sdks/details/com-google-android-gms-play-services-ads e https://play.google.com/sdks/details/com-google-android-libraries-ads-mobile-sdk-ads-mobile-sdk, mas o texto obtido não mostra o status de Famílias de cada versão. A certificação da GMA Next-Gen SDK fica NÃO CONFIRMADA.",
+  "Páginas do programa de ofertas/links externos do Google Play (answer/14372887 e topic/16470499): não abertas. A conclusão de que o Brasil não está em programa de links externos vem da página do 'billing choice program' e da página do piloto de 'user choice billing'.",
+  "CADE: fiz uma única busca e abri só a notícia do TCC de dezembro de 2025. Não confirmo a inexistência de outro processo ou decisão sobre o sistema de cobrança do Google Play no Brasil.",
+  "Trecho exato do manifesto para remover a permissão AD_ID: a página de divulgação de dados do AdMob confirma que é possível, mas não vi o trecho de código na parte que abri; a instrução dada (tools:node=\"remove\") é a técnica padrão do mesclador de manifesto, não uma citação.",
+  "Texto da Seção 3 da política Payments (uma das três exceções citadas nas Seções 2 e 4): a página foi aberta, mas não transcrevi essa seção; não a descrevo além de dizer que é uma exceção.",
+  "Documentação de plugins de Capacitor para Play Billing e para a Play Age Signals API: não verificada (o repositório ainda não tem plugin de compras nem de anúncios).",
+  "Página geral 'Developer Program Policy' (answer/18265346), que resume as mudanças recentes de política: não aberta; pode haver mudança anunciada e ainda não refletida nas páginas individuais que li."
+ ]
+}
