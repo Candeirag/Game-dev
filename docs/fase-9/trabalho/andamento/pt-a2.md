@@ -24,13 +24,21 @@ Medições e scripts de apoio (fora do repositório): `/tmp/claude-0/s/765227279
   (o teste novo dos desenhos está em `e2e/ritmo.spec.ts`).
 - `scripts/medir-transmissao.mjs` (a medição dentro do repositório, com `--comparar`).
 
+- `e2e/fluxo-principal.spec.ts`, `e2e/prints-fase-4.spec.ts`, `e2e/telas.spec.ts` = 115 passaram.
+- `npm run perf` comparado (1 rodada): transmissão 24,1 → 58,0 quadros/s, p95 50 → 17 ms, thread
+  100% → 21% (`perf-comparado.txt`); a rodada de 3 saiu ruidosa (`perf-comparado-3.txt`).
+- `docs/fase-9/desempenho-transmissao.md` escrito (falta só a linha `PERF_LINHA`).
+- Relógio dormindo à espera do jogador acorda com qualquer mudança da loja e com `start()`.
+
 ## Pela metade
 
-- (nada)
+- Mudança de tamanho do canvas: o desenho síncrono (`drawNow`) saiu, porque custava ~25 ms no toque
+  da largada com a CPU 4×. Agora o tamanho novo é anotado (`pendingSize`, em `RaceCanvas.tsx`) e
+  aplicado no desenho seguinte. `tsc`, Biome e `tests/frameLoop.test.ts` passam; FALTA rodar de novo
+  `e2e/ritmo.spec.ts` + `e2e/movimento.spec.ts` e a comparação de imagens com essa versão.
 
 ## Falta
 
-- conferir `e2e/telas.spec.ts`, `fluxo-principal`, `prints-fase-4`
-- `npm run perf` de depois
-- `docs/fase-9/desempenho-transmissao.md`
+- trocar `PERF_LINHA` no documento
 - `npm run check:fast`
+- encerrar os `vite preview` das portas 4331 a 4333 (subidos por este pacote)
