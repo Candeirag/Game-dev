@@ -480,7 +480,7 @@ export function stepCamera(current: SceneCamera, goal: SceneCamera, dt: number, 
 /** Desenha um quadro. `width` e `height` em pixels CSS; o contexto já está na escala do dispositivo. */
 export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory: SceneMemory, width: number, height: number, now: number): void {
   const { timeline, circuit, art, time } = input;
-  // Nunca negativo: um desenho feito fora do quadro (mudança de tamanho) pode ter o relógio um fio à frente do quadro seguinte.
+  // Nunca negativo, venha o relógio de onde vier.
   const dt = memory.lastFrame ? Math.max(0, Math.min(0.1, (now - memory.lastFrame) / 1000)) : 0.016;
   memory.lastFrame = now;
   // O veículo é o da categoria da corrida: do kart de entrada ao Monoposto Grand Prix, cada um com o seu tamanho.

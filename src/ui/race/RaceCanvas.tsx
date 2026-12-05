@@ -105,6 +105,8 @@ export const RaceCanvas = memo(function RaceCanvas({
     let width = 0;
     let height = 0;
     let ratio = 1;
+    /** O tamanho medido que ainda não foi aplicado ao canvas (ver `measure`). */
+    let pendingSize: { width: number; height: number; ratio: number } | null = null;
     /** O tempo de corrida do último desenho: enquanto o relógio não sair dele, a imagem não mudou. */
     let drawnTime = Number.NaN;
 
@@ -117,6 +119,12 @@ export const RaceCanvas = memo(function RaceCanvas({
       draw: (now, resumed) => {
         // Depois de um descanso, o tempo parado não entra nas suavizações (a câmera e os carros não pulam).
         if (resumed) memory.current.lastFrame = 0;
+        if (pendingSize) {
+          ({ width, height, ratio } = pendingSize);
+          pendingSize = null;
+          element.width = Math.round(width * ratio);
+          element.height = Math.round(height * ratio);
+        }
         drawnTime = timeRef.current;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         drawScene(context, { ...latest.current, time: drawnTime }, memory.current, width, height, now);
@@ -126,28 +134,27 @@ export const RaceCanvas = memo(function RaceCanvas({
     });
     loop.current = frames;
 
-    const resize = () => {
+    // Atribuir o tamanho limpa o canvas, mesmo quando ele não muda. Por isso o tamanho novo só é
+    // anotado aqui, se mudou de verdade, e aplicado no próximo desenho, que redesenha na mesma hora:
+    // a tela nunca mostra o canvas vazio (por um quadro, mostra a imagem antiga no espaço novo).
+    const measure = () => {
       const rect = box.getBoundingClientRect();
-      const nextRatio = Math.min(BROADCAST_RENDER.MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
-      const nextWidth = Math.max(1, Math.round(rect.width));
-      const nextHeight = Math.max(1, Math.round(rect.height));
-      // Atribuir o tamanho limpa o canvas, mesmo quando ele não muda: só mexe se mudou de verdade.
-      if (nextWidth === width && nextHeight === height && nextRatio === ratio) return;
-      ratio = nextRatio;
-      width = nextWidth;
-      height = nextHeight;
-      element.width = Math.round(width * ratio);
-      element.height = Math.round(height * ratio);
-      // O canvas acabou de ser limpo: desenha na hora, antes de a tela ser pintada, e deixa o
-      // enquadramento assentar no tamanho novo.
-      frames.drawNow();
+      const next = {
+        width: Math.max(1, Math.round(rect.width)),
+        height: Math.max(1, Math.round(rect.height)),
+        ratio: Math.min(BROADCAST_RENDER.MAX_PIXEL_RATIO, window.devicePixelRatio || 1),
+      };
+      const current = pendingSize ?? { width, height, ratio };
+      if (next.width === current.width && next.height === current.height && next.ratio === current.ratio) return;
+      pendingSize = next;
+      // O enquadramento muda com o tamanho: a câmera ainda vai assentar no espaço novo.
       frames.invalidate(true);
     };
-    resize();
-    const observer = new ResizeObserver(resize);
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(box);
     // A densidade de pixels muda sem o canvas mudar de tamanho (zoom do navegador, outra tela).
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', measure);
 
     // O que muda a imagem sem passar por este componente: o tempo da corrida, as imagens dos carros e
     // do cenário quando carregam, o capacete escolhido e as fontes dos rótulos.
@@ -164,7 +171,7 @@ export const RaceCanvas = memo(function RaceCanvas({
       frames.stop();
       loop.current = null;
       observer.disconnect();
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', measure);
       stopTime();
       stopCars();
       stopScenery();

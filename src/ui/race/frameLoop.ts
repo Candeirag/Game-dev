@@ -61,8 +61,6 @@ export interface FrameLoop {
    * movimento: outra câmera, outro carro em foco, outro tamanho).
    */
   invalidate(settle?: boolean): void;
-  /** Desenha agora, sem esperar o quadro (o canvas acabou de ser limpo por uma mudança de tamanho). */
-  drawNow(): void;
   /** Página à vista ou oculta. Oculta, o laço não pede quadros; na volta, sai um desenho. */
   setVisible(visible: boolean): void;
   /** Quantos desenhos o laço já fez. */
@@ -159,17 +157,6 @@ export function createFrameLoop(options: FrameLoopOptions): FrameLoop {
       dirty = true;
       if (settle) settleUntil = host.now() + settleMs;
       wake();
-    },
-    drawNow() {
-      if (!started || !visible) {
-        dirty = true;
-        return;
-      }
-      const now = host.now();
-      // Dormindo (sem quadro pedido), este desenho não continua o anterior.
-      const resumed = handle === null;
-      slot = now;
-      paint(now, resumed);
     },
     setVisible(value) {
       if (value === visible) return;

@@ -283,42 +283,15 @@ describe('invalidate', () => {
   it('antes de começar e depois de parar, não desenha nem pede quadro', () => {
     const { screen, loop } = setup(60);
     loop.invalidate();
-    loop.drawNow();
     screen.run(1000);
     expect(loop.drawn()).toBe(0);
     loop.start();
     screen.run(1000);
     loop.stop();
     loop.invalidate(true);
-    loop.drawNow();
     screen.run(1000);
     expect(loop.drawn()).toBe(1);
     expect(screen.pending()).toBe(0);
-  });
-});
-
-describe('drawNow (mudança de tamanho)', () => {
-  it('desenha na hora, sem esperar o quadro', () => {
-    const { screen, draws, loop } = setup(60);
-    loop.start();
-    screen.run(5000);
-    loop.drawNow();
-    expect(loop.drawn()).toBe(2);
-    expect(draws[1]?.now).toBe(screen.now());
-    // O laço dormia: o desenho não continua o anterior.
-    expect(draws[1]?.resumed).toBe(true);
-  });
-
-  it('com a corrida andando, o desenho na hora continua o anterior e o teto segue valendo', () => {
-    const { screen, moving, draws, loop } = setup(60);
-    moving.value = true;
-    loop.start();
-    screen.run(1000);
-    loop.drawNow();
-    expect(draws.at(-1)?.resumed).toBe(false);
-    const before = loop.drawn();
-    screen.run(1000);
-    expect(loop.drawn() - before).toBeLessThanOrEqual(BROADCAST_RENDER.MAX_FPS + 1);
   });
 });
 
@@ -337,7 +310,6 @@ describe('página oculta', () => {
       loop.invalidate(true);
       screen.frame();
     }
-    loop.drawNow();
     expect(loop.drawn()).toBe(before);
     expect(screen.requests()).toBe(requests);
   });

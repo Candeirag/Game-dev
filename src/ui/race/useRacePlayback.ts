@@ -239,8 +239,9 @@ export function useRacePlayback(): RacePlayback {
     });
     wakeClock.current = () => clock.invalidate();
     // Dormindo à espera de uma resposta, quem acorda o relógio é a loja: a resposta chegou (ou a corrida mudou).
-    const stopStore = useGameStore.subscribe((state, previous) => {
-      if (parked && (state.liveRace !== previous.liveRace || state.raceTimeline !== previous.raceTimeline)) clock.invalidate();
+    // Qualquer mudança serve de aviso: o passo seguinte confere se a espera acabou e, se não, dorme de novo.
+    const stopStore = useGameStore.subscribe(() => {
+      if (parked) clock.invalidate();
     });
     const stopVisibility = followPageVisibility(clock);
     clock.start();
@@ -281,7 +282,11 @@ export function useRacePlayback(): RacePlayback {
   }, [armLights, jump, setPlaying]);
 
   const start = useCallback(() => {
-    if (playingRef.current) return;
+    if (playingRef.current) {
+      // Já tocando: se o relógio dormia à espera da resposta que acabou de chegar, acorda.
+      wakeClock.current?.();
+      return;
+    }
     armLights();
     setPlaying(true);
   }, [armLights, setPlaying]);

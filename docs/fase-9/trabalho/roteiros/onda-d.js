@@ -114,10 +114,7 @@ Faça:
 Ao mesmo tempo, outro agente mexe no nascimento, nos modos de jogo, no Painel (cartão do desafio) e nos saves. Arquivos que os dois tocam (\`src/ui/App.tsx\`, \`e2e/loja/telas.spec.ts\`): edições pequenas e exatas, relendo o trecho antes de editar.`
 
 phase('Store e kit')
-const r1 = await parallel([
-  () => agent(BASE + D1, { label: 'pt-d1:store', phase: 'Store e kit' }).then(text => ({ key: 'd1', text })),
-  () => agent(BASE + D2, { label: 'pt-d2:kit', phase: 'Store e kit' }).then(text => ({ key: 'd2', text })),
-])
+const r1 = [{ key: 'd1', text: await agent(BASE + D1.replace('Ao mesmo tempo, outro agente cria componentes em', 'Outro agente já criou os componentes novos em'), { label: 'pt-d1:store', phase: 'Store e kit' }) }]
 phase('Telas 1')
 const r2 = await parallel([
   () => agent(BASE + D3, { label: 'pt-d3:loja', phase: 'Telas 1' }).then(text => ({ key: 'd3', text })),
