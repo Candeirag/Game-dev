@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:teste": "tsc -b && vite build --mode sandbox",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -20,6 +21,7 @@
     "bench": "BENCH=1 vitest run --reporter=verbose",
     "perf": "node scripts/medir-desempenho.mjs",
     "app:sync": "npm run build && cap sync",
+    "app:sync:teste": "npm run build:teste && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
     "app:icons": "node scripts/gerar-icones-do-app.mjs",

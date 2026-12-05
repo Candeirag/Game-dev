@@ -12,6 +12,7 @@
       "!docs",
       "!tools",
       "!dist",
+      "!dist-sandbox",
       "!android",
       "!ios",
       "!test-results",

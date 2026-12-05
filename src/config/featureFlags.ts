@@ -15,14 +15,24 @@
  *   servidor de desenvolvimento: `VITE_FEATURE_FLAGS=premium,ads npm run dev`
  *   (ver `.env.example`). No build de produção a variável é ignorada: um
  *   `.env.local` esquecido não publica o jogo com uma flag ligada.
+ * - O build de teste (Fase 9) é a única outra porta: `npm run build:teste` (o Vite no modo
+ *   `sandbox`) lê a lista de `.env.sandbox`, que é versionado, e gera o mesmo jogo do build de
+ *   produção com a monetização ligada, para testar no navegador e no aparelho. O modo tem de ser
+ *   pedido pelo nome na linha de comando: `npm run build` nunca passa por ele. Ligar a flag não
+ *   liga cobrança: enquanto `STORE_MODE` (`src/config/store.ts`) for `'sandbox'`, a loja é a
+ *   simulada e nada é cobrado.
+ * - Um recurso premium pede as duas coisas: a flag `premium` (o build) e o direito de compra no
+ *   aparelho. A flag sozinha não dá nada a ninguém.
  */
 export const FEATURE_FLAGS = {
   /** Versão paga do jogo e tudo o que só ela libera. */
   premium: false,
-  /** Anúncios (faixas, intervalos e recompensas por assistir). */
+  /** Anúncios (intervalos entre temporadas e recompensas por assistir). */
   ads: false,
   /** Conquistas das lojas (Game Center, no iPhone; Play Jogos, no Android). */
   storeAchievements: false,
+  /** Loja: itens de visual e pacotes de dinheiro do jogo. */
+  shop: false,
 } as const satisfies Readonly<Record<string, boolean>>;
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS;
@@ -43,9 +53,17 @@ export function resolveFeatureFlags(overrides: string | undefined): Readonly<Rec
   return Object.fromEntries(FEATURE_FLAG_NAMES.map((name) => [name, FEATURE_FLAGS[name] || on.has(name)])) as Record<FeatureFlag, boolean>;
 }
 
-/** As flags que valem neste build: a lista de fora só é aceita fora da produção. */
-export function activeFeatureFlags(env: { PROD: boolean; VITE_FEATURE_FLAGS?: string }): Readonly<Record<FeatureFlag, boolean>> {
-  return resolveFeatureFlags(env.PROD ? undefined : env.VITE_FEATURE_FLAGS);
+/** O modo do Vite que gera o build de teste (`vite build --mode sandbox`, com o `.env.sandbox`). */
+export const SANDBOX_BUILD_MODE = 'sandbox';
+
+/**
+ * As flags que valem neste build: a lista de fora só é aceita fora da produção e no build de teste.
+ * O build de teste também é um build de produção (`PROD` é verdadeiro: sem catálogo, sem ferramentas
+ * de desenvolvimento); o que o separa é o modo.
+ */
+export function activeFeatureFlags(env: { PROD: boolean; MODE?: string; VITE_FEATURE_FLAGS?: string }): Readonly<Record<FeatureFlag, boolean>> {
+  const acceptsOverrides = !env.PROD || env.MODE === SANDBOX_BUILD_MODE;
+  return resolveFeatureFlags(acceptsOverrides ? env.VITE_FEATURE_FLAGS : undefined);
 }
 
 const ACTIVE = activeFeatureFlags(import.meta.env);
