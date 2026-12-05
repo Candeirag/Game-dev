@@ -1524,6 +1524,130 @@ export const AD_REWARDS = {
 } as const;
 
 /**
+ * Origens do fundador (os cards da Fase 2, liberados pelo premium na Fase 9). A origem é escolha,
+ * não sorteio: age por cima do nascimento sorteado (`applyOrigin`, em `src/engine/birth/origins.ts`)
+ * e, ao longo da carreira, pelos leitores do mesmo arquivo. As chaves são os ids de `BIRTH_ORIGINS`
+ * (`src/domain/schemas.ts`), que ficam gravados no save.
+ *
+ * Origem não é vantagem vendida: cada uma troca uma coisa por outra de peso parecido, e nenhuma pode
+ * levar mais longe, em média, do que a família humilde (o caminho até o topo é grátis para todos). A
+ * linha `humble` é toda neutra (fator 1, soma 0): com ela, e com o herdeiro, que tem as regras da
+ * Fase 6 e nenhuma destas, o jogo fica exatamente como era. Calibrado com
+ * `npm run sim -- --seeds 50 --seasons 15 --generations 1 --origin <id>` (relatórios em
+ * `docs/simulador/fase-9-origem-*.txt`).
+ *
+ * O que cada campo faz:
+ * - SAVINGS_FACTOR: multiplica as economias do nascimento (arredondadas a R$ 500).
+ * - SUPPORT_FACTOR: multiplica a ajuda da família por ano (arredondada a R$ 500).
+ * - SUPPORT_SEASONS: temporadas de ajuda a mais (ou a menos, com sinal negativo; nunca abaixo de 0).
+ * - REPUTATION_START: pontos somados à reputação do primeiro dia.
+ * - WINDOW: quanto dura a fama da origem (o que vale só "no começo"): 'seasons' = as WINDOW_SEASONS
+ *   primeiras temporadas da carreira; 'support' = enquanto a família ainda ajuda; 'none' = não tem.
+ * - CONTACTS_INTEREST: pontos de interesse a mais de todas as equipes, dentro da janela.
+ * - REPUTATION_GAIN: multiplica o que a reputação SOBE no fechamento do ano, dentro da janela (a
+ *   queda não muda).
+ * - SPONSOR_TIER_SHIFT: portes a menos na escada de patrocinadores, dentro da janela (nunca abaixo
+ *   do comércio do bairro).
+ * - TRAINING_FACTOR: multiplica o ganho de treino do piloto, a carreira toda.
+ * - KART_EQUIPMENT_FACTOR: multiplica o equipamento por temporada nos campeonatos de kart.
+ * - FOREIGN_MOVE_FACTOR: multiplica o custo da mudança para um polo de fora do país.
+ * - LOCAL_SPONSOR_VALUE: multiplica o valor dos patrocinadores de porte 1 (o comércio do bairro).
+ */
+export const ORIGIN_RULES = {
+  // Família humilde: o jogo de sempre. Nada muda.
+  humble: {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de piloto: o sobrenome é conhecido no paddock. Começa com mais reputação e as equipes
+  // olham com mais atenção nas primeiras temporadas (contatos); em troca, a comparação com quem
+  // correu antes: nesse mesmo período, um bom resultado rende menos reputação ("com esse sobrenome,
+  // era o mínimo"). O fundador nunca começa numa equipe boa: os contatos pesam no interesse, não na
+  // vaga de estreia.
+  'racer-parent': {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 6,
+    WINDOW: 'seasons',
+    WINDOW_SEASONS: 5,
+    CONTACTS_INTEREST: 4,
+    REPUTATION_GAIN: 0.7,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de empresários: mais economias e uma ajuda maior e mais longa; em troca, a fama de quem
+  // corre com o dinheiro da família: enquanto a ajuda durar, a reputação sobe mais devagar e os
+  // patrocinadores ficam um porte abaixo do que o resultado atrairia (ninguém paga caro para pôr a
+  // marca num carro que a família já banca).
+  'business-parent': {
+    SAVINGS_FACTOR: 2,
+    SUPPORT_FACTOR: 1.25,
+    SUPPORT_SEASONS: 2,
+    REPUTATION_START: 0,
+    WINDOW: 'support',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 0.7,
+    SPONSOR_TIER_SHIFT: 1,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de mecânicos: cresceu na oficina. O treino rende um pouco mais a carreira toda e o
+  // equipamento do kart sai pela metade (a revisão do motor é feita em casa); em troca, menos
+  // economias e um ano a menos de ajuda.
+  'mechanic-parent': {
+    SAVINGS_FACTOR: 0.75,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: -1,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1.05,
+    KART_EQUIPMENT_FACTOR: 0.5,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Nascer em outro país: nasce fora e cresce no Brasil. Já tem documentos e parentes lá fora, então
+  // a mudança para um polo de fora do país custa menos; em troca, o comércio do bairro paga menos a
+  // quem não é dali. A moeda segue a nacionalidade (só o símbolo: `currencyForNationality`).
+  abroad: {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 0.5,
+    LOCAL_SPONSOR_VALUE: 0.8,
+  },
+} as const;
+
+/**
  * Mapa das tabelas de balanceamento que moram fora deste arquivo: caminho do módulo → nomes
  * exportados. Dados por categoria, pista e equipe ficam em `src/data`; regras gerais de cada
  * sistema, no próprio módulo do motor.
