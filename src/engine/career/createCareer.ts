@@ -2,6 +2,7 @@ import {
   CAREER_SCHEMA_VERSION,
   type AttributeKey,
   type Birth,
+  type BirthOrigin,
   type CareerState,
   type ChampionshipEvent,
   type Contract,
@@ -19,7 +20,6 @@ import {
   PLAYER_BONUS_POINTS,
   PLAYER_MAX_AGE,
   PLAYER_MIN_AGE,
-  STARTING_REPUTATION,
   type PlayerBackground,
 } from '@/data/rules';
 import { ROOKIE_TEAM_IDS, initialTeams } from '@/data/teams';
@@ -39,10 +39,14 @@ import { currencyForNationality, formatMoney } from '@/domain/money';
 import { BIRTH, ROOKIE_CONTRACT } from '@/config/balance';
 import { HOMETOWNS } from '@/data/birth';
 import { birthAttributeBonus, birthPotentialBonus, drawBirth, maxBirthRerolls } from '../birth/draw';
+import { applyOrigin, originProblems, originStartingReputation } from '../birth/origins';
 import { emptyStory } from '../story/memory';
 import { emptyShop } from '../shop/state';
 
 export const PLAYER_DRIVER_ID = 'player';
+
+/** A origem de quem não escolhe nenhuma: a única do jogo grátis. */
+const defaultOrigin: BirthOrigin = 'humble';
 
 export interface NewCareerInput {
   firstName: string;
@@ -58,6 +62,13 @@ export interface NewCareerInput {
    * nascimento sai da semente da carreira e deste número (ver `drawBirth`).
    */
   birthAttempt?: number;
+  /**
+   * A origem da família (Fase 9): sem ela, a família humilde, e a carreira nasce exatamente como
+   * sempre nasceu. É escolha, não sorteio: age por cima do nascimento sorteado (`applyOrigin`). Com
+   * "Nascer em outro país" (`abroad`), o país vai em `nationality` e não pode ser o Brasil. O motor
+   * confere só a forma; o direito de escolher uma origem premium é conferido pela store.
+   */
+  origin?: BirthOrigin;
 }
 
 /** Valida a criação do piloto e devolve a lista de problemas (vazia se estiver tudo certo). */
@@ -83,6 +94,7 @@ export function validateNewCareerInput(input: NewCareerInput): string[] {
   if (total > PLAYER_BONUS_POINTS) problems.push(`No máximo ${PLAYER_BONUS_POINTS} pontos de bônus.`);
   const attempt = input.birthAttempt ?? 0;
   if (!Number.isInteger(attempt) || attempt < 0 || attempt > maxBirthRerolls()) problems.push('Sorteio de nascimento inválido.');
+  problems.push(...originProblems(input.origin ?? defaultOrigin, input.nationality));
   return problems;
 }
 
@@ -142,8 +154,10 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
   if (!background) throw new Error('Perfil inválido.');
   const category = getCategory('kart-regional');
 
-  // Nascimento: a família, o corpo e a mente e os traços ocultos saem da semente da carreira.
-  const birth = drawBirth(seed, input.birthAttempt ?? 0, PLAYER_DRIVER_ID);
+  // Nascimento: a família, o corpo e a mente e os traços ocultos saem da semente da carreira. A
+  // origem escolhida age por cima do sorteio, sem consumir nenhum número dele (Fase 9).
+  const birth = applyOrigin(drawBirth(seed, input.birthAttempt ?? 0, PLAYER_DRIVER_ID), input.origin ?? defaultOrigin);
+  const reputation = originStartingReputation(birth);
   const teamId = birth.region === 'interior' ? BIRTH.INTERIOR_TEAM_ID : input.teamId;
   const attributes = playerStartingAttributes(input, birth.aptitudes);
 
@@ -213,7 +227,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     mode: 'driver',
     categoryId: category.id,
     playerDriverId: PLAYER_DRIVER_ID,
-    reputation: STARTING_REPUTATION,
+    reputation,
     drivers: [player, ...aiDrivers, ...reserves],
     teams,
     calendar,
@@ -252,7 +266,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
           bestCategoryId: category.id,
           titles: 0,
           wins: 0,
-          peakReputation: STARTING_REPUTATION,
+          peakReputation: reputation,
           netWorthPassed: null,
           traits: [],
           partnerName: null,

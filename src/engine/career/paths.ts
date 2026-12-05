@@ -33,6 +33,7 @@ import { hashSeed } from '../rng';
 import { rankTeams } from '../world/generation';
 import { buildOffer, canAcceptOffer, CONTRACT_RULES, financeProjection, offerRequirements } from './contracts';
 import { investorMinimum, post, seasonRunningCosts } from './economy';
+import { originEquipmentFactor } from '../birth/origins';
 import { moveCost, needsMove, sideJobAllowed } from './hubs';
 import { categoryRequirements, type Requirement } from './license';
 import { reachableCategories, teamsOfCategory } from './market';
@@ -588,7 +589,10 @@ function nextSeat(career: CareerState, category: CategoryDefinition, position: n
   const seatCost = category.economy.seatCost[1];
   const seatAfterScholarship = roundTo(seatCost * (1 - scholarship), 500);
   const hub = hubOfCategory(category.id);
-  const runningCosts = seasonRunningCosts(category.id, hub.id).total + category.economy.living + category.economy.trainingCost * category.rounds;
+  const runningCosts =
+    seasonRunningCosts(category.id, hub.id, originEquipmentFactor(career, category.id)).total +
+    category.economy.living +
+    category.economy.trainingCost * category.rounds;
   const sponsors = renewSponsors(career.sponsors, career.season, current, category, position).kept.reduce((sum, s) => sum + s.perSeason, 0);
   const cash = career.finance.cash;
   const move = moveCost(career, category.id);

@@ -107,6 +107,20 @@ const NOT_BALANCE = new Set([
   // MANAGEMENT_EVENTS, em src/config/balance.ts.
   'MANAGEMENT_EVENT_TYPES',
   'MANAGEMENT_EVENT_TEXTS',
+  // Catálogo de visual da loja (Fase 9): ids, nomes, paletas (pintura, como as das equipes) e a faixa
+  // do número do carro, que é aparência. Nada disso mexe em resultado de pista. Quanto vale um pacote
+  // de dinheiro e o que o premium soma estão em CASH_PACKS, PREMIUM e AD_REWARDS, em
+  // src/config/balance.ts; os preços em reais (dinheiro de verdade, não equilíbrio do jogo) estão em
+  // src/config/store.ts.
+  'SHOP_ITEM_KINDS',
+  'SHOP_ITEM_IDS',
+  'SHOP_PATTERNS',
+  'SHOP_CELEBRATION_EFFECTS',
+  'SHOP_ITEMS',
+  'SHOP_COLLECTION_IDS',
+  'SHOP_COLLECTIONS',
+  'PREMIUM_INFO',
+  'CASH_PACK_INFO',
   // Ids e estrutura.
   'PLAYER_DRIVER_ID',
   'ROOKIE_SEAT_DRIVER',

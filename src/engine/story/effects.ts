@@ -91,7 +91,8 @@ export function sponsorFromProfile(ctx: StoryContext, profile: SponsorProfile, s
   const share = SPONSOR_RULES.TIER_SHARE[profile.tier] ?? 0;
   const perSeason =
     Math.round(
-      (sponsorBaseFor(profile.tier, category) * share * SPONSOR_PROFILE_RULES.VALUE[profile.value] * variation * sponsorValueFactor(ctx.career)) / 100,
+      (sponsorBaseFor(profile.tier, category) * share * SPONSOR_PROFILE_RULES.VALUE[profile.value] * variation * sponsorValueFactor(ctx.career, profile.tier)) /
+        100,
     ) * 100;
   const target = (SPONSOR_RULES.TIER_TARGET[profile.tier] ?? Math.max(...SPONSOR_RULES.TIER_TARGET)) + SPONSOR_PROFILE_RULES.TARGET_SHIFT[profile.demand];
   return {

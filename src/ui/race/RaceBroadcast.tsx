@@ -766,6 +766,7 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
       teams={teams}
       drivers={drivers}
       timeRef={playback.timeRef}
+      onTimeChange={playback.onTimeChange}
       camera={camera}
       focusId={focus?.driverId ?? ''}
       mineIds={mineIds}

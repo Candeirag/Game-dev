@@ -50,6 +50,25 @@ interface BaseSprite {
   mask: HTMLCanvasElement;
 }
 
+/**
+ * Quem desenha carros pede para ser avisado quando o desenho deles muda sem a corrida andar: um
+ * sprite que terminou de carregar (ou falhou), o safety car, o capacete escolhido. A transmissão só
+ * redesenha quando algo muda (Fase 9, regra 12): sem o aviso, o grid parado ficaria com os carros
+ * em vetor. Devolve a função que cancela o aviso.
+ */
+const carArtListeners = new Set<() => void>();
+
+export function onCarArtChange(listener: () => void): () => void {
+  carArtListeners.add(listener);
+  return () => {
+    carArtListeners.delete(listener);
+  };
+}
+
+function carArtChanged(): void {
+  for (const listener of carArtListeners) listener();
+}
+
 const bases: Partial<Record<CategoryId, BaseSprite | 'failed'>> = {};
 const pending: Partial<Record<CategoryId, Promise<void>>> = {};
 const liveries = new Map<string, CarCanvas>();
@@ -108,13 +127,15 @@ export function loadCarSprites(categoryId: CategoryId): Promise<void> {
     })
     .catch(() => {
       bases[categoryId] = 'failed';
-    });
+    })
+    .then(carArtChanged);
   pending[categoryId] = job;
   if (safetyCar === null) {
     safetyCar = 'failed';
     loadImage(safetyCarUrl)
       .then((image) => {
         safetyCar = image;
+        carArtChanged();
       })
       .catch(() => undefined);
   }
@@ -153,7 +174,11 @@ let playerHelmet: { driverId: string; design: HelmetDesign } | null = null;
 
 export function setPlayerHelmet(driverId: string | null, cosmetic: CosmeticId): void {
   const design = helmetDesign(cosmetic);
-  playerHelmet = driverId && design.shell ? { driverId, design } : null;
+  const next = driverId && design.shell ? { driverId, design } : null;
+  // A interface chama isto a cada mudança da loja do jogo: só avisa quem desenha se o capacete mudou de fato.
+  const changed = next?.driverId !== playerHelmet?.driverId || next?.design.id !== playerHelmet?.design.id;
+  playerHelmet = next;
+  if (changed) carArtChanged();
 }
 
 /** O desenho especial do capacete deste piloto, se for o do jogador com um capacete liberado. */

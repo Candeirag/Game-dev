@@ -29,6 +29,7 @@ import { CONTRACT_RULES, canAcceptOffer, contractFromOffer, generateOffers, nego
 import { buildCalendar } from './createCareer';
 import { applyAging, developDriver } from './development';
 import { birthTrainingFactor } from '../birth/effects';
+import { originSeasonReputation } from '../birth/origins';
 import { closeFamilyYear } from '../dynasty/family';
 import { beginSeasonFamily } from '../dynasty/familyEvents';
 import { checkMortality, touchLineage } from '../dynasty/succession';
@@ -115,7 +116,8 @@ export function closeSeason(career: CareerState): CareerState {
   const crowdTarget = crowdfundTarget(career);
   const crowdMissed = crowdTarget !== null && me.position > crowdTarget;
   // Fase 6: o sobrenome (resultado ruim pesa mais) e a equipe da família (comparação com o companheiro).
-  const seasonReputation = reputationAfterSeason(career.reputation, me.position, me.wins, category.tier);
+  // Fase 9: a origem do fundador pesa no que a reputação sobe (igual à de sempre na família humilde).
+  const seasonReputation = originSeasonReputation(career, career.reputation, reputationAfterSeason(career.reputation, me.position, me.wins, category.tier));
   const pressure = pressureSeason(career, standings, seasonReputation);
   // Fase 7: os prêmios do ano. Os do jogador rendem reputação e interesse das equipes nas propostas.
   const awards = seasonAwards(career);

@@ -1254,14 +1254,19 @@ export const ROUND_PACING = {
  * aparelho (60 ou 120 por segundo), mesmo parada, pausada ou com um lance aberto.
  */
 export const BROADCAST_RENDER = {
-  // Teto de quadros com a corrida andando. Os carros andam poucos pixels por quadro em 1×: acima de
-  // 30 por segundo o olho não ganha nada e o aparelho gasta o dobro.
+  // Teto de desenhos por segundo com a corrida andando, igual em tela de 60, 90 ou 120 Hz (a conta
+  // está em `src/ui/race/frameLoop.ts`). É o número que mais pesa na bateria: 30 é metade do trabalho
+  // de uma tela de 60 Hz e um quarto do de uma de 120 Hz. O preço é a pista rolar menos lisa na
+  // câmera que acompanha o carro; quem preferir mais fluidez troca aqui (60 = sem teto numa tela comum).
   MAX_FPS: 30,
-  // Quadros por segundo com a imagem parada (pausa, lance aberto, corrida encerrada): zero, a tela só
-  // é redesenhada quando alguma coisa muda.
+  // Desenhos por segundo com a imagem parada (pausa, lance aberto, grid): zero, a tela só é
+  // redesenhada quando alguma coisa muda. A chuva e as luzes do safety car ficam paradas junto com
+  // a corrida. Acima de zero, elas seguem animadas nesse ritmo com a corrida parada.
   AMBIENT_FPS: 0,
-  // Depois de parar, a tela ainda é desenhada por este tempo, para as transições terminarem.
-  SETTLE_SECONDS: 2,
+  // Depois de a corrida parar, a tela ainda é desenhada até a câmera e os carros chegarem ao lugar
+  // (quase sempre menos de um segundo) e, no máximo, por este tempo. O deslize mais lento da cena (a
+  // fila que se forma atrás do safety car) leva uns 3 s para assentar.
+  SETTLE_SECONDS: 4,
   // Intervalo mínimo entre duas atualizações dos números em volta da pista (torre, diferenças).
   HUD_REFRESH_MS: 180,
   // Densidade máxima de pixels do desenho: acima disso a imagem não melhora num celular.
@@ -1534,7 +1539,12 @@ export const AD_REWARDS = {
  * linha `humble` é toda neutra (fator 1, soma 0): com ela, e com o herdeiro, que tem as regras da
  * Fase 6 e nenhuma destas, o jogo fica exatamente como era. Calibrado com
  * `npm run sim -- --seeds 50 --seasons 15 --generations 1 --origin <id>` (relatórios em
- * `docs/simulador/fase-9-origem-*.txt`).
+ * `docs/simulador/fase-9-origem-*.txt`). Em 100 carreiras de 15 temporadas (sementes 1 a 100), o
+ * robô chegou ao topo em 11 com a família humilde e em 10 a 12 com cada uma das outras; à categoria
+ * logo abaixo, em 39 contra 40 a 45 (a amostra oscila uns 5 de uma rodada para outra). O que muda é o
+ * caminho: a família de empresários chega ao Brasileiro de Kart quase uma temporada antes e desce
+ * de degrau mais vezes; a de mecânicos fica mais no vermelho no meio do kart; quem nasceu fora
+ * demora um pouco mais no kart regional.
  *
  * O que cada campo faz:
  * - SAVINGS_FACTOR: multiplica as economias do nascimento (arredondadas a R$ 500).
@@ -1590,13 +1600,15 @@ export const ORIGIN_RULES = {
     FOREIGN_MOVE_FACTOR: 1,
     LOCAL_SPONSOR_VALUE: 1,
   },
-  // Família de empresários: mais economias e uma ajuda maior e mais longa; em troca, a fama de quem
-  // corre com o dinheiro da família: enquanto a ajuda durar, a reputação sobe mais devagar e os
-  // patrocinadores ficam um porte abaixo do que o resultado atrairia (ninguém paga caro para pôr a
-  // marca num carro que a família já banca).
+  // Família de empresários: mais economias e a ajuda da família por mais duas temporadas; em troca,
+  // a fama de quem corre com o dinheiro da família: enquanto a ajuda durar, a reputação sobe mais
+  // devagar e os patrocinadores ficam um porte abaixo do que o resultado atrairia (ninguém paga caro
+  // para pôr a marca num carro que a família já banca). Com economias em dobro e ajuda 25% maior, a
+  // origem chegava à categoria abaixo do topo em 50 de 100 carreiras (a humilde, em 39) e ao
+  // Brasileiro de Kart mais de uma temporada antes: os números de agora deixam só o começo mais fácil.
   'business-parent': {
-    SAVINGS_FACTOR: 2,
-    SUPPORT_FACTOR: 1.25,
+    SAVINGS_FACTOR: 1.5,
+    SUPPORT_FACTOR: 1,
     SUPPORT_SEASONS: 2,
     REPUTATION_START: 0,
     WINDOW: 'support',
@@ -1609,9 +1621,12 @@ export const ORIGIN_RULES = {
     FOREIGN_MOVE_FACTOR: 1,
     LOCAL_SPONSOR_VALUE: 1,
   },
-  // Família de mecânicos: cresceu na oficina. O treino rende um pouco mais a carreira toda e o
-  // equipamento do kart sai pela metade (a revisão do motor é feita em casa); em troca, menos
-  // economias e um ano a menos de ajuda.
+  // Família de mecânicos: cresceu na oficina. O treino rende 2% mais a carreira toda e o equipamento
+  // do kart sai pela metade (a revisão do motor é feita em casa); em troca, um quarto a menos de
+  // economias e uma temporada a menos de ajuda, o que aperta o meio do kart (na 5ª temporada, 45 de
+  // 100 carreiras do robô estão no vermelho; com a família humilde, 27). O treino começou em 5% e
+  // desceu: é a única vantagem que dura a carreira toda, e com 3% a 5% a origem chegava ao topo e à
+  // categoria de baixo um pouco mais vezes que a humilde.
   'mechanic-parent': {
     SAVINGS_FACTOR: 0.75,
     SUPPORT_FACTOR: 1,
@@ -1622,7 +1637,7 @@ export const ORIGIN_RULES = {
     CONTACTS_INTEREST: 0,
     REPUTATION_GAIN: 1,
     SPONSOR_TIER_SHIFT: 0,
-    TRAINING_FACTOR: 1.05,
+    TRAINING_FACTOR: 1.02,
     KART_EQUIPMENT_FACTOR: 0.5,
     FOREIGN_MOVE_FACTOR: 1,
     LOCAL_SPONSOR_VALUE: 1,

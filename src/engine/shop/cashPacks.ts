@@ -59,8 +59,7 @@ export function cashPacksUsed(career: CareerState): number {
  * comprado desfaria a comparação.
  */
 export function cashPackAvailability(career: CareerState): { allowed: boolean; left: number; reason: string | null } {
-  if (career.gameMode.kind !== 'career')
-    return { allowed: false, left: 0, reason: 'Os pacotes de dinheiro não valem em desafios nem no desafio semanal.' };
+  if (career.gameMode.kind !== 'career') return { allowed: false, left: 0, reason: 'Os pacotes de dinheiro não valem em desafios nem no desafio semanal.' };
   const left = Math.max(0, CASH_PACKS.MAX_PER_SAVE - cashPacksUsed(career));
   if (left === 0) return { allowed: false, left, reason: `Esta carreira já recebeu os ${CASH_PACKS.MAX_PER_SAVE} pacotes de dinheiro que cabem em um save.` };
   return { allowed: true, left, reason: null };
