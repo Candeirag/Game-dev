@@ -86,7 +86,7 @@ outra empresa.
 | **Cópia do save antigo** | Quando uma atualização muda o formato do save, o jogo guarda no aparelho a cópia original, sem mexer nela. | Segurança: se a conversão der errado, a carreira não se perde. |
 | **Conquistas e Hall da Fama** | As conquistas liberadas, o capacete escolhido e os pilotos que entraram no Hall da Fama. Valem para todas as carreiras do aparelho. | Guardar o que você já alcançou, mesmo se apagar um save. |
 | **Compras do aparelho** | O código de cada compra (o identificador que a loja dá à transação), o produto, a data, se a compra está ativa ou foi estornada e, no caso de dinheiro do jogo, qual carreira recebeu. Também o visual que você equipou e as pontuações do desafio semanal. | Saber o que você comprou, sem conta e sem servidor. Não conceder a mesma compra duas vezes. Retirar o que foi estornado. |
-| **Controle dos responsáveis** | O PIN (guardado embaralhado, não o número em si), as escolhas de compras e de anúncios, e a contagem de tentativas erradas. | Deixar um adulto decidir sobre compras e anúncios. |
+| **Controle dos responsáveis** | O PIN (guardado embaralhado, não o número em si), as escolhas de compras e de anúncios, e a contagem de tentativas erradas. | Deixar uma pessoa adulta decidir sobre compras e anúncios. |
 | **Sua escolha sobre anúncios** | Se você aceitou, recusou ou ainda não respondeu. | Só mostrar anúncio a quem aceitou. |
 | **Ajustes** | Tamanho do texto, modo para daltonismo, menos movimento, vibração, volumes e avisos. | Deixar o jogo do seu jeito. |
 | **Denúncias de anúncio** | Quando você toca em "Denunciar anúncio", o jogo anota a denúncia no aparelho e mostra o nosso contato. `[PREENCHER: conferir, na versão final, o que a anotação guarda (por exemplo, a data e o tipo de anúncio)]` | Ajudar você a nos contar o que viu. A denúncia só chega até nós se você mandar a mensagem. |
@@ -257,7 +257,7 @@ Digital (Lei 15.211/2025 e Decreto 12.880/2026). Na prática:
 - **Sem perfilamento.** O jogo não cria perfil de crianças e adolescentes para direcionar publicidade
   (Lei 15.211/2025, arts. 22 e 26). Os anúncios são não personalizados para todos, sem perguntar idade.
 - **O mais protetivo vem ligado.** As compras nascem restritas: enquanto a loja não informar que quem
-  usa o aparelho é adulto, toda compra pede o PIN de um responsável (e, se ainda não houver PIN, pede
+  usa o aparelho tem 18 anos ou mais, toda compra pede o PIN de um responsável (e, se ainda não houver PIN, pede
   que um responsável crie um). Nenhum anúncio aparece antes do aceite. Os avisos do jogo vêm desligados
   até você decidir (Lei 15.211/2025, art. 7º).
 - **Faixa de idade só para proteger.** Quando a loja informa a faixa, o jogo a usa para uma coisa só:
@@ -284,7 +284,7 @@ resumo].]`
 
 ## 8. Controle dos responsáveis
 
-Em **Ajustes > Responsáveis**, um adulto pode:
+Em **Ajustes > Responsáveis**, uma pessoa adulta pode:
 
 - criar e trocar um **PIN** de 4 dígitos;
 - escolher o que vale para **compras**: pedir o PIN a cada compra (é o padrão), liberar ou bloquear;
@@ -292,7 +292,7 @@ Em **Ajustes > Responsáveis**, um adulto pode:
 - ver a faixa de idade que a loja informou ao jogo, quando houver.
 
 Mudar qualquer uma dessas escolhas pede o PIN. Sem PIN criado, e sem a loja informar que quem usa o
-aparelho é adulto, o jogo não deixa comprar: primeiro um responsável precisa criar o PIN.
+aparelho tem 18 anos ou mais, o jogo não deixa comprar: primeiro um responsável precisa criar o PIN.
 
 Como o PIN funciona:
 
@@ -300,7 +300,7 @@ Como o PIN funciona:
 - Em "Esqueci o PIN", o jogo abre um prazo de 24 horas para criar um PIN novo. Enquanto o PIN novo não
   for criado, as restrições continuam como estavam. Pedir um PIN novo nunca libera nada.
 - O PIN e as escolhas ficam só no aparelho. O PIN é guardado embaralhado, não como o número digitado.
-- O PIN é uma barreira para a criança não comprar sem um adulto por perto. Ele não é uma senha de
+- O PIN é uma barreira para a criança não comprar sem uma pessoa adulta por perto. Ele não é uma senha de
   segurança forte: escolha um número que a criança não conheça.
 - Apagar os dados do aplicativo ou reinstalar o jogo apaga o PIN e as escolhas. O jogo volta ao
   padrão: compras restritas e nenhum anúncio antes do aceite. Para uma proteção mais firme, use
@@ -320,6 +320,8 @@ aprovar compras da conta de um menor). Eles valem junto com os do jogo.
 - Um responsável pode bloquear os anúncios com o PIN. Aí nenhum anúncio aparece, mesmo que alguém
   já tenha aceitado antes.
 - Retirar o aceite não pede PIN nem espera.
+- Os anúncios aparecem só dentro do jogo, marcados como "Anúncio" e com botão de fechar. Nunca vêm em
+  avisos do aparelho.
 - Nada que é pago depende de aceitar anúncios. Quem comprou o Dinastia não vê o anúncio entre as
   temporadas.
 - O jogo não pede permissão de rastreamento e nenhuma recompensa exige ligar rastreamento ou avisos.
