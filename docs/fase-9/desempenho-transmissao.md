@@ -58,7 +58,8 @@ ganho é só nos estados parados. Num celular, que pinta o canvas na GPU, o teto
 (CPU 4× mais lenta, save de dinastia). A linha da transmissão, nos 3 s logo depois da largada (quase
 tudo luzes de largada, com o grid parado), é a cadência de quadros da página, não os desenhos:
 
-PERF_LINHA
+> Transmissão da corrida (3 s logo depois da largada, pintura em software): 18,7 → 54,0 quadros por
+> segundo; p95 entre quadros 100 ms → 17 ms; thread ocupada 100% → 37%.
 
 Os passos da etapa (toques, gravação) não mudaram além do ruído da máquina; a tabela inteira está no
 PR.

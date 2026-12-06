@@ -17,9 +17,9 @@ Não faz parte do jogo. Pode ser apagada depois que o PR da fase for aprovado.
 - [x] Save v13 (`career.shop`, `career.mode`), migração, saves de exemplo, tabelas `PREMIUM`,
       `CASH_PACKS`, `AD_REWARDS`, `BROADCAST_RENDER`.
 - [x] Flag `shop`, build de teste (`npm run build:teste`), projeto `loja` do Playwright.
-- [ ] `src/config/store.ts`, `src/data/shop.ts`, `tests/storeConfig.test.ts` (seção 15).
-- [ ] Regra 12: `src/ui/race/frameLoop.ts` e a medição (seção 14).
-- [ ] Motor: pacotes de dinheiro, origens, recompensas de anúncio, desafios (seções 6 a 9).
+- [x] `src/config/store.ts`, `src/data/shop.ts`, `tests/storeConfig.test.ts` (seção 15).
+- [x] Regra 12: `src/ui/race/frameLoop.ts` e a medição (seção 14).
+- [x] Motor: pacotes de dinheiro, origens, recompensas de anúncio, desafios (seções 6 a 9).
 - [ ] Compras do aparelho, responsáveis e slots (seção 10); pontes de plataforma e nativo (seção 11).
 - [ ] Store (seção 12) e telas (seção 13).
 - [ ] Política de Privacidade, Termos de Uso, formulários das lojas e lista de pendências.

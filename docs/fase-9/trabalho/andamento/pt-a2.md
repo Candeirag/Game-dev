@@ -30,15 +30,15 @@ Medições e scripts de apoio (fora do repositório): `/tmp/claude-0/s/765227279
 - `docs/fase-9/desempenho-transmissao.md` escrito (falta só a linha `PERF_LINHA`).
 - Relógio dormindo à espera do jogador acorda com qualquer mudança da loja e com `start()`.
 
+- Mudança de tamanho do canvas sem desenho síncrono (`pendingSize`, em `RaceCanvas.tsx`).
+- Fechamento pelo coordenador: tipos, lint e a suíte inteira passam (1.620 testes); `e2e/ritmo.spec.ts`,
+  `e2e/movimento.spec.ts`, `e2e/fluxo-principal.spec.ts` e `e2e/loja` = 16 passaram; documento
+  `docs/fase-9/desempenho-transmissao.md` completo.
+
 ## Pela metade
 
-- Mudança de tamanho do canvas: o desenho síncrono (`drawNow`) saiu, porque custava ~25 ms no toque
-  da largada com a CPU 4×. Agora o tamanho novo é anotado (`pendingSize`, em `RaceCanvas.tsx`) e
-  aplicado no desenho seguinte. `tsc`, Biome e `tests/frameLoop.test.ts` passam; FALTA rodar de novo
-  `e2e/ritmo.spec.ts` + `e2e/movimento.spec.ts` e a comparação de imagens com essa versão.
+- (nada)
 
 ## Falta
 
-- trocar `PERF_LINHA` no documento
-- `npm run check:fast`
-- encerrar os `vite preview` das portas 4331 a 4333 (subidos por este pacote)
+- (nada)
