@@ -30,8 +30,36 @@ import { currencyForNationality, relabelMoney } from '@/domain/money';
 import { fixStoredPlurals } from '@/domain/text';
 
 export const SAVE_FORMAT = 'apex-motorsport-dynasty-save';
-export const SAVE_SLOTS = ['auto', 'slot1', 'slot2', 'slot3'] as const;
+/**
+ * Os slots de save. Os três do fim são os slots a mais do premium (Fase 9); entram no fim da lista
+ * para a ordem dos que já existiam não mudar. A chave de cada slot no armazenamento é o próprio id.
+ */
+export const SAVE_SLOTS = ['auto', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'] as const;
 export type SaveSlotId = (typeof SAVE_SLOTS)[number];
+
+/**
+ * Os slots a mais do premium (`PREMIUM.EXTRA_SAVE_SLOTS`, em `src/config/balance.ts`;
+ * `tests/save.test.ts` confere que as duas contas batem). O direito só é pedido para gravar num
+ * deles ("Salvar aqui"): uma carreira que já está lá continua aparecendo, carregável, exportável e
+ * apagável sem o premium, porque ninguém perde um save por causa de um estorno. Quem confere o
+ * direito é a store; `saveCareer` não sabe o que é compra.
+ */
+export const PREMIUM_SAVE_SLOTS = ['slot4', 'slot5', 'slot6'] as const satisfies readonly SaveSlotId[];
+
+export function isPremiumSlot(slot: SaveSlotId): boolean {
+  return (PREMIUM_SAVE_SLOTS as readonly SaveSlotId[]).includes(slot);
+}
+
+/** Nome de cada slot nas telas (menu principal e Saves). */
+export const SLOT_LABELS: Readonly<Record<SaveSlotId, string>> = {
+  auto: 'Save automático',
+  slot1: 'Slot 1',
+  slot2: 'Slot 2',
+  slot3: 'Slot 3',
+  slot4: 'Slot 4',
+  slot5: 'Slot 5',
+  slot6: 'Slot 6',
+};
 
 export interface SaveSummary {
   playerName: string;
@@ -379,6 +407,15 @@ export async function listSaves(storage: StorageAdapter): Promise<SlotInfo[]> {
       }
     }),
   );
+}
+
+/**
+ * Os slots que as telas mostram. Um slot a mais do premium que está vazio só aparece para quem tem
+ * o direito (`extraSlots`); com qualquer coisa gravada (carreira, save danificado ou de versão mais
+ * nova), aparece sempre, para o jogador nunca perder de vista um save que é dele.
+ */
+export function visibleSlots(slots: readonly SlotInfo[], extraSlots: boolean): SlotInfo[] {
+  return slots.filter((slot) => extraSlots || !isPremiumSlot(slot.slot) || slot.status !== 'empty');
 }
 
 /** Apaga o slot e a cópia de segurança dele. As cópias de formatos anteriores (`listOriginalCopies`) ficam. */

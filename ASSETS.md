@@ -1,6 +1,7 @@
 # Imagens do jogo: o que existe e o que falta
 
-O jogo não busca nada na rede: toda imagem e toda fonte vão dentro do aplicativo. Este arquivo
+O jogo não busca imagem nem fonte na rede: todas vão dentro do aplicativo (a rede só serve ao que
+depende das lojas, quando estiver ligado: compras, anúncios e ranking). Este arquivo
 lista o que já existe, o que é provisório e o que ainda falta, com o tamanho e o formato
 sugeridos para cada arte. Onde falta imagem, o jogo usa um substituto discreto, descrito na
 coluna "Hoje"; nenhuma tela fica com um espaço vazio.

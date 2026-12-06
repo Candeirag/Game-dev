@@ -3,7 +3,7 @@ import { feedback } from '../feedback/feedback';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardPaste, Copy, Download, FileUp } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID } from '@/domain/categoryNames';
-import { SAVE_SLOTS, type OriginalCopyInfo, type SaveSlotId } from '@/persistence/saveService';
+import { SAVE_SLOTS, SLOT_LABELS, isPremiumSlot, type OriginalCopyInfo, type SaveSlotId } from '@/persistence/saveService';
 import { deliverTextFile } from '@/platform/exportFile';
 import { isNativeApp } from '@/platform/native';
 import { useGameStore } from '@/store/gameStore';
@@ -11,7 +11,16 @@ import { Button, Card, cx, PageHeader } from '@/ui/kit';
 import { ExportReminder } from '../components/SaveNotices';
 import { formatDateTime } from '../format';
 
-const SLOT_LABELS: Record<SaveSlotId, string> = { auto: 'Save automático', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3' };
+/**
+ * Quem tem os slots a mais do premium. Ainda ninguém: a onda de interface da Fase 9 troca esta
+ * função pelo direito de compra do aparelho (`usePremium`, na store da loja). Sem o direito, um slot
+ * a mais vazio não aparece e "Salvar aqui" some dos que têm carreira; carregar, exportar e apagar
+ * continuam valendo.
+ */
+function useExtraSaveSlots(): boolean {
+  return false;
+}
+
 const STORAGE_LABELS = {
   device: 'Armazenamento do aparelho',
   indexeddb: 'IndexedDB do navegador',
@@ -22,6 +31,7 @@ const STORAGE_LABELS = {
 export function SavesScreen() {
   const { slots, storage, refreshSlots, saveToSlot, loadSlot, removeSlot, exportJson, importJson, markExported, career } = useGameStore();
   const { originalCopies, refreshOriginalCopies, exportOriginalCopy } = useGameStore();
+  const extraSlots = useExtraSaveSlots();
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -103,6 +113,8 @@ export function SavesScreen() {
             {SAVE_SLOTS.map((id) => {
               const slot = slots.find((s) => s.slot === id);
               const empty = !slot || slot.status === 'empty';
+              const locked = isPremiumSlot(id) && !extraSlots;
+              if (locked && empty) return null;
               const summary = slot?.status === 'ok' ? slot.summary : undefined;
               return (
                 // Slot vazio cabe numa linha; com carreira, o resumo fica em cima e os botões embaixo (ou ao lado, quando há largura).
@@ -126,7 +138,9 @@ export function SavesScreen() {
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    {id !== 'auto' && <Button onClick={() => void run(() => saveToSlot(id), `Carreira salva em ${SLOT_LABELS[id]}.`)}>Salvar aqui</Button>}
+                    {id !== 'auto' && !locked && (
+                      <Button onClick={() => void run(() => saveToSlot(id), `Carreira salva em ${SLOT_LABELS[id]}.`)}>Salvar aqui</Button>
+                    )}
                     <Button
                       disabled={empty || slot?.status === 'newer'}
                       onClick={() =>

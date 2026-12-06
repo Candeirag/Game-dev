@@ -243,6 +243,18 @@ export const GUARDIAN_RULES = {
   RESET_WAIT_HOURS: 24,
 } as const;
 
+/**
+ * Sinal de idade das lojas: de que idade em diante a faixa informada conta como adolescente e como
+ * adulto. São os cortes que as duas lojas sabem informar (o Google devolve 0 a 12, 13 a 15, 16 a 17 e
+ * 18 ou mais; à Apple o jogo pede estes dois cortes). A lei brasileira põe a adolescência aos 12; como
+ * a loja não separa os 12 dos 11, quem tem 12 cai em "criança", a faixa mais protegida. O sinal só
+ * serve para proteger (compras e padrões): nunca escolhe anúncio, nunca vai para o save.
+ */
+export const AGE_SIGNAL = {
+  TEEN_FROM: 13,
+  ADULT_FROM: 18,
+} as const;
+
 /* ---------------- Rankings e contatos ---------------- */
 
 /** Ids dos rankings nas lojas (Game Center e Play Jogos). Dependem do cadastro do dono. */

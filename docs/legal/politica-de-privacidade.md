@@ -17,9 +17,12 @@
 >    Confirme, com a versão final do componente de anúncios e uma captura de rede, que ele não se
 >    comunica com o provedor antes disso (inclusive a consulta de consentimento do próprio componente).
 >    Se houver comunicação, descreva na seção 4.2.
-> 2. **Sinal de idade.** A ponte está pronta, mas o componente nativo que lê o sinal das lojas ainda
->    não está instalado. Até lá, o jogo trata todo mundo como "idade desconhecida" (o mais protetivo).
->    A seção 7 já descreve esse caso.
+> 2. **Sinal de idade.** A ponte e o componente que lê o sinal das lojas estão instalados, mas falta a
+>    permissão que a Apple precisa conceder ao aplicativo, e a pesquisa não confirmou que as duas lojas
+>    já respondem para contas do Brasil (ver `docs/fase-9/plataforma.md`). No iPhone, o sistema só
+>    informa a faixa depois de perguntar a quem usa o aparelho, e o jogo só faz essa pergunta quando
+>    alguém toca no botão da tela Responsáveis. Sem resposta, o jogo trata a pessoa como "idade
+>    desconhecida" (o mais protetivo). As seções 4.4 e 7 descrevem esses casos.
 > 3. **Cópia de segurança do aparelho.** O projeto Android está com `android:allowBackup="true"`, e o
 >    iPhone também costuma incluir os dados dos aplicativos na cópia de segurança. A seção 4.7 conta
 >    isso ao jogador. Decida se quer manter ou desligar e ajuste o texto.
@@ -30,6 +33,12 @@
 >    o tempo de uso. Isso ficou fora da Fase 9. O texto não promete o que o jogo ainda não tem.
 > 6. **Números do PIN.** Quatro dígitos, cinco tentativas, um minuto de bloqueio e 24 horas de espera
 >    vêm de `GUARDIAN_RULES` (`src/config/store.ts`). Se mudarem lá, mudam aqui.
+> 7. **Modelo de aceite dos anúncios.** O texto vale para `AD_POLICY.CONSENT_MODEL = 'opt-in'` (nenhum
+>    anúncio antes do aceite), que é o que o jogo faz hoje. Se o dono trocar para só um aviso, as
+>    seções 4.2, 5 e 9 e o resumo do fim precisam ser reescritos, com orientação jurídica.
+> 8. **Nomes das telas.** O texto usa os nomes que o jogo mostra hoje ("Saves", "Ajustes", "Loja") e os
+>    que a especificação da Fase 9 prevê para as telas novas ("Responsáveis", "Privacidade e
+>    anúncios"). Confira com a versão final.
 
 Versão: `[PREENCHER: número da versão]`. Vale a partir de: `[PREENCHER: data]`.
 
@@ -73,14 +82,14 @@ outra empresa.
 
 | O que | O que tem dentro | Para que serve |
 |---|---|---|
-| **Carreiras salvas (saves)** | O nome e o sobrenome que você inventou para o piloto, o país escolhido para ele, e todo o andamento da carreira (corridas, dinheiro do jogo, família, escolhas). | Continuar jogando de onde parou. |
+| **Carreiras salvas (saves)** | O nome e o sobrenome que você inventou para o piloto, o país escolhido para ele, e todo o andamento da carreira (corridas, dinheiro do jogo, família, escolhas). Se você comprou dinheiro do jogo para essa carreira, o save guarda também o código dessa compra e o valor recebido. | Continuar jogando de onde parou. Não creditar a mesma compra duas vezes e desfazer o crédito se a compra for estornada. |
 | **Cópia do save antigo** | Quando uma atualização muda o formato do save, o jogo guarda no aparelho a cópia original, sem mexer nela. | Segurança: se a conversão der errado, a carreira não se perde. |
 | **Conquistas e Hall da Fama** | As conquistas liberadas, o capacete escolhido e os pilotos que entraram no Hall da Fama. Valem para todas as carreiras do aparelho. | Guardar o que você já alcançou, mesmo se apagar um save. |
-| **Compras do aparelho** | O código de cada compra (o identificador que a loja dá à transação), o produto, a data e se a compra está ativa ou foi estornada. Também o visual que você equipou e as pontuações do desafio semanal. | Saber o que você comprou, sem conta e sem servidor. Não conceder a mesma compra duas vezes. Retirar o que foi estornado. |
+| **Compras do aparelho** | O código de cada compra (o identificador que a loja dá à transação), o produto, a data, se a compra está ativa ou foi estornada e, no caso de dinheiro do jogo, qual carreira recebeu. Também o visual que você equipou e as pontuações do desafio semanal. | Saber o que você comprou, sem conta e sem servidor. Não conceder a mesma compra duas vezes. Retirar o que foi estornado. |
 | **Controle dos responsáveis** | O PIN (guardado embaralhado, não o número em si), as escolhas de compras e de anúncios, e a contagem de tentativas erradas. | Deixar um adulto decidir sobre compras e anúncios. |
 | **Sua escolha sobre anúncios** | Se você aceitou, recusou ou ainda não respondeu. | Só mostrar anúncio a quem aceitou. |
 | **Ajustes** | Tamanho do texto, modo para daltonismo, menos movimento, vibração, volumes e avisos. | Deixar o jogo do seu jeito. |
-| **Denúncias de anúncio** | Quando você toca em "Denunciar anúncio", o jogo anota no aparelho a data e o momento em que o anúncio apareceu. | Ajudar você a nos contar o que viu. A denúncia só chega até nós se você mandar a mensagem. |
+| **Denúncias de anúncio** | Quando você toca em "Denunciar anúncio", o jogo anota a denúncia no aparelho e mostra o nosso contato. `[PREENCHER: conferir, na versão final, o que a anotação guarda (por exemplo, a data e o tipo de anúncio)]` | Ajudar você a nos contar o que viu. A denúncia só chega até nós se você mandar a mensagem. |
 
 Três coisas que vale saber:
 
@@ -89,14 +98,14 @@ Três coisas que vale saber:
 - **Avisos do jogo** (por exemplo, "uma proposta está esperando") são criados e mostrados pelo próprio
   aparelho. Não passam por servidor. O jogo só avisa se você deixar, e nenhuma recompensa depende disso.
 - **Faixa de idade.** Quando a loja de aplicativos informa a sua faixa de idade (seção 7), o jogo usa só
-  a faixa (criança, adolescente ou adulto). Ele não recebe a sua data de nascimento, não põe a faixa no
-  save e não a envia para ninguém.
+  a faixa (criança, adolescente ou adulto). Ele não recebe a sua data de nascimento, não guarda a faixa
+  (pergunta de novo à loja quando precisa), não a põe no save e não a envia para ninguém.
 
 ## 4. O que sai do aparelho, para quem e para quê
 
 | Quando | Para quem vai | O que vai | Para quê |
 |---|---|---|---|
-| Você compra algo ou toca em "Restaurar compras" | A loja de aplicativos do seu aparelho (App Store, da Apple, ou Google Play, do Google) | O pedido de compra do produto. A loja cuida do pagamento com os dados da sua conta nela. | Fazer a compra, devolver o que você já comprou e saber de estornos. |
+| Você abre a Loja, compra algo ou toca em "Restaurar compras". Também quando o jogo é aberto ou volta para a tela, se você já comprou algo | A loja de aplicativos do seu aparelho (App Store, da Apple, ou Google Play, do Google) | O pedido de preço, de compra ou de consulta das suas compras neste jogo. A loja cuida do pagamento com os dados da sua conta nela. | Mostrar o preço, fazer a compra, devolver o que você já comprou e saber de estornos. |
 | Você aceitou ver anúncios e um anúncio é pedido | O provedor de anúncios (AdMob, do Google) | Dados técnicos do aparelho e do aplicativo (lista na seção 4.2). **Não vai** nome, idade, faixa de idade, save nem histórico de jogo. | Mostrar um anúncio não personalizado, medir se ele foi exibido e evitar fraude. |
 | Você entra no serviço de jogos da loja | Game Center (Apple) ou Google Play Jogos (Google) | As conquistas liberadas e a pontuação do desafio semanal. | Mostrar conquistas e ranking na sua conta da loja. |
 | Você nos escreve | Nós | O seu endereço de e-mail e o que você escrever. | Responder, tratar pedido de reembolso, de privacidade ou denúncia. |
@@ -130,6 +139,7 @@ Como os anúncios são configurados, para **todos os jogadores, de qualquer idad
   identificador. No iPhone, o jogo não pede permissão de rastreamento e, por isso, não tem acesso a ele.
 - **Sem perfil.** O jogo não cria perfil de comportamento e não passa ao provedor nenhum dado seu que
   esteja no jogo (nome do piloto, idade, faixa de idade, andamento, compras).
+- **Nada seu escolhe o anúncio.** Nenhum dado pessoal é usado para decidir qual anúncio você vê.
 
 Mesmo assim, para um anúncio chegar ao aparelho, o componente do provedor de anúncios troca dados
 técnicos com os servidores dele. Pelas páginas oficiais do provedor, consultadas em 05/12/2026, esses
@@ -172,6 +182,13 @@ A lei manda as lojas de aplicativos informarem ao jogo a **faixa de idade** de q
 manda o jogo receber essa informação (Lei 15.211/2025, arts. 12 e 14). Esse dado **entra** no jogo; ele
 **não sai**. O que o jogo faz com ele está na seção 7.
 
+- A loja informa só a faixa. Ela não informa a data de nascimento nem quem você é (Decreto
+  12.880/2026, art. 25, § 1º).
+- No iPhone, o sistema pergunta antes, a você ou ao seu responsável, se a faixa pode ser
+  compartilhada. O jogo só faz essa pergunta quando alguém toca no botão da tela Responsáveis.
+- `[PREENCHER: confirmar, na versão publicada, em que momentos o jogo consulta a faixa em cada loja e
+  se as lojas já respondem para contas do Brasil]`
+
 ### 4.5 Relatório de travamentos
 
 Está **desligado**. Hoje, quando o jogo dá erro, os detalhes ficam só na memória do aparelho, para a
@@ -196,9 +213,10 @@ sistema fica permitida na versão publicada; se for desligada, apagar esta seç�
 
 ### 4.8 Arquivos que você exporta ou compartilha
 
-Você pode exportar uma carreira para um arquivo e compartilhar imagens do jogo. O arquivo da carreira
-leva o que está no save (inclusive o nome do piloto). Depois de exportado, ele está nas suas mãos:
-você decide onde guardar e com quem dividir.
+Você pode exportar uma carreira para um arquivo e compartilhar imagens do jogo (o cartão de um momento
+marcante). O arquivo da carreira leva o que está no save: o nome do piloto e, se você comprou dinheiro
+do jogo para ela, o código dessa compra. Depois de exportado, ele está nas suas mãos: você decide onde
+guardar e com quem dividir.
 
 ## 5. Para que usamos e com que base legal
 
@@ -239,13 +257,15 @@ Digital (Lei 15.211/2025 e Decreto 12.880/2026). Na prática:
 - **Sem perfilamento.** O jogo não cria perfil de crianças e adolescentes para direcionar publicidade
   (Lei 15.211/2025, arts. 22 e 26). Os anúncios são não personalizados para todos, sem perguntar idade.
 - **O mais protetivo vem ligado.** As compras nascem restritas: enquanto a loja não informar que quem
-  usa o aparelho é adulto, toda compra pede o PIN de um responsável. Nenhum anúncio aparece antes do
-  aceite. Os avisos do jogo vêm desligados até você decidir (Lei 15.211/2025, art. 7º).
+  usa o aparelho é adulto, toda compra pede o PIN de um responsável (e, se ainda não houver PIN, pede
+  que um responsável crie um). Nenhum anúncio aparece antes do aceite. Os avisos do jogo vêm desligados
+  até você decidir (Lei 15.211/2025, art. 7º).
 - **Faixa de idade só para proteger.** Quando a loja informa a faixa, o jogo a usa para uma coisa só:
-  decidir se as compras ficam restritas. Se a loja não informar, se você ou o seu responsável preferir
-  não compartilhar, ou se as informações não baterem, o jogo trata você como menor de idade, que é a
-  opção mais protetiva (Decreto 12.880/2026, art. 25, § 4º). O jogo não pede documento, foto nem data
-  de nascimento.
+  decidir se as compras ficam restritas. Se a loja não informar, ou se você ou o seu responsável
+  preferir não compartilhar, o jogo usa a opção mais protetiva: trata você como menor de idade. Na
+  dúvida entre duas faixas, vale a mais nova. É a mesma lógica que o Decreto 12.880/2026 (art. 25,
+  § 4º) manda seguir quando as informações de idade não batem. O jogo não pede documento, foto nem
+  data de nascimento, e não libera nada só porque alguém disse a própria idade.
 - **Sem caixas de recompensa** (Lei 15.211/2025, art. 20). Por isso o jogo não precisa verificar a sua
   idade com documento (Decreto 12.880/2026, art. 23, § 1º).
 - **Anúncios adequados.** O jogo pede ao provedor só anúncios de classificação livre.
@@ -271,6 +291,9 @@ Em **Ajustes > Responsáveis**, um adulto pode:
 - **permitir ou bloquear os anúncios**;
 - ver a faixa de idade que a loja informou ao jogo, quando houver.
 
+Mudar qualquer uma dessas escolhas pede o PIN. Sem PIN criado, e sem a loja informar que quem usa o
+aparelho é adulto, o jogo não deixa comprar: primeiro um responsável precisa criar o PIN.
+
 Como o PIN funciona:
 
 - Depois de 5 tentativas erradas, o jogo espera 1 minuto antes de aceitar outra.
@@ -279,6 +302,9 @@ Como o PIN funciona:
 - O PIN e as escolhas ficam só no aparelho. O PIN é guardado embaralhado, não como o número digitado.
 - O PIN é uma barreira para a criança não comprar sem um adulto por perto. Ele não é uma senha de
   segurança forte: escolha um número que a criança não conheça.
+- Apagar os dados do aplicativo ou reinstalar o jogo apaga o PIN e as escolhas. O jogo volta ao
+  padrão: compras restritas e nenhum anúncio antes do aceite. Para uma proteção mais firme, use
+  também o controle para famílias do aparelho e da loja.
 
 As lojas de aplicativos e o sistema do aparelho também têm controles para famílias (por exemplo,
 aprovar compras da conta de um menor). Eles valem junto com os do jogo.
@@ -291,7 +317,9 @@ aprovar compras da conta de um menor). Eles valem junto com os do jogo.
   entre as temporadas. O jogo continua igual. Só as recompensas de anúncio deixam de estar disponíveis.
 - **Para mudar de ideia**, vá em **Ajustes > Privacidade e anúncios**. Retirar o aceite leva um toque e
   vale na hora.
-- Um responsável pode bloquear os anúncios com o PIN. Aí o cartão de anúncios nem aparece.
+- Um responsável pode bloquear os anúncios com o PIN. Aí nenhum anúncio aparece, mesmo que alguém
+  já tenha aceitado antes.
+- Retirar o aceite não pede PIN nem espera.
 - Nada que é pago depende de aceitar anúncios. Quem comprou o Dinastia não vê o anúncio entre as
   temporadas.
 - O jogo não pede permissão de rastreamento e nenhuma recompensa exige ligar rastreamento ou avisos.
@@ -309,9 +337,9 @@ quase tudo se resolve no próprio aparelho:
 
 | Direito | Como fazer |
 |---|---|
-| Ver os dados | Estão no jogo: Carreiras salvas, Conquistas, Hall da Fama, Loja e Ajustes. |
+| Ver os dados | Estão no jogo: Saves, Conquistas, Hall da Fama, Loja e Ajustes. |
 | Corrigir | Os ajustes mudam na hora. O nome do piloto faz parte da carreira. `[PREENCHER: dizer se o jogo permite trocar o nome do piloto depois de criada a carreira]` |
-| Levar os dados | Em Carreiras salvas, use "Exportar carreira" para gerar um arquivo. |
+| Levar os dados | Na tela Saves, use "Exportar carreira" para gerar um arquivo. |
 | Apagar | Veja a seção 11. |
 | Retirar o aceite dos anúncios | Ajustes > Privacidade e anúncios. |
 | Sair do ranking e das conquistas da loja | Saia do serviço de jogos nas configurações do aparelho ou da sua conta na loja. |
@@ -328,7 +356,7 @@ Se achar que não resolvemos, você pode reclamar à Autoridade Nacional de Prot
 
 **No jogo**
 
-- Para apagar uma carreira: Carreiras salvas > escolha o slot > apagar.
+- Para apagar uma carreira: Saves > escolha o slot > Apagar.
 - Apagar uma carreira **não apaga** as conquistas, o Hall da Fama, as compras do aparelho, os ajustes
   nem a cópia original de um save antigo convertido. Isso é de propósito, para você não perder o que
   comprou ou conquistou por engano.
@@ -348,6 +376,9 @@ Se achar que não resolvemos, você pode reclamar à Autoridade Nacional de Prot
 - O **dinheiro do jogo comprado** fica dentro da carreira que o recebeu. Se você apagar essa carreira
   sem ter uma cópia exportada, ele se perde com ela: a loja não devolve esse tipo de compra em
   "Restaurar compras". Os Termos de Uso explicam isso e o seu direito a reembolso.
+- Um pacote de dinheiro do jogo **comprado e ainda não usado** numa carreira fica anotado nas compras
+  do aparelho. Ele não vence, mas some se você apagar os dados do aplicativo ou desinstalar o jogo.
+  Use o crédito, ou peça o reembolso, antes de apagar.
 
 **O que não está no aparelho**
 
@@ -394,7 +425,8 @@ Podemos mudar esta política quando o jogo mudar (por exemplo, se o relatório d
 ligado). Quando isso acontecer:
 
 - a data e o número da versão no topo mudam;
-- o jogo avisa dentro dele se a mudança for importante;
+- se a mudança for importante, avisamos dentro do jogo `[PREENCHER: confirmar como a versão publicada
+  mostra esse aviso]`;
 - nada que dependa do seu aceite passa a valer sem você aceitar de novo.
 
 As versões anteriores ficam em `[PREENCHER: endereço]`.
@@ -464,9 +496,9 @@ vai para o save.
 **Suas escolhas.**
 - Anúncios: aceite ou recuse aqui, quando quiser. Um toque basta. Nada que é pago depende disso.
 - Responsáveis: em Ajustes > Responsáveis, o PIN bloqueia compras e anúncios.
-- Levar seus dados: em Carreiras salvas, "Exportar carreira".
-- Apagar: apague a carreira no jogo. Para apagar tudo, apague os dados do aplicativo nas configurações
-  do aparelho ou desinstale o jogo.
+- Levar seus dados: na tela Saves, "Exportar carreira".
+- Apagar: apague a carreira na tela Saves. Para apagar tudo, apague os dados do aplicativo nas
+  configurações do aparelho ou desinstale o jogo. Isso apaga também o PIN.
 
 **Reembolso.** Você pode desistir de uma compra em até 7 dias. Peça pelo reembolso da loja de
 aplicativos ou pelo contato abaixo. Os Termos de Uso explicam o que acontece no jogo.
@@ -487,5 +519,6 @@ termos]`. Classificação indicativa: `[PREENCHER: faixa e descritores]`.
 - Lei 15.211/2025 (ECA Digital), em vigor desde 17/03/2026: arts. 6º, 7º, 12, 13, 14, 17, 18, 20, 22,
   26, 28 e 40.
 - Decreto 12.880/2026 (regulamento do ECA Digital): arts. 23, 25, 32, 41 e 47.
+- Fontes e citações da pesquisa: `docs/fase-9/trabalho/pesquisa/`.
 - Lei 14.852/2024 (Marco Legal dos Jogos Eletrônicos): art. 17.
 - Lei 8.078/1990 (Código de Defesa do Consumidor) e Decreto 7.962/2013 (comércio eletrônico).

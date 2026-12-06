@@ -103,7 +103,7 @@ Os testes travam o comportamento do jogo: a simulação com semente fixa é comp
 
 ## Aplicativo (Android e iOS)
 
-O jogo vira aplicativo com o [Capacitor](https://capacitorjs.com): o build de produção vai dentro do aplicativo e nada vem da rede. A tela fica travada na horizontal, em tela cheia, respeitando o recorte da câmera e a barra de gestos.
+O jogo vira aplicativo com o [Capacitor](https://capacitorjs.com): o build de produção vai dentro do aplicativo e o jogo funciona inteiro sem conexão: nenhuma imagem, fonte ou dado vem da rede. Só o que depende das lojas usa a rede, e só quando estiver ligado (compras, anúncios e ranking; hoje tudo no modo de teste, sem falar com loja nenhuma: ver [docs/fase-9/plataforma.md](docs/fase-9/plataforma.md)). A tela fica travada na horizontal, em tela cheia, respeitando o recorte da câmera e a barra de gestos.
 
 | Comando               | O que faz                                                                                       |
 | --------------------- | ----------------------------------------------------------------------------------------------- |

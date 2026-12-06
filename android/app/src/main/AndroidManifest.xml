@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -34,9 +35,32 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Fase 9. A biblioteca de anúncios do Google fecha o aplicativo na abertura se este id
+             faltar, mesmo com os anúncios desligados. O valor está em strings.xml e é o id de
+             DEMONSTRAÇÃO do Google: o de verdade entra no lançamento (docs/fase-9/plataforma.md). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
+
+        <!-- A biblioteca de anúncios só começa a medir depois que o jogo a inicializa, o que só
+             acontece com os anúncios ligados e o consentimento dado. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
+            android:value="true" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Fase 9: compras dentro do aplicativo (cobrança da loja). -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+
+    <!-- Fase 9: o jogo não usa o identificador de publicidade (anúncios sempre não personalizados,
+         público infantil). A biblioteca de anúncios declara esta permissão; aqui ela é retirada do
+         manifesto final. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
 </manifest>

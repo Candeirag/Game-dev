@@ -4,4 +4,7 @@
     <string name="title_activity_main">Apex Motorsport Dynasty</string>
     <string name="package_name">com.apexmotorsportdynasty.app</string>
     <string name="custom_url_scheme">com.apexmotorsportdynasty.app</string>
+    <!-- Fase 9: id de aplicativo de DEMONSTRAÇÃO do Google para anúncios. O id de verdade entra no
+         lançamento, junto com STORE_MODE (docs/fase-9/plataforma.md). -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

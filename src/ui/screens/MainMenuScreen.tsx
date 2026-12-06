@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize } from '@/domain/text';
-import type { SaveSlotId, SlotInfo } from '@/persistence/saveService';
+import { SLOT_LABELS, visibleSlots, type SaveSlotId, type SlotInfo } from '@/persistence/saveService';
 import { readLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, cx } from '@/ui/kit';
@@ -11,7 +11,6 @@ import { formatDateTime } from '../format';
 import { StorageWarning } from '../components/SaveNotices';
 import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
 
-const SLOT_LABELS: Record<SaveSlotId, string> = { auto: 'Save automático', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3' };
 /** Saves da primeira versão não guardavam a categoria no resumo: eram todos do primeiro degrau. */
 const FIRST_CATEGORY_LABEL = CATEGORY_NAMES[FIRST_CATEGORY_ID].shortName;
 
@@ -158,7 +157,8 @@ export function MainMenuScreen() {
           )}
           <Card title="Carregar carreira" padded={false}>
             <ul className="divide-y divide-ink-800">
-              {slots.map((slot) => (
+              {/* Daqui só se carrega: um slot a mais do premium que está vazio não tem o que mostrar. */}
+              {visibleSlots(slots, false).map((slot) => (
                 <SlotRow key={slot.slot} slot={slot} busy={opening === slot.slot} disabled={opening !== null} onLoad={() => void load(slot.slot)} />
               ))}
               {slots.length === 0 && <li className="px-4 py-2 text-sm text-ink-400">Verificando saves…</li>}
