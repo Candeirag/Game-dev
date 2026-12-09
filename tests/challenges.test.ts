@@ -592,7 +592,7 @@ describe('desafio semanal: a mesma carreira para todos', () => {
     expect(a.categoryId).toBe('kart-regional');
     expect(a.birth).toEqual(drawBirth(a.seed, 0, PLAYER));
     expect(a.birth!.origin).toBe('humble');
-    expect(a.inbox[0]!.title).toBe(WEEKLY_CHALLENGE_TEXTS.startTitle(WEEK));
+    expect(a.inbox[0]!.title).toBe(WEEKLY_CHALLENGE_TEXTS.startTitle);
     expect(validateCareerIntegrity(a)).toEqual([]);
     expect(() => CareerStateSchema.parse(a)).not.toThrow();
 
@@ -677,7 +677,7 @@ describe('desafio semanal: a mesma carreira para todos', () => {
     expect(weeklyScore(finished)).toBe(weeklyOf(finished).score);
     expect(weeklyChallengeView(finished)!).toMatchObject({ status: 'finished', score: weeklyOf(finished).score, roundsDone: finished.calendar.length });
     const message = finished.inbox.find((m) => m.id === 's1-weekly')!;
-    expect(message.title).toBe(WEEKLY_CHALLENGE_TEXTS.finishedTitle(WEEK));
+    expect(message.title).toBe(WEEKLY_CHALLENGE_TEXTS.finishedTitle);
     expect(message.body).toContain(`${weeklyOf(finished).score}`);
     expect(validateCareerIntegrity(finished)).toEqual([]);
     expect(() => CareerStateSchema.parse(finished)).not.toThrow();

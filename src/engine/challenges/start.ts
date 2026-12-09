@@ -115,7 +115,7 @@ export function modeWelcomeMessage(mode: CareerMode, date: string): InboxMessage
       id: 's1-mode',
       date,
       category: 'season',
-      title: WEEKLY_CHALLENGE_TEXTS.startTitle(mode.week),
+      title: WEEKLY_CHALLENGE_TEXTS.startTitle,
       body: [WEEKLY_CHALLENGE_TEXTS.objective, ...rules].join(' '),
     };
   }

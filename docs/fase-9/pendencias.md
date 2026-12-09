@@ -39,11 +39,11 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/`. Os outros documentos da fa
 - **Nada foi compilado nesta fase.** A máquina de trabalho não tinha o SDK do Android nem o Xcode.
   Os projetos `android/` e `ios/` foram editados e sincronizados, mas nenhum dos dois aplicativos foi
   compilado nem aberto num aparelho com os plugins novos.
-- **A store e as telas da loja ainda estão em construção** (09/12/2026). O motor, as compras do
-  aparelho, o controle dos responsáveis e as pontes de plataforma estão prontos e testados. Faltam a
-  ligação da store com a carreira e as telas da Loja, dos Modos de jogo, dos Responsáveis e de
-  Privacidade e anúncios (seções 12 e 13 da especificação). Os documentos de `docs/legal/` seguem a
-  especificação nesses pontos e precisam ser conferidos de novo quando as telas existirem.
+- **A loja e as telas estão prontas no build de teste** (09/12/2026). A Loja, os Modos de jogo, os
+  Responsáveis e Privacidade e anúncios funcionam ligados à carreira, com a loja e os anúncios
+  simulados. Uma revisão adversarial conferiu compras, anúncios, código e telas; os 13 achados
+  confirmados foram corrigidos, menos o perdão da dívida do estorno (2.13), que pede decisão do dono.
+  Os documentos de `docs/legal/` foram alinhados ao que as telas fazem, mas continuam rascunhos.
 - **Faltam 15 dados do dono no código.** `pendingStoreFields()` lista: 6 ids de anúncio
   (`AD_UNITS.live`), 2 ids de ranking (`LEADERBOARDS`) e 7 dados de contato (`SUPPORT`: nome, CPF ou
   CNPJ, endereço, e-mail, endereço da política, endereço dos termos, classificação indicativa).

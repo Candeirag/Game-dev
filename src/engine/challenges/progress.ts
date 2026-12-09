@@ -163,7 +163,7 @@ function updateWeekly(career: CareerState, mode: WeeklyMode): CareerState {
     id: `s${career.season}-weekly`,
     date: messageDate(career),
     category: 'season',
-    title: WEEKLY_CHALLENGE_TEXTS.finishedTitle(mode.week),
+    title: WEEKLY_CHALLENGE_TEXTS.finishedTitle,
     body: WEEKLY_CHALLENGE_TEXTS.finishedBody(standing?.position ?? 0, standing?.points ?? 0, standing?.wins ?? 0, score),
   };
   return { ...career, gameMode: { ...mode, status: 'finished', score }, inbox: pushMessages(career.inbox, standing ? [message] : []) };

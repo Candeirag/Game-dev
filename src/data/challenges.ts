@@ -111,8 +111,9 @@ export const WEEKLY_CHALLENGE_TEXTS = {
     `Pontuação: ${score.perPlace} por piloto que terminar atrás de você no campeonato, ${score.perPoint} por ponto e ${score.perWin} por vitória.`,
     'Sem pacote de dinheiro e sem recompensa de anúncio: a semana é igual para todos.',
   ],
-  startTitle: (week: number) => `Desafio semanal nº ${week}`,
-  finishedTitle: (week: number) => `Desafio semanal nº ${week}: resultado`,
+  /** Sem o número da semana (`weekIndex`, contado desde 1970): ele não diz nada a quem joga. A tela mostra as datas. */
+  startTitle: 'Desafio semanal: a semana começou',
+  finishedTitle: 'Desafio semanal: resultado',
   finishedBody: (position: number, points: number, wins: number, score: number) =>
     `Você terminou o campeonato em ${position}º, com ${counted(points, 'ponto', 'pontos')} e ${counted(wins, 'vitória', 'vitórias')}. Pontuação da semana: ${score}.`,
   /** A recusa de abrir a segunda temporada. */
