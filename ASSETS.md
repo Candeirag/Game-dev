@@ -66,6 +66,8 @@ redimensionar a partir deles (ou use `npx @capacitor/assets generate`), depois r
 | Capturas de tela, tablet         | PNG ou JPG, deitadas: 2732×2048 (iPad 12,9") e 2560×1600 (Android)                 | Só se o aplicativo for oferecido para tablet.                         |
 | Imagem de destaque (Google Play) | PNG ou JPG 1024×500, sem transparência                                             | Aparece no topo da página da loja.                                    |
 | Ícone da loja (Google Play)      | PNG 512×512                                                                        | O mesmo desenho do ícone do aplicativo.                               |
+| Captura de cada compra (App Store) | PNG ou JPG, uma por produto do aplicativo (premium, cada item, coleção, pacote)  | A Apple pede para a revisão de cada compra; podem sair dos prints `loja-*` do projeto `loja` (Fase 9). |
+| Imagem promocional de compra (App Store) | PNG ou JPG 1024×1024, opcional                                               | Só se uma compra for destacada na página da loja.                     |
 
 ### Dentro do jogo (opcional; hoje há um substituto)
 
@@ -77,6 +79,15 @@ redimensionar a partir deles (ou use `npx @capacitor/assets generate`), depois r
 | Troféu e pódio              | Posição em número grande, com a cor do resultado              | WebP 512×512 com transparência (troféu); ilustração 1600×600 (pódio).                                   |
 | Imagem de fundo do menu     | Grafite com faixas diagonais e linhas de grade (feito em CSS) | WebP 2400×1080, escura o bastante para o texto claro ficar legível por cima.                            |
 | Carros de outras categorias | Não se aplica hoje (as sete categorias têm imagem)            | WebP de 320 px de largura, vista de cima, tons neutros, fundo transparente.                             |
+
+### Itens da loja (Fase 9)
+
+Os itens de visual (capacetes, macacões, pinturas, números, comemorações e coleções) não usam
+imagem: são desenhados pelo jogo a partir das cores e padrões de `src/data/shop.ts`
+(`PilotFigure`, `LiveryPreview` e `CelebrationPreview`, em `src/ui/kit/PilotFigure.tsx`, e a
+pintura dos carros em `src/ui/race/liveries.ts`). Um item novo é uma entrada em `shop.ts` e um
+produto em `src/config/store.ts`; arte própria por item é opcional e seguiria as regras abaixo.
+O anúncio de teste e a folha da loja simulada são telas do próprio jogo, sem marca de ninguém.
 
 ## Regras para qualquer imagem nova
 

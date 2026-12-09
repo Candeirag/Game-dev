@@ -65,14 +65,14 @@ Do Kart Brasileiro é possível ir direto para a Fórmula Júnior, como na vida 
 
 ## Nascimento
 
-Cada carreira começa com um nascimento sorteado pela semente, como num jogo de vida. No jogo grátis todos nascem numa família humilde no Brasil. A versão premium escolhe a origem da família e, em "Nascer em outro país", o país (Fase 9). A origem é escolha, não sorteio, e não é vantagem vendida: cada uma troca uma coisa por outra, todas começam no kart regional, numa equipe de estreante, e o simulador confere que nenhuma chega mais longe que a família humilde (`docs/simulador/fase-9-origem-*.txt`). Os números estão em `ORIGIN_RULES`.
+Cada carreira começa com um nascimento sorteado pela semente, como num jogo de vida. No jogo grátis todos nascem numa família humilde no Brasil. A versão premium escolhe a origem da família e, em "Nascer em outro país", o país (Fase 9). A origem é escolha, não sorteio, e não é vantagem vendida: cada uma troca uma coisa por outra, todas começam no kart regional, numa equipe de estreante, e o simulador confere que todas chegam ao mesmo lugar que a família humilde, dentro do ruído da amostra (`docs/simulador/fase-9-origem-*.txt`). Os números estão em `ORIGIN_RULES`.
 
 - **Família de piloto:** reputação inicial maior e mais interesse das equipes nas primeiras temporadas; em troca, nesse período um bom resultado rende menos reputação (a comparação com quem correu antes na família).
 - **Família de empresários:** mais economias e ajuda da família por mais temporadas; em troca, enquanto a ajuda durar, a reputação sobe mais devagar e os patrocinadores ficam um porte abaixo do que o resultado atrairia.
 - **Família de mecânicos:** o treino rende um pouco mais, a carreira toda, e o equipamento do kart custa menos; em troca, menos economias e uma temporada a menos de ajuda.
 - **Nascer em outro país:** nasce fora e cresce no Brasil (a cidade continua sendo a do sorteio); a nacionalidade muda o símbolo da moeda, a mudança para um polo de fora do país custa menos e o comércio do bairro paga menos.
 
-O sorteio pode ser refeito três vezes antes de começar (os extras ficam com a versão premium). Recarregar a página não dá sorteio novo: o rascunho fica no aparelho até a carreira começar.
+O sorteio pode ser refeito três vezes antes de começar. A versão premium mostra até sete nascimentos a mais da mesma semente e deixa escolher qualquer um dos que já apareceram (Fase 9). Recarregar a página não dá sorteio novo: o rascunho fica no aparelho até a carreira começar.
 
 **Família.** A cidade (metade nasce num bairro da periferia de São Paulo, metade numa cidade do interior paulista), as profissões da mãe e do pai e quanto a família pode ajudar. Cada profissão tem uma faixa de renda (1 a 3); a soma das duas define:
 
@@ -662,6 +662,21 @@ O jogador sempre sabe o que está em jogo: o Painel mostra as metas em três tem
 
 **Ritmo.** O jogo salva a cada passo e "Continuar" volta à tela em que o jogador estava. No aplicativo, um aviso local só quando algo importante espera uma decisão (uma proposta, a sucessão), e só depois de o jogador permitir. Não há recompensa por abrir o jogo.
 
+## Versão premium, loja e anúncios (Fase 9)
+
+O jogo grátis é o jogo inteiro: a carreira, a dinastia, a gestão e todas as conquistas. O que se vende é escolha, visual e conveniência, nunca resultado de pista. Tudo está pronto e desligado: aparece só no build de teste, com a loja simulada, até as contas das lojas existirem.
+
+- **Premium "Dinastia"** (compra única). Escolher a origem da família e, em "Nascer em outro país", o país (ver "Nascimento"); ver até sete nascimentos a mais da mesma semente e escolher um deles; os modos de jogo; nenhum anúncio entre temporadas; três slots de save a mais (de três para seis); a proposta de patrocínio a mais e a etapa a menos de lesão sem assistir ao anúncio. Um save gravado num slot extra continua abrindo sem o premium; só gravar nele pede a compra.
+- **Modos de jogo** (só no premium). Desafios com objetivo e prazo ("No topo antes dos 22", "Título com equipe pequena", "Sem entrar no vermelho") e o desafio semanal: a mesma temporada de kart para todo mundo durante a semana, com pontuação e, quando as lojas estiverem ligadas, ranking no Game Center e no Play Games. Nos modos não há pacote de dinheiro nem recompensa de anúncio, e no semanal não há anúncio nenhum.
+- **Visual.** Capacetes, macacões, pinturas do kart e do carro, número escolhido e comemorações de pódio, mais duas coleções temáticas que entregam exatamente os itens listados. Cada item é comprado pelo nome, sempre o mesmo: não existe caixa, roleta ou item sorteado. O visual aparece na transmissão, no desenho do carro, na tela do piloto e no pódio.
+- **Anúncios com recompensa** (sempre por escolha, com o resultado escrito antes): uma proposta de patrocínio a mais por temporada, uma etapa a menos numa lesão de duas etapas ou mais por temporada, e uma ficha para rever um lance que deu errado, uma vez por corrida. A ficha é ganha entre etapas e gasta na corrida, porque nenhum anúncio aparece com o fim de semana aberto. Rever um lance é tentar de novo, com sorteio próprio; por isso nunca vem do premium.
+- **Anúncio entre temporadas.** Curto, na virada do ano, nunca no meio de uma etapa, e não aparece na primeira virada nem para quem tem o premium. Antes do primeiro anúncio o jogo pergunta se pode mostrar anúncios (aceitar e recusar têm o mesmo peso, e aceitar não dá prêmio). O anúncio diz que é anúncio, tem "Fechar" sempre visível e "Denunciar anúncio", e é o mesmo para todos: não personalizado e próprio para crianças.
+- **Pacotes de dinheiro do jogo** ("Investimento", "Investimento grande" e "Patrocinador da família"). São caros e valem uma parte da vaga mais cara da categoria em que o piloto está (meia temporada, uma e duas), então nunca viram troco nem fortuna fora de hora. Pagam a vaga, mas não substituem licença, reputação, idade, experiência nem o interesse da equipe. No máximo três por save, contando os estornados; o dinheiro comprado não expira. A loja fica quieta: nenhuma tela de aperto (finanças, caminhos, fim de semana, cartões de história) oferece pacote, e o jogo nunca oferece dinheiro na hora difícil.
+- **Responsáveis.** Em Ajustes, um PIN bloqueia ou pede autorização para compras e bloqueia os anúncios. Quando a loja informar a faixa de idade, ela entra na mesma regra. Privacidade e anúncios (o que fica no aparelho, o que sai, como apagar, o consentimento, que se retira com um toque) também ficam em Ajustes.
+- **Fora de propósito.** Não há energia, recompensa por entrar todo dia, nem caixa paga com item sorteado. Nenhuma recompensa depende de aceitar rastreamento ou notificações.
+
+Os preços de referência estão em `src/config/store.ts` e são provisórios: o dono define os definitivos no cadastro das lojas.
+
 ## Equilíbrio
 
 `npm run calibrate` simula 12 carreiras de 14 temporadas com um robô que joga de forma simples. O "talento" soma pontos aos atributos e representa um jogador que decide melhor:
@@ -770,6 +785,20 @@ Duas regras novas mexem no jogo, com efeito pequeno de propósito: as metas da e
 - **O olheiro vem do caminho principal.** Na primeira medição ele vinha de qualquer degrau de cima ao alcance; do Brasileiro, metade das vezes do Kart Mundial, e mais carreiras ficavam presas na Itália (três sem chegar à Fórmula Júnior). Agora vem do degrau mais alto ao alcance (do Brasileiro, a Fórmula Júnior); ainda há duas carreiras do robô mediano que não chegam à Fórmula Júnior em 15 temporadas (na Fase 6, nenhuma).
 - **A dinastia continua igual no essencial:** a 2ª geração vai mais longe que a 1ª nos três robôs (degrau 6,10 → 6,42 com o mediano; títulos 0,44 → 0,84) e não ganha tudo (5% das temporadas com título, com o mediano).
 
+### Fase 9: monetização
+
+Nenhuma regra da carreira mudou: o robô do simulador nunca compra, nunca assiste a anúncio e nunca escolhe origem, e o relatório de `npm run sim -- --seeds 50 --seasons 15` saiu igual ao da Fase 8. As origens foram medidas à parte, com `--generations 1 --origin <id>`, em 100 carreiras do robô de talento 0 (sementes 1 a 100, 15 temporadas):
+
+| Origem                 | Chegaram ao topo | Chegaram à Fórmula Elite | Degrau mais alto (média) |
+| ---------------------- | ---------------: | -----------------------: | -----------------------: |
+| Família humilde        |               11 |                       39 |                     5,26 |
+| Família de piloto      |               12 |                       40 |                     5,23 |
+| Família de empresários |               10 |                       45 |                     5,29 |
+| Família de mecânicos   |               11 |                       43 |                     5,34 |
+| Nascer em outro país   |               12 |                       42 |                     5,28 |
+
+O ruído entre amostras de 100 carreiras é de cerca de 5 a 7 na chegada à Fórmula Elite: as diferenças ficam dentro dele. Cada origem troca uma coisa por outra (a de empresários chega antes ao Brasileiro e desce mais vezes; a de mecânicos fica mais no vermelho no começo). Dos desafios, dois são difíceis para o robô: "No topo antes dos 22" só foi cumprido com talento 16, e "Título com equipe pequena" não saiu nem com talento 8. Ficam para o dono decidir com partidas reais.
+
 ## Limitações conhecidas e próximos passos
 
 - Só uma categoria é simulada por vez: a do jogador ou a da equipe que ele dirige. As outras existem como equipes, propostas e participações.
@@ -790,4 +819,5 @@ Duas regras novas mexem no jogo, com efeito pequeno de propósito: as metas da e
 - Áudio, retratos, garagens e paddock ficam para uma fase futura. Conquistas e Hall da Fama (Fase 7) ficam no aparelho, sem nuvem; a integração com Game Center e Google Play Games é só a camada, desligada; os prêmios saem só na categoria que o jogador disputa (as outras não são simuladas).
 - As origens da versão premium (Fase 9) valem só para o fundador; "Nascer em outro país" muda a nacionalidade e o símbolo da moeda, mas a carreira começa sempre no kart regional paulista (não há escada de outro país nem cidade natal estrangeira). Herdeiros não sorteiam nascimento: o filho e o parente jovem que herdam ganham um nascimento próprio, com os traços que herdaram (Fase 6).
 - Dinastia (Fase 6): o parceiro, os filhos e os parentes não morrem (só o personagem e quem passou o comando em vida); a morte de quem passou o comando não guarda o ano, então a árvore não diz quando foi; quando o parceiro ou um parente herda, os filhos de quem saiu aparecem na geração atual da árvore; os nomes dos traços de personalidade dos filhos ("Determinado", "Frio") estão no masculino; o placar conta a carreira de piloto de cada geração a partir de quando ela assumiu a família (a carreira própria do herdeiro antes disso aparece na linha dele na Família); a equipe fundada pela família só aparece num grid gerado da mesma categoria do campeonato acompanhado; o legado dos comentários na TV vale só nas propostas do fechamento do ano de transição; pai e filho não correm um contra o outro com os dois controlados pelo jogador; os traços de nascença de um filho que corre na equipe do pai dirigente agem na evolução, mas não na corrida (passam a agir quando ele herda a carreira).
+- Loja (Fase 9): só foi testada com a loja simulada, no navegador e nos testes; as compras, os anúncios, o sinal de idade e o ranking de verdade dependem das contas das lojas e de um teste em aparelho. No Android, o estorno de um pacote de dinheiro (consumível) só é percebido com um servidor que consulte o Google Play; sem ele, o jogo percebe o estorno de premium e visual, não o de pacote. As pontuações do desafio semanal ficam no aparelho até o ranking ser ligado.
 - O plano de escala (centenas de pilotos, várias categorias simuladas ao mesmo tempo, saves em partes) está em `docs/PLANO_ARQUITETURA_FASE3.md` e não foi executado.
