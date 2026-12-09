@@ -6,7 +6,10 @@
  * - registra o cartão de consentimento (`connectAdConsent`), que qualquer tela pede por `askAdConsent`;
  * - na virada de temporada em que o anúncio entre temporadas só não viria por falta de resposta,
  *   mostra o cartão (antes do primeiro anúncio, nunca depois). Responder não mostra anúncio nenhum
- *   na hora: o primeiro vem na próxima virada ou quando o jogador pedir uma recompensa.
+ *   na hora: o primeiro vem na próxima virada ou quando o jogador pedir uma recompensa. A virada é a
+ *   que a store do jogo faz (`afterSeasonStart` → `maybeShowInterstitial`, que conta em
+ *   `seasonStartChecks`): abrir um save da mesma carreira um ano à frente troca a temporada, mas não
+ *   é virada e não pergunta nada.
  *
  * Quem decide se um anúncio aparece é a store da loja (`adPolicy.ts`); aqui só se desenha. Sem a flag
  * `ads` (o build normal), nada é registrado e nada é desenhado.
@@ -69,12 +72,10 @@ function AdLayer() {
 
   useEffect(
     () =>
-      useGameStore.subscribe((state, previous) => {
-        const before = previous.career;
-        const after = state.career;
-        if (!before || !after || after.id !== before.id || after.season !== before.season + 1) return;
-        // Depois do passo da store do jogo, que tenta o anúncio entre temporadas: a pergunta não atropela
-        // nada. Com um aviso do jogo na tela, a store do jogo não tenta o anúncio, e o cartão também espera.
+      useShopStore.subscribe((state, previous) => {
+        if (state.seasonStartChecks === previous.seasonStartChecks) return;
+        // Depois do pedido do anúncio entre temporadas, que acabou de ser feito: a pergunta não atropela
+        // nada. Com um aviso do jogo na tela, a store do jogo nem pede o anúncio, e o cartão também espera.
         window.setTimeout(() => {
           if (useShopStore.getState().busy || useGameStore.getState().notice || !interstitialWaitsForConsent(adContext())) return;
           void askAdConsent('interstitial');

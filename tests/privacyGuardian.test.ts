@@ -293,7 +293,7 @@ describe('o cartão de consentimento na virada de temporada', () => {
 
 describe('Ajustes', () => {
   it('sem as flags da monetização (o build normal), nada novo aparece', () => {
-    expect(monetizationUi()).toEqual({ any: false, restore: false, ads: false, purchases: false, sandbox: false });
+    expect(monetizationUi()).toEqual({ any: false, restore: false, ads: false, rewards: false, purchases: false, sandbox: false });
   });
 
   it('as entradas levam às telas do menu ou às da carreira', () => {

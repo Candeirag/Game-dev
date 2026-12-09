@@ -20,6 +20,8 @@ import { abrirSaveDoFechamento, gravarCompraDeTeste, semearResponsaveis } from '
 const SAVE_DO_LANCE = 'tests/fixtures/v13/historia-rival-do-kart-nas-formulas.json';
 /** Kart entre etapas, sem decisão pendente e com uma proposta de patrocínio a mais por receber. */
 const SAVE_DA_PROPOSTA = 'tests/fixtures/v2/kart-pending-events.json';
+/** Kart entre a 1ª e a 2ª etapa, com uma fratura que deixa o piloto 3 etapas fora (gerado pelo motor). */
+const SAVE_DA_LESAO = 'e2e/loja/saves/piloto-lesionado.json';
 const AVISO = 'Antes da próxima temporada aparece um anúncio curto.';
 
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -63,17 +65,22 @@ async function anunciosVistos(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __vigia?: Vigia }).__vigia?.anuncios ?? ['vigia ausente']);
 }
 
-/** Abre um save e passa pelos momentos marcantes ainda não vistos (cada um abre antes do resto). */
+/**
+ * Abre um save e passa pelos momentos marcantes ainda não vistos (cada um abre antes do resto). O aviso
+ * da importação espera os momentos: sai no fim, para não ficar por cima dos cartões nos prints.
+ */
 async function abrirSemMomentos(page: Page, arquivo: string): Promise<void> {
   await abrirSave(page, arquivo);
   const titulo = page.getByRole('main').getByRole('heading', { level: 1 }).first();
   for (let vistos = 0; vistos < 10; vistos++) {
     await titulo.waitFor();
     const texto = (await titulo.textContent()) ?? '';
-    if (!texto.startsWith('Momento marcante')) return;
+    if (!texto.startsWith('Momento marcante')) break;
     await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
     await expect(titulo).not.toHaveText(texto);
   }
+  const aviso = page.getByRole('button', { name: 'Fechar aviso' });
+  if (await aviso.count()) await aviso.click();
 }
 
 /** Um cartão da tela pelo título. */
@@ -222,6 +229,29 @@ test('no premium, a proposta de patrocínio a mais vem sem anúncio; a ficha ain
   await expect(principal.getByRole('status').filter({ hasText: 'A proposta chegou: está nas decisões, para assinar ou recusar.' })).toBeVisible();
   await expect(principal.getByRole('group', { name: 'Escolhas' })).toBeVisible();
   await expect(proposta).toHaveCount(0);
+  expect(erros).toEqual([]);
+});
+
+test('lesão de 3 etapas: a recuperação mais rápida, com a conta escrita antes, entrega depois do anúncio', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await semearResponsaveis(page, { adConsent: 'granted' });
+  await abrirSemMomentos(page, SAVE_DA_LESAO);
+  await irPara(page, 'Piloto');
+  await page.getByRole('tab', { name: 'Condição e treino' }).click();
+  const condicao = cartao(page, 'Condição');
+  await expect(condicao).toContainText('Fratura no punho: você não pode correr. Recuperação em 3 etapas.');
+  // O pedido: discreto, com "Agora não" do mesmo peso, e a conta da recuperação escrita antes.
+  await expect(condicao).toContainText(/A recuperação passa de 3 etapas para [12] etapas?\. Vale \d+ vez(es)? por temporada\./);
+  const assistir = condicao.getByRole('button', { name: /^Assistir a um anúncio: voltar \d+ etapas? antes$/ });
+  await mesmaAltura(assistir, condicao.getByRole('button', { name: 'Agora não', exact: true }));
+  const depois = ((await condicao.textContent()) ?? '').match(/para (\d+) etapas?\./)?.[1] ?? '';
+  expect(depois).not.toBe('');
+  await conferirTela(page, 'loja-recuperacao-da-lesao', 'deitado');
+  await assistir.click();
+  await assistirAteOFim(page);
+  await expect(condicao.getByRole('status')).toHaveText('Recuperação encurtada.');
+  await expect(condicao).toContainText(`Recuperação em ${depois} etapa`);
+  await expect(condicao.getByRole('button', { name: /^Assistir a um anúncio/ })).toHaveCount(0);
   expect(erros).toEqual([]);
 });
 

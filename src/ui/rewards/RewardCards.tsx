@@ -4,9 +4,11 @@
  *
  * Cada pedido é opcional e discreto: dois botões do mesmo peso ("Assistir a um anúncio: …" e "Agora
  * não"), a recompensa escrita antes (a prévia do motor é a entrega), os limites escritos, e nunca o
- * passo principal da tela. Só aparecem no build com a flag `ads` e quando a store diz que cabem
- * (`useRewarded`: há o que receber e um caminho para receber). Nenhum deles aparece com o fim de
- * semana aberto: a política não deixa anúncio nenhum do começo do fim de semana ao fim da etapa.
+ * passo principal da tela. Só aparecem no build com a flag `ads` (ou, as que o premium recebe sem
+ * anúncio, com a flag `premium`) e quando a store diz que cabem (`useRewarded`: há o que receber e um
+ * caminho para receber). A ficha de revisão pede anúncio sempre, até no premium: só com a flag `ads`.
+ * Nenhum deles aparece com o fim de semana aberto: a política não deixa anúncio nenhum do começo do fim
+ * de semana ao fim da etapa.
  */
 import type { ReactNode } from 'react';
 import { getNextEvent } from '@/engine';
@@ -37,11 +39,13 @@ import { notNowKey, useNotNow, useRewardRequest } from './useRewardRequest';
  * decisão na mesa (a proposta extra chega assim), fica só a linha do resultado do último pedido.
  */
 export function BetweenRoundsRewards() {
-  if (!monetizationUi().ads) return null;
-  return <BetweenRounds />;
+  const ui = monetizationUi();
+  if (!ui.rewards) return null;
+  return <BetweenRounds ads={ui.ads} />;
 }
 
-function BetweenRounds() {
+/** `ads`: o build tem anúncios. Sem eles, só a proposta a mais (que o premium recebe sem anúncio). */
+function BetweenRounds({ ads }: { ads: boolean }) {
   const career = useGameStore((state) => state.career);
   if (!career || career.weekend !== null) return null;
   const round = getNextEvent(career)?.round;
@@ -49,7 +53,7 @@ function BetweenRounds() {
   const quiet = career.pendingEvents.length > 0;
   return (
     <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
-      <MomentRetryTokenCard careerId={career.id} season={career.season} round={round} quiet={quiet} tokens={career.shop.momentRetryTokens} />
+      {ads && <MomentRetryTokenCard careerId={career.id} season={career.season} round={round} quiet={quiet} tokens={career.shop.momentRetryTokens} />}
       <SponsorOfferCard careerId={career.id} season={career.season} round={round} quiet={quiet} />
     </div>
   );
@@ -124,7 +128,7 @@ function SponsorOfferCard({ careerId, season, round, quiet }: RoundKey) {
 
 /** Recuperar mais rápido: só com lesão de duas etapas ou mais e entre etapas (a prévia do motor decide). */
 export function RecoveryReward() {
-  if (!monetizationUi().ads) return null;
+  if (!monetizationUi().rewards) return null;
   return <Recovery />;
 }
 

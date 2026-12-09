@@ -135,6 +135,7 @@ const NOT_BALANCE = new Set([
   'NOT_COLLECTED',
   'DELETE_STEPS',
   'AD_CONSENT_TEXT',
+  'AD_REPORT_TEXT',
   'PRIVACY_SUMMARY',
   'TERMS_SUMMARY',
   // Ids e estrutura.

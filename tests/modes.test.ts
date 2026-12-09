@@ -29,7 +29,8 @@ import {
   planNeedsPremium,
   planReady,
 } from '@/ui/modes/modeRoutes';
-import { BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS } from '@/ui/modes/modeTexts';
+import { autosaveGuardBody, autosaveKeepAction, autosaveSummaryLine } from '@/ui/modes/AutosaveGuard';
+import { AUTOSAVE_GUARD_TEXTS, BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS } from '@/ui/modes/modeTexts';
 import { weekDays, weekRange } from '@/ui/modes/weekDates';
 import { DEFAULT_INPUT, NOW, newCareer } from './helpers';
 
@@ -275,7 +276,7 @@ describe('as datas da semana do desafio (K3)', () => {
 describe('textos do nascimento premium e dos modos', () => {
   const texts = (): string[] => {
     const out: string[] = [];
-    for (const group of [BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS]) {
+    for (const group of [BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS, AUTOSAVE_GUARD_TEXTS]) {
       for (const value of Object.values(group)) {
         if (typeof value === 'string') out.push(value);
         else if (typeof value === 'function') out.push(String((value as (...args: number[]) => string)(3, 20, 1500)));
@@ -303,5 +304,37 @@ describe('textos do nascimento premium e dos modos', () => {
     expect(MODES_TEXTS.notCounted).toMatch(/pacote de dinheiro/);
     expect(MODES_TEXTS.notCounted).toMatch(/recompensa de anúncio/);
     expect(MODES_TEXTS.noPrize).toMatch(/Sem prêmio/);
+  });
+});
+
+describe('o cartão do salvamento automático antes de um desafio (codigo-1)', () => {
+  const summary = {
+    playerName: 'Ana Teste',
+    teamName: 'Equipe Cerrado',
+    categoryName: 'Kart Regional',
+    season: 3,
+    year: 2027,
+    roundsCompleted: 4,
+    totalRounds: 10,
+    championshipPosition: 2,
+    points: 80,
+  };
+  const occupied = (freeSlot: 'slot1' | 'slot3' | null) => ({ occupant: { slot: 'auto' as const, status: 'ok' as const, summary }, freeSlot });
+
+  it('diz de quem é a carreira que sai do salvamento automático, com o resumo do menu', () => {
+    expect(autosaveGuardBody(occupied('slot1'))).toBe('O desafio usa o salvamento automático: a carreira de Ana Teste sai de lá.');
+    expect(autosaveSummaryLine(summary)).toBe('Ana Teste · Kart Regional 2027 · 4/10 etapas · Equipe Cerrado');
+    // Save danificado ou de versão mais nova: sem nome, mas o aviso continua.
+    expect(autosaveGuardBody({ occupant: { slot: 'auto', status: 'corrupted' }, freeSlot: 'slot1' })).toBe(AUTOSAVE_GUARD_TEXTS.bodyDamaged);
+    expect(autosaveGuardBody({ occupant: { slot: 'auto', status: 'newer' }, freeSlot: 'slot1' })).toBe(AUTOSAVE_GUARD_TEXTS.bodyNewer);
+  });
+
+  it('o primeiro botão guarda no primeiro slot livre; sem slot livre, abre a carreira em Saves', () => {
+    expect(autosaveKeepAction(occupied('slot3'))).toEqual({ kind: 'keep', slot: 'Slot 3' });
+    expect(AUTOSAVE_GUARD_TEXTS.keep('Slot 3')).toBe('Guardar no Slot 3 e começar');
+    expect(autosaveKeepAction(occupied(null))).toEqual({ kind: 'saves' });
+    // Um save de versão mais nova não abre aqui: nada a guardar nem a abrir, sobram os outros dois botões.
+    expect(autosaveKeepAction({ occupant: { slot: 'auto', status: 'newer' }, freeSlot: 'slot1' })).toBeNull();
+    expect([AUTOSAVE_GUARD_TEXTS.startAnyway, AUTOSAVE_GUARD_TEXTS.back]).toEqual(['Começar mesmo assim', 'Voltar']);
   });
 });

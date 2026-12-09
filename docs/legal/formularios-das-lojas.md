@@ -296,7 +296,7 @@ Tire a frase dos anúncios se o aplicativo for publicado sem eles.
 > num cartão próprio. O anúncio com recompensa só começa por escolha do jogador, com a recompensa
 > escrita antes. O anúncio entre temporadas aparece depois do resumo do ano, nunca ao abrir o jogo
 > nem durante a corrida, e não aparece para quem tem a versão completa. "Denunciar anúncio" fica em
-> [PREENCHER: onde a opção fica no build final]. Controle dos responsáveis: Ajustes > Responsáveis
+> Ajustes > Privacidade e anúncios. Controle dos responsáveis: Ajustes > Responsáveis
 > (PIN que bloqueia compras e anúncios).
 
 Antes de colar, confira cada frase no build que vai para a revisão: as telas citadas ainda estão em

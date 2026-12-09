@@ -427,8 +427,9 @@ ano, e o anúncio pode ser fechado.
 
 ### 13.3 Denunciar um anúncio
 
-Viu um anúncio impróprio para a idade, enganoso ou ofensivo? Toque em **"Denunciar anúncio"**, na tela
-do anúncio ou em Ajustes > Privacidade e anúncios, ou escreva para `[PREENCHER: e-mail]`.
+Viu um anúncio impróprio para a idade, enganoso ou ofensivo? Toque em **"Denunciar anúncio"**, em
+Ajustes > Privacidade e anúncios, ou escreva para `[PREENCHER: e-mail]`. O anúncio é uma tela do
+provedor de anúncios, sem botão do jogo; por isso a denúncia fica nos Ajustes.
 
 Os anúncios vêm de um provedor de anúncios. Os produtos e serviços anunciados são de quem anuncia, não
 nossos. Nós configuramos o provedor para mostrar só anúncios adequados e agimos quando recebemos uma
@@ -565,7 +566,7 @@ recebimento na hora (seção 10).
 
 **Canal de denúncia.** Se você achar que o jogo, uma compra ou um anúncio desrespeitou os direitos de
 uma criança ou de um adolescente, avise por `[PREENCHER: e-mail do canal de denúncia]` ou, no caso de
-anúncio, pelo botão "Denunciar anúncio". O canal é gratuito (Lei 15.211/2025, art. 28). A Política de
+anúncio, pelo botão "Denunciar anúncio", em Ajustes > Privacidade e anúncios. O canal é gratuito (Lei 15.211/2025, art. 28). A Política de
 Privacidade explica como ele funciona.
 
 ---
@@ -599,7 +600,7 @@ continua funcionando.
 Ajustes > Responsáveis.
 
 **Anúncios.** Só depois do seu aceite. São não personalizados. Os que dão recompensa só aparecem se
-você pedir. Viu algo impróprio? Toque em "Denunciar anúncio".
+você pedir. Viu algo impróprio? Toque em "Denunciar anúncio", em Ajustes > Privacidade e anúncios.
 
 **Saves.** Ficam só neste aparelho. Guarde cópias com "Exportar carreira", na tela Saves. "Restaurar
 compras" devolve o Dinastia e os itens de visual.

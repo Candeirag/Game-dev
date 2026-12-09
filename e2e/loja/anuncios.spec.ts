@@ -8,7 +8,15 @@
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { irPara, vigiarErros } from '../apoio';
-import { abrirAjustesDoMenu, gravarCompraDeTeste, registroDeAnuncios, responsaveisGravados, semearResponsaveis, virarTemporada } from './apoio-responsaveis';
+import {
+  abrirAjustesDoMenu,
+  abrirSaveDoFechamento,
+  gravarCompraDeTeste,
+  registroDeAnuncios,
+  responsaveisGravados,
+  semearResponsaveis,
+  virarTemporada,
+} from './apoio-responsaveis';
 
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
@@ -36,6 +44,30 @@ test('consentimento recusado: a virada de temporada não mostra anúncio', async
   await irParaPrivacidadeNaCarreira(page);
   await expect(page.getByRole('main')).toContainText('Anúncios recusados');
   await expect(page.getByRole('button', { name: 'Aceitar anúncios' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('abrir um save da mesma carreira um ano à frente não pergunta pelos anúncios: só a virada pergunta', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await virarTemporada(page);
+  const cartao = page.getByRole('dialog', { name: 'Anúncios no jogo' });
+  await expect(cartao).toBeVisible();
+  // Fechado sem resposta: a pergunta fica para a próxima virada.
+  await cartao.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(cartao).toHaveCount(0);
+  // O ano novo vai para o Slot 1.
+  await irPara(page, 'Saves');
+  const slot1 = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Slot 1' });
+  await slot1.getByRole('button', { name: 'Salvar aqui' }).click();
+  await expect(page.getByRole('main')).toContainText('Carreira salva em Slot 1.');
+  // De volta ao fechamento do ano de antes, carregar o Slot 1 troca a temporada da mesma carreira sem
+  // virada nenhuma: o cartão não aparece (antes, a troca de temporada bastava para perguntar).
+  await abrirSaveDoFechamento(page);
+  await irPara(page, 'Saves');
+  await slot1.getByRole('button', { name: 'Carregar' }).click();
+  await expect(page.getByRole('banner').first()).toContainText('Etapa 1 de');
+  await page.waitForTimeout(1500);
+  await expect(cartao).toHaveCount(0);
   expect(erros).toEqual([]);
 });
 

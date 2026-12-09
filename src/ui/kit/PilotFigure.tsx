@@ -4,8 +4,9 @@
  * - `PilotFigure`: o piloto de frente, com o capacete e o macacão pintados.
  * - `LiveryPreview`: a pintura no kart ou no carro, vistos de cima com o bico para a direita, como
  *   na corrida.
- * - `CelebrationPreview`: a comemoração, parada (o movimento fica para a tela de comemoração, e só
- *   para quem não pediu menos movimento).
+ * - `CelebrationPreview`: a comemoração, parada. É o mesmo desenho no pódio do fim da corrida
+ *   (`PodiumLook`, em `src/ui/shop/PlayerFigure.tsx`), que só entra com a transição de entrada do
+ *   jogo: com menos movimento, só esmaece. Não há tela de comemoração animada.
  *
  * O desenho sai do dado puro de cada item (`src/data/shop.ts`): uma paleta de duas ou três cores e
  * um padrão com nome (faixa, metades, chama, xadrez). O capacete aceita também os enfeites dos

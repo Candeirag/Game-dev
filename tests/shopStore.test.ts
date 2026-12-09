@@ -62,6 +62,7 @@ import {
   weeklyChallengeSeed,
   type PlayerRaceInput,
 } from './engineApi';
+import { monetizationUi } from '@/ui/monetization';
 import { DEFAULT_INPUT, NOW, botOffseason, botTraining, newCareer, playRound, playSeason, resolvePending } from './helpers';
 
 /* ---------------- Flags, armazenamento e pontes falsas ---------------- */
@@ -545,6 +546,34 @@ describe('anúncios', () => {
     useShopStore.setState({ maybeShowInterstitial: original });
   });
 
+  it('a virada de verdade fica contada para o cartão de consentimento; abrir a mesma carreira um ano à frente, não (anuncios-4)', async () => {
+    await start('ads');
+    expect(shop().guardian.adConsent).toBe('unasked');
+    const ended = playSeason(botTraining(rookie(11)));
+    const offseason = botOffseason(ended);
+    open(offseason.career);
+    game().startNextSeason(offseason.offerId);
+    // O `AdHost` assina este número para perguntar: é a virada que a store do jogo fez.
+    await vi.waitFor(() => expect(shop().seasonStartChecks).toBe(1));
+    const ahead = game().career;
+    if (!ahead) throw new Error('A virada não abriu a temporada seguinte.');
+    await game().saveToSlot('slot1');
+
+    // A temporada de antes aberta e o slot do ano seguinte carregado: mesma carreira, uma temporada a
+    // mais, sem virada nenhuma. Antes, a assinatura comparava as temporadas e o cartão aparecia aqui.
+    open(offseason.career);
+    await game().loadSlot('slot1');
+    expect(game().career?.id).toBe(offseason.career.id);
+    expect(game().career?.season).toBe(offseason.career.season + 1);
+    // Importar a cópia do ano seguinte também não é virada.
+    open(offseason.career);
+    await game().importJson(exportCareer(ahead, NOW));
+    expect(game().career?.season).toBe(offseason.career.season + 1);
+    await game().refreshSlots();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(shop().seasonStartChecks).toBe(1);
+  });
+
   it('as outras viradas também chamam o anúncio: temporada de dirigente, equipe fundada e herdeiro piloto', async () => {
     const triggers: string[] = [];
     const original = shop().maybeShowInterstitial;
@@ -920,6 +949,25 @@ describe('recompensas que o premium recebe sem anúncio', () => {
     expect(await shop().watchRewarded('momentRetry')).toEqual({ status: 'blocked', reason: 'flag-off' });
     expect(adScreen.shown).toEqual([]);
     expect(bridgeCalls.ads).toBe(0);
+  });
+
+  it('os cartões dessas recompensas aparecem num build com o premium e sem anúncios; a ficha de revisão, não', async () => {
+    // Antes, os cartões (`BetweenRoundsRewards`, `RecoveryReward`) só existiam com a flag `ads`, e o
+    // premium sem anúncios nunca via o botão que o cartão do premium promete.
+    setFlags('premium', 'shop');
+    expect(monetizationUi()).toMatchObject({ ads: false, rewards: true });
+    setFlags('ads');
+    expect(monetizationUi()).toMatchObject({ ads: true, rewards: true });
+    setFlags('shop');
+    expect(monetizationUi()).toMatchObject({ ads: false, rewards: false });
+    const cards = readFileSync(join(__dirname, '../src/ui/rewards/RewardCards.tsx'), 'utf8');
+    /** O corpo de um componente exportado, até a linha que fecha a função. */
+    const body = (component: string) => cards.slice(cards.indexOf(`export function ${component}()`)).split('\n}\n')[0] ?? '';
+    expect(body('BetweenRoundsRewards')).toMatch(/if \(!ui\.rewards\) return null;/);
+    expect(body('RecoveryReward')).toMatch(/if \(!monetizationUi\(\)\.rewards\) return null;/);
+    // A lembrança da ficha guardada e o cartão da ficha pedem anúncio: só com a flag `ads`.
+    expect(body('HeldTokenLine')).toMatch(/if \(!monetizationUi\(\)\.ads\) return null;/);
+    expect(cards).toMatch(/\{ads && (\(\s*)?<MomentRetryTokenCard /);
   });
 
   it('a flag do premium sem o direito comprado não dispensa nada: sem anúncios no build, nenhuma recompensa', async () => {

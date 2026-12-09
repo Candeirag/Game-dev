@@ -269,6 +269,12 @@ export interface ShopStore {
   busy: ShopBusy | null;
   /** Anotação dos anúncios: o último entre temporadas e as denúncias. */
   adLog: AdLog;
+  /**
+   * Quantas viradas de temporada de verdade pediram o anúncio entre temporadas desde que o jogo abriu
+   * (só cresce). O cartão de consentimento (`AdHost`) assina este número: a pergunta sai da virada, e
+   * não de abrir um save da mesma carreira um ano à frente, que também troca a temporada.
+   */
+  seasonStartChecks: number;
 
   /** Lê tudo o que é do aparelho e acerta estornos. A store do jogo chama depois de escolher o armazenamento. */
   init(): Promise<void>;
@@ -682,6 +688,7 @@ export const useShopStore = create<ShopStore>((set, get) => {
     products: {},
     busy: null,
     adLog: readAdLog(),
+    seasonStartChecks: 0,
 
     async init() {
       if (!monetizationOn()) {
@@ -881,6 +888,8 @@ export const useShopStore = create<ShopStore>((set, get) => {
     },
 
     async maybeShowInterstitial(_trigger) {
+      // Antes de tudo: mesmo sem anúncio (falta de aceite, por exemplo), a virada fica registrada para o cartão.
+      set((state) => ({ seasonStartChecks: state.seasonStartChecks + 1 }));
       if (get().busy) return { shown: false, reason: 'busy' };
       const context = adContext();
       const decision = canShowAd('interstitial', context);
@@ -1223,5 +1232,6 @@ export function resetShopStore(): void {
     products: {},
     busy: null,
     adLog: emptyAdLog(),
+    seasonStartChecks: 0,
   });
 }

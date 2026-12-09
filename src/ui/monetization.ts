@@ -12,8 +12,14 @@ export interface MonetizationUi {
   any: boolean;
   /** Há o que restaurar: o premium ou os itens de visual estão à venda. */
   restore: boolean;
-  /** Anúncios (e as recompensas de anúncio). */
+  /** Anúncios: o cartão de consentimento, o anúncio de teste e as recompensas que pedem anúncio. */
   ads: boolean;
+  /**
+   * Os cartões de recompensa (proposta a mais, recuperação de lesão): com anúncio, ou sem ele no
+   * premium (`AD_REWARDS.PREMIUM_WITHOUT_AD`). Um build com o premium e sem anúncios tem de mostrar o
+   * que o cartão do premium promete; quem decide se cada cartão aparece é `useRewarded`.
+   */
+  rewards: boolean;
   /** Compras (premium ou loja): as regras de compra dos responsáveis valem. */
   purchases: boolean;
   /** Loja simulada: o painel "Modo de teste" de Ajustes. */
@@ -25,5 +31,5 @@ export function monetizationUi(): MonetizationUi {
   const shop = isFeatureEnabled('shop');
   const ads = isFeatureEnabled('ads');
   const any = premium || shop || ads;
-  return { any, restore: premium || shop, ads, purchases: premium || shop, sandbox: any && isSandboxStore() };
+  return { any, restore: premium || shop, ads, rewards: ads || premium, purchases: premium || shop, sandbox: any && isSandboxStore() };
 }

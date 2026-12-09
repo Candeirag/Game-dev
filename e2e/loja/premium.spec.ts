@@ -13,7 +13,7 @@
  * - os três slots a mais só aparecem com o premium.
  */
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { abrirSave, conferirTela, irPara, responderLances, vigiarErros } from '../apoio';
+import { SAVES, abrirSave, conferirTela, gravarNoAparelho, irPara, responderLances, vigiarErros } from '../apoio';
 import { gravarCompraDeTeste } from './apoio-responsaveis';
 
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -251,6 +251,47 @@ test('começar um desafio e ver o cartão dele no Painel', async ({ page }) => {
   await expect(cartao).toContainText('Objetivo');
   await expect(cartao).toContainText('Prazo');
   await expect(cartao).toContainText('Neste desafio não valem pacote de dinheiro nem recompensa de anúncio.');
+  expect(erros).toEqual([]);
+});
+
+test('um desafio com o salvamento automático ocupado: o cartão diz que carreira sai de lá e a guarda num slot antes', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await comPremium(page);
+  // A carreira de sempre do jogador, no salvamento automático (Ana Teste).
+  await gravarNoAparelho(page, 'auto', SAVES.formula);
+  await page.getByRole('button', { name: 'Modos de jogo' }).click();
+  await page.getByRole('button', { name: 'Começar o desafio No topo antes dos 22' }).click();
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await page.getByLabel(/^Nome/).first().fill('Teo');
+  await page.getByLabel(/Sobrenome/).fill('Prazo');
+  const comecar = page.getByRole('button', { name: 'Começar o desafio' }).last();
+  await comecar.click();
+  // Em vez de gravar por cima, o cartão: de quem é a carreira e três botões do mesmo peso.
+  const cartao = page.getByRole('dialog', { name: 'Antes de começar o desafio' });
+  await expect(cartao).toBeVisible();
+  await expect(cartao).toContainText('O desafio usa o salvamento automático: a carreira de Ana Teste sai de lá.');
+  await expect(cartao).toContainText('Guardada no Slot 1, ela continua no menu');
+  const guardar = cartao.getByRole('button', { name: 'Guardar no Slot 1 e começar' });
+  const mesmoAssim = cartao.getByRole('button', { name: 'Começar mesmo assim' });
+  const voltar = cartao.getByRole('button', { name: 'Voltar', exact: true });
+  const caixas = await Promise.all([guardar, mesmoAssim, voltar].map((botao) => botao.boundingBox()));
+  expect(new Set(caixas.map((caixa) => caixa?.height)).size).toBe(1);
+  expect(new Set(caixas.map((caixa) => Math.round(caixa?.width ?? 0))).size).toBe(1);
+  await conferirTela(page, 'loja-desafio-salvamento-automatico', 'deitado');
+  // Voltar não muda nada: continua no formulário, e o salvamento automático continua com a Ana.
+  await voltar.click();
+  await expect(cartao).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/new\/piloto\?desafio=topo-antes-dos-22/);
+  // Guardar e começar: a Ana vai para o Slot 1 e o desafio começa no salvamento automático.
+  await comecar.click();
+  await guardar.click();
+  await page.waitForURL(/#\/dashboard/);
+  await expect(page.locator('#desafio').getByRole('heading', { name: 'Desafio: No topo antes dos 22' })).toBeVisible();
+  await irPara(page, 'Saves');
+  const slots = page.getByRole('main').getByRole('listitem');
+  await expect(slots.filter({ hasText: 'Slot 1' })).toContainText('Ana Teste');
+  // A primeira linha é o slot; a de baixo, a cópia do save de formato antigo, que fica guardada intacta.
+  await expect(slots.filter({ hasText: 'Save automático' }).first()).toContainText('Teo Prazo');
   expect(erros).toEqual([]);
 });
 

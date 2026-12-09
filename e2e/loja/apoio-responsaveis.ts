@@ -110,7 +110,9 @@ export async function criarPin(page: Page, pin = PIN): Promise<void> {
 
 /**
  * Abre o save do fechamento. Ele guarda momentos marcantes ainda não vistos: cada um abre antes do
- * resto e sai com "Continuar".
+ * resto e sai com "Continuar". O aviso passageiro da importação espera os momentos e só aparece
+ * depois deles (`abrirSave` não o encontra para fechar): fechado aqui, ele não fica por cima dos
+ * cartões nos prints.
  */
 export async function abrirSaveDoFechamento(page: Page): Promise<void> {
   await abrirSave(page, SAVE_FECHAMENTO);
@@ -122,6 +124,8 @@ export async function abrirSaveDoFechamento(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
     await expect(titulo).not.toHaveText(texto);
   }
+  const aviso = page.getByRole('button', { name: 'Fechar aviso' });
+  if (await aviso.count()) await aviso.click();
 }
 
 /** Abre o save do fechamento e assina o contrato da temporada seguinte (a virada). */

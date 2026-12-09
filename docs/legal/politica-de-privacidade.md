@@ -89,7 +89,7 @@ outra empresa.
 | **Controle dos responsáveis** | O PIN (guardado embaralhado, não o número em si), as escolhas de compras e de anúncios, e a contagem de tentativas erradas. | Deixar uma pessoa adulta decidir sobre compras e anúncios. |
 | **Sua escolha sobre anúncios** | Se você aceitou, recusou ou ainda não respondeu. | Só mostrar anúncio a quem aceitou. |
 | **Ajustes** | Tamanho do texto, modo para daltonismo, menos movimento, vibração, volumes e avisos. | Deixar o jogo do seu jeito. |
-| **Denúncias de anúncio** | Quando você toca em "Denunciar anúncio", o jogo anota a denúncia no aparelho e mostra o nosso contato. `[PREENCHER: conferir, na versão final, o que a anotação guarda (por exemplo, a data e o tipo de anúncio)]` | Ajudar você a nos contar o que viu. A denúncia só chega até nós se você mandar a mensagem. |
+| **Denúncias de anúncio** | Quando você toca em "Denunciar anúncio", em Ajustes > Privacidade e anúncios, o jogo anota a denúncia no aparelho e mostra o nosso contato. A anotação guarda só a data e o tipo do anúncio (entre temporadas ou com recompensa); ficam as 20 mais recentes. `[PREENCHER: conferir na versão final]` | Ajudar você a nos contar o que viu. A denúncia só chega até nós se você mandar a mensagem. |
 
 Três coisas que vale saber:
 
@@ -325,8 +325,9 @@ aprovar compras da conta de um menor). Eles valem junto com os do jogo.
 - Nada que é pago depende de aceitar anúncios. Quem comprou o Dinastia não vê o anúncio entre as
   temporadas.
 - O jogo não pede permissão de rastreamento e nenhuma recompensa exige ligar rastreamento ou avisos.
-- Viu um anúncio impróprio? Use **"Denunciar anúncio"**, na tela do anúncio ou em Ajustes > Privacidade
-  e anúncios, ou escreva para o canal da seção 17.
+- Viu um anúncio impróprio? Use **"Denunciar anúncio"**, em Ajustes > Privacidade e anúncios, ou
+  escreva para o canal da seção 17. O anúncio é uma tela do provedor de anúncios e não tem botão do
+  jogo; por isso a denúncia fica nos Ajustes.
 
 ## 10. Seus direitos e como usar
 
@@ -451,7 +452,7 @@ adolescente, avise:
 
 - pelo e-mail `[PREENCHER: e-mail do canal de denúncia]`;
 - dentro do jogo, em **Ajustes > Privacidade e anúncios**, onde esse contato aparece;
-- no caso de anúncio, também pelo botão **"Denunciar anúncio"**.
+- no caso de anúncio, também pelo botão **"Denunciar anúncio"**, no mesmo lugar.
 
 Serve, por exemplo, para: anúncio impróprio para a idade, cobrança que você não reconhece, compra feita
 por criança sem autorização e problema de privacidade.

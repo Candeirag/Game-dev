@@ -199,7 +199,10 @@ test('o crédito guardado mostra quanto vale antes de aplicar, e o valor sai da 
   // Um pacote que a loja confirmou com o jogo fechado (o pagamento aprovado depois): vira crédito guardado.
   await gravarCompraDeTeste(page, 'patrocinador-da-familia');
   await page.goto('/#/menu/loja?tab=investimento');
-  const creditos = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: 'Créditos guardados', exact: true }) });
+  const creditos = page
+    .getByRole('main')
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Créditos guardados', exact: true }) });
   // Sem carreira: a regra de onde o valor sai, sem botão de aplicar.
   await expect(creditos).toContainText('Patrocinador da família, comprado em');
   await expect(creditos).toContainText('da vaga mais cara da categoria em que a carreira está');

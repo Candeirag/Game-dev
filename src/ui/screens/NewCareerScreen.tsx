@@ -21,13 +21,14 @@ import {
   weeklyChallengeSetup,
   type NewCareerInput,
 } from '@/engine';
-import { useGameStore } from '@/store/gameStore';
+import { type AutosaveInUse, AutosaveInUseError, useGameStore } from '@/store/gameStore';
 import { hometownOf } from '../components/BirthSheet';
 import { CarSprite } from '../components/CarSprite';
 import { Card, ChoiceCard, cx, Delta, RatingBar, TeamSwatch } from '@/ui/kit';
 import { formatRating } from '../format';
 import { ActionBar, ScreenAction } from '../layout/ScreenAction';
 import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
+import { AutosaveGuardDialog } from '../modes/AutosaveGuard';
 import { type BirthPlan, DEFAULT_PLAN, birthPlanFrom, birthSearch, planBirth, planCountryName, planNationality } from '../modes/modeRoutes';
 
 const field =
@@ -55,6 +56,7 @@ export function NewCareerScreen() {
 function PilotForm({ seed, attempt, plan = DEFAULT_PLAN }: { seed: number; attempt: number; plan?: BirthPlan }) {
   const navigate = useNavigate();
   const newCareer = useGameStore((s) => s.newCareer);
+  const autosaveInUse = useGameStore((s) => s.autosaveInUse);
   const planKey = birthSearch(plan);
   // O plano vem do endereço e é refeito a cada desenho: a chave dele (o trecho `?…`) é o que muda de verdade.
   const birth = useMemo(() => planBirth(birthPlanFrom(new URLSearchParams(planKey)), seed, attempt), [seed, attempt, planKey]);
@@ -73,6 +75,8 @@ function PilotForm({ seed, attempt, plan = DEFAULT_PLAN }: { seed: number; attem
   const teamId = forcedTeam ?? chosenTeam;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Um desafio com o salvamento automático ocupado: o cartão diz qual carreira sai de lá (codigo-1).
+  const [autosaveGuard, setAutosaveGuard] = useState<AutosaveInUse | null>(null);
   // O mesmo corte da moldura da carreira: tela deitada (ou larga) põe o formulário em duas colunas.
   const wide = useMediaQuery(WIDE_QUERY);
   // No jogo grátis todo piloto nasce no Brasil (nascer em outro país é do premium, e vem do plano).
@@ -121,7 +125,11 @@ function PilotForm({ seed, attempt, plan = DEFAULT_PLAN }: { seed: number; attem
       await newCareer(input);
       navigate('/dashboard');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // A store recusa o desafio por cima do salvamento automático: em vez do erro, o cartão com a
+      // carreira que está lá e o slot livre para guardá-la.
+      const inUse = e instanceof AutosaveInUseError ? await autosaveInUse().catch(() => null) : null;
+      if (inUse) setAutosaveGuard(inUse);
+      else setError(e instanceof Error ? e.message : String(e));
       setSubmitting(false);
     }
   }
@@ -186,6 +194,7 @@ function PilotForm({ seed, attempt, plan = DEFAULT_PLAN }: { seed: number; attem
           </div>
         )}
       </header>
+      <AutosaveGuardDialog inUse={autosaveGuard} input={input} onClose={() => setAutosaveGuard(null)} />
 
       {/* Deitado, o formulário termina acima da barra do passo principal (56 px mais a barra de gestos). */}
       <div

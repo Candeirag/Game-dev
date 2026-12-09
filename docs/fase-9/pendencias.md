@@ -261,8 +261,10 @@ Digital a partir de janeiro de 2027.
 
 ### 2.6 Canal de denúncia
 
-- **Hoje:** o jogo tem "Denunciar anúncio" (registra no aparelho e mostra o contato) e o contato em
-  Ajustes > Privacidade e anúncios. O e-mail ainda não existe (`[PREENCHER: e-mail]`). Não há
+- **Hoje:** "Denunciar anúncio" fica em Ajustes > Privacidade e anúncios, com um botão para o anúncio
+  entre temporadas e outro para o anúncio com recompensa (registra no aparelho e mostra o contato). O
+  anúncio de verdade é uma tela do provedor, sem botão do jogo; só o anúncio simulado do build de
+  teste tem o próprio "Denunciar anúncio". O e-mail ainda não existe (`[PREENCHER: e-mail]`). Não há
   atendimento montado.
 - **Pergunta:** `[ADVOGADO: um e-mail com confirmação de recebimento e registro do que chega atende
   ao art. 28 da Lei 15.211/2025 e ao art. 41, parágrafo único, do Decreto 12.880/2026 ("acessível,

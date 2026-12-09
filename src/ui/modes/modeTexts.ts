@@ -111,3 +111,24 @@ export const MODE_CARD_TEXTS = {
   weeklyDoneBody: (position: number, drivers: number, score: number) =>
     `Você terminou o campeonato em ${position}º de ${drivers}. Pontuação da semana: ${counted(score, 'ponto', 'pontos')}.`,
 } as const;
+
+/**
+ * Antes de começar um desafio (ou o semanal) com o salvamento automático ocupado: o desafio grava
+ * nele, e a carreira que estiver lá sai (`AutosaveInUseError`, na store do jogo). O cartão diz qual
+ * carreira é e oferece guardá-la num slot antes, com o mesmo peso de começar mesmo assim e de voltar.
+ */
+export const AUTOSAVE_GUARD_TEXTS = {
+  kicker: 'Salvamento automático',
+  title: 'Antes de começar o desafio',
+  body: (playerName: string) => `O desafio usa o salvamento automático: a carreira de ${playerName} sai de lá.`,
+  bodyDamaged: 'O desafio usa o salvamento automático: o save danificado que está nele sai de lá.',
+  bodyNewer: 'O desafio usa o salvamento automático: o save de uma versão mais nova do jogo que está nele sai de lá.',
+  keepHint: (slot: string) => `Guardada no ${slot}, ela continua no menu, em "Carregar carreira".`,
+  noFreeSlot: 'Os slots estão todos ocupados. Abra essa carreira em Saves para exportá-la ou gravá-la por cima de outro slot.',
+  anywayHint: 'Começando mesmo assim, ela só continua onde já estiver guardada: num slot ou num arquivo exportado.',
+  keep: (slot: string) => `Guardar no ${slot} e começar`,
+  openSaves: 'Abrir essa carreira em Saves',
+  startAnyway: 'Começar mesmo assim',
+  back: 'Voltar',
+  keepFailed: 'A carreira não foi guardada: nenhum slot ficou livre. Nada mudou.',
+} as const;
