@@ -121,7 +121,8 @@ describe('cada motivo de recusa', () => {
   });
 
   it('no-consent: no modelo de aviso, só quem recusou fica sem anúncio (retirar o consentimento vale sempre)', () => {
-    const notice = (adConsent: GuardianState['adConsent']) => canShowAd('interstitial', ctx({ consentModel: 'notice', guardian: { ...defaultGuardian(), adConsent } }));
+    const notice = (adConsent: GuardianState['adConsent']) =>
+      canShowAd('interstitial', ctx({ consentModel: 'notice', guardian: { ...defaultGuardian(), adConsent } }));
     expect(notice('unasked').allowed).toBe(true);
     expect(notice('granted').allowed).toBe(true);
     expect(notice('denied').reason).toBe('no-consent');

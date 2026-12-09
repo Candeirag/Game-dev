@@ -3,7 +3,9 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useGameStore } from '@/store/gameStore';
 import { careerCurrency } from '@/engine';
 import { setDisplayCurrency } from './format';
-import { setPlayerHelmet } from './race/liveries';
+import { setPlayerHelmet, setPlayerShopLook } from './race/liveries';
+import { playerLook, useShopStore } from '@/store/shopStore';
+import { shopLookFor } from './shop/playerLook';
 import { useReminderScheduling } from './notifications/reminders';
 import { AchievementsScreen, MenuAchievementsScreen } from './screens/AchievementsScreen';
 import { AwardsScreen } from './screens/AwardsScreen';
@@ -27,6 +29,10 @@ import { NewCareerScreen } from './screens/NewCareerScreen';
 import { PathsScreen } from './screens/PathsScreen';
 import { SavesScreen } from './screens/SavesScreen';
 import { MenuSettingsScreen, SettingsScreen } from './screens/SettingsScreen';
+import { GuardianScreen, MenuGuardianScreen } from './screens/GuardianScreen';
+import { MenuPrivacyScreen, PrivacyScreen } from './screens/PrivacyScreen';
+import { AdHost } from './ads/AdHost';
+import { monetizationUi } from './monetization';
 import { StandingsScreen } from './screens/StandingsScreen';
 import { TeamScreen } from './screens/TeamScreen';
 import { WeekendScreen } from './screens/WeekendScreen';
@@ -37,10 +43,16 @@ const syncCurrency = (career: ReturnType<typeof useGameStore.getState>['career']
 syncCurrency(useGameStore.getState().career);
 useGameStore.subscribe((state) => syncCurrency(state.career));
 
-// O capacete escolhido nas conquistas (Fase 7) vai no carro do piloto do jogador.
-const syncHelmet = (state: ReturnType<typeof useGameStore.getState>) => setPlayerHelmet(state.career?.playerDriverId ?? null, state.progress.helmet);
-syncHelmet(useGameStore.getState());
-useGameStore.subscribe(syncHelmet);
+// O capacete escolhido nas conquistas (Fase 7) vai no carro do piloto do jogador; com a loja (Fase 9),
+// também o capacete, a pintura e o número comprados (sem a flag `shop`, `playerLook()` é o padrão).
+const syncLook = () => {
+  const { career, progress } = useGameStore.getState();
+  setPlayerHelmet(career?.playerDriverId ?? null, progress.helmet);
+  setPlayerShopLook(shopLookFor(career, playerLook()));
+};
+syncLook();
+useGameStore.subscribe(syncLook);
+useShopStore.subscribe(syncLook);
 
 /**
  * Catálogo dos componentes: só existe no servidor de desenvolvimento (`npm run dev`, em
@@ -48,6 +60,9 @@ useGameStore.subscribe(syncHelmet);
  * arquivo nem entra no pacote.
  */
 const Catalog = import.meta.env.DEV ? lazy(() => import('./dev/CatalogScreen')) : null;
+
+/** Responsáveis e Privacidade e anúncios (Fase 9): só existem com alguma flag da monetização ligada. */
+const GUARDIAN_ROUTES = monetizationUi().any;
 
 /** Escolhe a tela pelo modo da carreira: piloto ou dirigente. */
 function ByMode({ driver, executive }: { driver: ReactNode; executive: ReactNode }) {
@@ -72,6 +87,8 @@ export function App() {
         <Route path="/ajustes" element={<MenuSettingsScreen />} />
         <Route path="/menu/conquistas" element={<MenuAchievementsScreen />} />
         <Route path="/menu/hall-da-fama" element={<MenuHallOfFameScreen />} />
+        {GUARDIAN_ROUTES && <Route path="/menu/responsaveis" element={<MenuGuardianScreen />} />}
+        {GUARDIAN_ROUTES && <Route path="/menu/privacidade" element={<MenuPrivacyScreen />} />}
         {Catalog && (
           <Route
             path="/dev/catalogo"
@@ -102,9 +119,13 @@ export function App() {
           <Route path="/hall-da-fama" element={<HallOfFameScreen />} />
           <Route path="/saves" element={<SavesScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
+          {GUARDIAN_ROUTES && <Route path="/responsaveis" element={<GuardianScreen />} />}
+          {GUARDIAN_ROUTES && <Route path="/privacidade" element={<PrivacyScreen />} />}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {/* O anúncio de teste e o cartão de consentimento (Fase 9); sem a flag `ads`, nada. */}
+      <AdHost />
     </HashRouter>
   );
 }

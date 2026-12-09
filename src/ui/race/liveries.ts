@@ -12,6 +12,7 @@
  * a corrida funciona mesmo sem o arquivo.
  */
 import { type CosmeticId, type HelmetDesign, helmetDesign } from '@/data/cosmetics';
+import type { ShopPaint } from '@/data/shop';
 import type { CategoryId } from '@/domain/schemas';
 import { VEHICLES } from '@/data/vehicles';
 import { textHash } from '@/engine';
@@ -186,10 +187,152 @@ function specialHelmet(driverId: string): HelmetDesign | null {
   return playerHelmet && playerHelmet.driverId === driverId ? playerHelmet.design : null;
 }
 
+/**
+ * Visual comprado na loja (Fase 9) para o piloto do jogador: capacete, pintura do kart e do carro e o
+ * número escolhido. A interface avisa aqui (`setPlayerShopLook`, ligado em `src/ui/App.tsx` às
+ * compras do aparelho); este módulo não lê store nenhuma. É só aparência: nada daqui chega ao motor.
+ * O capacete de loja vale por cima do capacete das conquistas; sem ele, vale o das conquistas.
+ */
+export interface PlayerShopLook {
+  driverId: string;
+  /** O id de cada peça entra na chave do desenho guardado: trocar de item redesenha. */
+  helmet: { id: string; paint: ShopPaint } | null;
+  kartLivery: { id: string; paint: ShopPaint } | null;
+  carLivery: { id: string; paint: ShopPaint } | null;
+  /** O número escolhido para o carro (item "Número à escolha"); null: o que o jogo deu. */
+  number: number | null;
+  /** O número que o jogo deu ao piloto do jogador: vai para quem tinha o número escolhido. */
+  baseNumber: number | null;
+}
+
+let shopLook: PlayerShopLook | null = null;
+
+const lookKey = (look: PlayerShopLook | null): string =>
+  look ? [look.driverId, look.helmet?.id, look.kartLivery?.id, look.carLivery?.id, look.number, look.baseNumber].join('|') : '';
+
+export function setPlayerShopLook(look: PlayerShopLook | null): void {
+  // Chamado a cada mudança das duas stores: só avisa quem desenha se o visual mudou de fato.
+  const changed = lookKey(look) !== lookKey(shopLook);
+  shopLook = look;
+  if (changed) carArtChanged();
+}
+
+/** O capacete de loja deste piloto, se for o do jogador com um capacete comprado e equipado. */
+function shopHelmet(driverId: string): { id: string; paint: ShopPaint } | null {
+  return shopLook && shopLook.driverId === driverId ? shopLook.helmet : null;
+}
+
+/** A pintura de loja do veículo deste piloto (a do kart no kart, a do carro nos monopostos). */
+function shopLivery(driverId: string, categoryId: CategoryId): { id: string; paint: ShopPaint } | null {
+  if (!shopLook || shopLook.driverId !== driverId) return null;
+  return VEHICLES[categoryId].kind === 'kart' ? shopLook.kartLivery : shopLook.carLivery;
+}
+
+/**
+ * O número mostrado no carro: o escolhido, para o piloto do jogador; quem tinha esse número fica com
+ * o que o jogo tinha dado ao jogador, para dois carros nunca aparecerem com o mesmo. Aplicar duas
+ * vezes dá o mesmo resultado (as telas podem passar um número já trocado).
+ */
+export function displayCarNumber(driverId: string, number: number): number {
+  return chosenCarNumber(driverId, number, shopLook);
+}
+
+/** A mesma troca, pura (as telas que montam a lista dos números usam esta, com o visual de agora). */
+export function chosenCarNumber(
+  driverId: string,
+  number: number,
+  look: Pick<PlayerShopLook, 'driverId' | 'number' | 'baseNumber'> | null,
+): number {
+  if (!look || look.number === null) return number;
+  if (driverId === look.driverId) return look.number;
+  if (number === look.number && look.baseNumber !== null) return look.baseNumber;
+  return number;
+}
+
 export function helmetFor(driverId: string): string {
+  const fromShop = shopHelmet(driverId);
+  if (fromShop) return fromShop.paint.colors.base;
   const special = specialHelmet(driverId);
   if (special?.shell) return special.shell;
   return HELMET_COLORS[textHash(`helmet|${driverId}`) % HELMET_COLORS.length] ?? '#f4f5f7';
+}
+
+/**
+ * As duas cores da carroceria deste piloto: a da equipe e a de contraste; com uma pintura de loja
+ * equipada no veículo do jogador, as dela. Serve ao desenho em vetor (quando o sprite não carregou).
+ */
+export function carPaintFor(categoryId: CategoryId, teamId: string, teamColor: string, driverId: string): { primary: string; accent: string } {
+  const livery = shopLivery(driverId, categoryId);
+  if (livery) return { primary: livery.paint.colors.base, accent: livery.paint.colors.accent };
+  return { primary: teamColor, accent: accentFor(teamId, teamColor) };
+}
+
+/** Capacete de loja visto de cima: o padrão do item (faixa, metades, chama, xadrez) dentro do círculo. */
+function paintShopHelmetPattern(o: CanvasRenderingContext2D, paint: ShopPaint, hx: number, hy: number, hr: number): void {
+  const { accent, detail } = paint.colors;
+  o.fillStyle = accent;
+  if (paint.pattern === 'stripe') {
+    o.fillRect(hx - hr, hy - hr * 0.22, hr * 2, hr * 0.44);
+  } else if (paint.pattern === 'halves') {
+    o.fillRect(hx - hr, hy - hr, hr * 2, hr);
+    if (detail) {
+      o.fillStyle = detail;
+      o.fillRect(hx - hr, hy - hr * 0.08, hr * 2, hr * 0.16);
+    }
+  } else if (paint.pattern === 'flame') {
+    // Línguas de fogo saindo da frente (o bico aponta para a direita) e indo para trás.
+    for (const [offset, reach, colour] of [
+      [-0.5, 0.35, accent],
+      [0, 0.65, accent],
+      [0.5, 0.35, accent],
+      [0, 0.15, detail ?? accent],
+    ] as const) {
+      o.fillStyle = colour;
+      o.beginPath();
+      o.moveTo(hx + hr, hy + (offset - 0.22) * hr);
+      o.lineTo(hx - reach * hr, hy + offset * hr);
+      o.lineTo(hx + hr, hy + (offset + 0.22) * hr);
+      o.closePath();
+      o.fill();
+    }
+  } else {
+    const cell = hr * 0.5;
+    for (let row = 0; row < 4; row++)
+      for (let col = 0; col < 4; col++) if ((row + col) % 2 === 0) o.fillRect(hx - hr + col * cell, hy - hr + row * cell, cell, cell);
+  }
+}
+
+/** A pintura de loja na carroceria (coordenadas do sprite, bico para a direita): onde entra a segunda cor. */
+function paintShopLivery(g: CanvasRenderingContext2D, paint: ShopPaint, w: number, h: number): void {
+  const { accent, detail } = paint.colors;
+  g.fillStyle = accent;
+  if (paint.pattern === 'stripe') {
+    g.fillRect(0, h * 0.4, w, h * 0.2);
+  } else if (paint.pattern === 'halves') {
+    g.fillRect(0, 0, w, h / 2);
+    if (detail) {
+      g.fillStyle = detail;
+      g.fillRect(0, h * 0.47, w, h * 0.06);
+    }
+  } else if (paint.pattern === 'flame') {
+    for (const [y, reach, colour] of [
+      [0.2, 0.45, accent],
+      [0.5, 0.25, accent],
+      [0.8, 0.45, accent],
+      [0.5, 0.6, detail ?? accent],
+    ] as const) {
+      g.fillStyle = colour;
+      g.beginPath();
+      g.moveTo(w, h * (y - 0.16));
+      g.lineTo(w * reach, h * y);
+      g.lineTo(w, h * (y + 0.16));
+      g.closePath();
+      g.fill();
+    }
+  } else {
+    const cell = h / 6;
+    for (let row = 0; row * cell < h; row++) for (let col = 0; col * cell < w; col++) if ((row + col) % 2 === 0) g.fillRect(col * cell, row * cell, cell, cell);
+  }
 }
 
 /** Enfeite do capacete especial, visto de cima, dentro do círculo do capacete. */
@@ -269,7 +412,11 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
   const base = bases[categoryId];
   if (!base || base === 'failed') return null;
   const special = specialHelmet(driverId);
-  const key = `${categoryId}|${teamId}|${primary}|${driverId}|${carNumber ?? ''}|${special?.id ?? ''}`;
+  // Com o visual da loja, o piloto do jogador leva o capacete, a pintura e o número escolhidos.
+  const fromShop = shopHelmet(driverId);
+  const livery = shopLivery(driverId, categoryId);
+  const shownNumber = carNumber === undefined ? undefined : displayCarNumber(driverId, carNumber);
+  const key = `${categoryId}|${teamId}|${primary}|${driverId}|${shownNumber ?? ''}|${special?.id ?? ''}|${fromShop?.id ?? ''}|${livery?.id ?? ''}`;
   const cached = liveries.get(key);
   if (cached) return cached;
   const { image, mask } = base;
@@ -282,12 +429,15 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
   const out = makeCanvas(w, h);
   const o = out.getContext('2d');
   if (!p || !o) return null;
-  const accent = accentFor(teamId, primary);
-  p.fillStyle = primary;
+  const body = livery ? livery.paint.colors.base : primary;
+  p.fillStyle = body;
   p.fillRect(0, 0, w, h);
-  p.fillStyle = accent;
-  PATTERNS[textHash(`pattern|${teamId}`) % PATTERNS.length]?.(p, w, h);
-  if (spec.number && carNumber !== undefined) {
+  if (livery) paintShopLivery(p, livery.paint, w, h);
+  else {
+    p.fillStyle = accentFor(teamId, primary);
+    PATTERNS[textHash(`pattern|${teamId}`) % PATTERNS.length]?.(p, w, h);
+  }
+  if (spec.number && shownNumber !== undefined) {
     // Número no bico, lido de frente para o carro (o sprite aponta para a direita).
     const size = spec.number.size * h;
     p.save();
@@ -297,11 +447,11 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
     p.textAlign = 'center';
     p.textBaseline = 'middle';
     // Fundo na cor principal para o número não cair em cima do desenho de contraste.
-    const plate = p.measureText(String(carNumber)).width + size * 0.3;
-    p.fillStyle = primary;
+    const plate = p.measureText(String(shownNumber)).width + size * 0.3;
+    p.fillStyle = body;
     p.fillRect(-plate / 2, -size * 0.6, plate, size * 1.2);
-    p.fillStyle = textOn(primary);
-    p.fillText(String(carNumber), 0, size * 0.04);
+    p.fillStyle = textOn(body);
+    p.fillText(String(shownNumber), 0, size * 0.04);
     p.restore();
   }
   p.globalCompositeOperation = 'destination-in';
@@ -311,7 +461,7 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
   o.globalCompositeOperation = 'multiply';
   o.drawImage(paint, 0, 0);
   // Cores muito escuras sumiriam no asfalto: devolve um pouco de luz à carroceria.
-  if (luminance(primary) < 0.28) {
+  if (luminance(body) < 0.28) {
     o.globalCompositeOperation = 'screen';
     o.globalAlpha = 0.22;
     o.drawImage(mask, 0, 0);
@@ -332,9 +482,12 @@ export function liveryFor(categoryId: CategoryId, teamId: string, primary: strin
   o.clip();
   o.fillStyle = shell;
   o.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
-  o.fillStyle = special?.stripe ?? (luminance(shell) > 0.6 ? 'rgba(12, 14, 18, 0.8)' : 'rgba(255, 255, 255, 0.85)');
-  o.fillRect(hx - hr, hy - hr * 0.2, hr * 2, hr * 0.4);
-  if (special) paintHelmetPattern(o, special, hx, hy, hr);
+  if (fromShop) paintShopHelmetPattern(o, fromShop.paint, hx, hy, hr);
+  else {
+    o.fillStyle = special?.stripe ?? (luminance(shell) > 0.6 ? 'rgba(12, 14, 18, 0.8)' : 'rgba(255, 255, 255, 0.85)');
+    o.fillRect(hx - hr, hy - hr * 0.2, hr * 2, hr * 0.4);
+    if (special) paintHelmetPattern(o, special, hx, hy, hr);
+  }
   o.fillStyle = 'rgba(255, 255, 255, 0.28)';
   o.beginPath();
   o.ellipse(hx - hr * 0.1, hy - hr * 0.5, hr * 0.5, hr * 0.22, 0, 0, Math.PI * 2);

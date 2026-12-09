@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { CategoryId } from '@/domain/schemas';
 import { VEHICLES } from '@/data/vehicles';
-import { accentFor, drawVectorCar, helmetFor, liveryFor, loadCarSprites, spriteAspect } from '../race/liveries';
+import { carPaintFor, drawVectorCar, helmetFor, liveryFor, loadCarSprites, onCarArtChange, spriteAspect } from '../race/liveries';
 import { cx } from '@/ui/kit';
 
 interface Props {
@@ -44,13 +44,17 @@ export function CarSprite({ categoryId, teamId, color, driverId = 'neutro', numb
       g.clearRect(0, 0, element.width, element.height);
       g.save();
       g.translate(element.width / 2, element.height / 2);
-      drawVectorCar(g, vehicle.kind, element.width * 0.96, element.height * 0.92, color, accentFor(teamId, color), helmetFor(driverId));
+      const body = carPaintFor(categoryId, teamId, color, driverId);
+      drawVectorCar(g, vehicle.kind, element.width * 0.96, element.height * 0.92, body.primary, body.accent, helmetFor(driverId));
       g.restore();
     };
     draw();
     void loadCarSprites(categoryId).then(draw);
+    // O visual do piloto do jogador (capacete, pintura e número da loja) pode mudar com o carro na tela.
+    const stop = onCarArtChange(draw);
     return () => {
       cancelled = true;
+      stop();
     };
   }, [categoryId, teamId, color, driverId, number, vehicle.kind]);
 

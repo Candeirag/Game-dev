@@ -67,6 +67,7 @@ import { prefersReducedMotion } from '../motion';
 import { MomentBar, useStageAboveMoment } from './MomentBar';
 import { EVENT_TONE, HeaderButton, Mark } from './raceBits';
 import { RaceCanvas } from './RaceCanvas';
+import { displayCarNumber } from './liveries';
 import { PitStrategyCard, TeamOrderDialog } from './RaceCommands';
 import { RaceControlBar } from './RaceControlBar';
 import { playerRaceProfile, shownLapTimes } from './raceInfo';
@@ -518,7 +519,7 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
         </button>
         <div className="min-w-0 flex-1 text-center leading-tight">
           <div className="truncate font-display text-xl font-bold uppercase">
-            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)} <span className="text-ink-300">#{focus.number}</span>
+            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)} <span className="text-ink-300">#{displayCarNumber(focus.driverId, focus.number)}</span>
           </div>
           <div className="truncate text-2xs text-ink-300">
             {nameOf(focus.driverId)}
@@ -698,7 +699,7 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
           <div className="flex items-baseline gap-2">
             <span className="font-display text-2xl font-bold leading-none">{focus.state === 'retired' ? 'AB' : `P${focus.position}`}</span>
             <span className={cx('font-display text-lg font-bold leading-none tracking-wide', focusIsMine && 'text-apex-400')}>{codeOf(focus.driverId)}</span>
-            <span className="text-2xs text-ink-200">#{focus.number}</span>
+            <span className="text-2xs text-ink-200">#{displayCarNumber(focus.driverId, focus.number)}</span>
             {focusIsMine && <span className="text-2xs font-semibold text-ink-100">{mineIds.has(player.id) ? 'você' : 'sua equipe'}</span>}
           </div>
           <div className="mt-1 flex items-center gap-2 text-2xs text-ink-200">

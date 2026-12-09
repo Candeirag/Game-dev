@@ -23,7 +23,7 @@ import {
   type RaceTimeline,
   type StandingRow,
 } from '@/engine';
-import { accentFor, drawVectorCar, helmetFor, liveryFor, safetyCarSprite } from './liveries';
+import { carPaintFor, drawVectorCar, helmetFor, liveryFor, safetyCarSprite } from './liveries';
 import { drawBridges, drawTrack, gridLateral, trackLayer, type TrackArt, type TrackLayer } from './trackPainter';
 
 export type CameraMode = 'overview' | 'follow';
@@ -571,7 +571,10 @@ export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory
     g.fill();
     const sprite = liveryFor(size.categoryId, row.teamId, colour, row.driverId, row.number);
     if (sprite) g.drawImage(sprite, -length / 2, -breadth / 2, length, breadth);
-    else drawVectorCar(g, size.kind, length, breadth, colour, accentFor(row.teamId, colour), helmetFor(row.driverId));
+    else {
+      const body = carPaintFor(size.categoryId, row.teamId, colour, row.driverId);
+      drawVectorCar(g, size.kind, length, breadth, body.primary, body.accent, helmetFor(row.driverId));
+    }
     g.restore();
 
     // Fumaça de rodada e de quebra.

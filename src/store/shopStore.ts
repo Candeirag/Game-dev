@@ -12,7 +12,9 @@
  *   folhas de teste (`connectSandboxPurchases`, `connectSandboxAds`, em `src/platform`).
  * - Premium: `usePremium()` (ou `hasPremium()` fora de componente). É a flag `premium` do build E o
  *   direito comprado: a flag sozinha não dá nada. `useAllowedBirthRerolls()` e `usePremium()` (slots a
- *   mais) saem daí.
+ *   mais) saem daí. A store do jogo confere o mesmo direito em `newCareer` (origem, país, desafios),
+ *   `rerollBirth` e `saveToSlot`; se o premium for estornado com um nascimento "a mais" no rascunho,
+ *   `chooseBirthAttempt(n)` (store do jogo) volta para um dos sorteios grátis.
  * - Comprar: `usePurchaseCheck(id)` diz se o botão vale e por quê; `buy(id)` devolve o que falta
  *   (`needs-setup`: um responsável cria o PIN; `needs-pin`: abra o teclado e chame `buy(id, pin)`).
  *   Preço e nome: `useShopStore((s) => s.products[id])` (o que a loja devolve; no modo de teste, o
@@ -26,7 +28,12 @@
  * - Visual: `equip(...)` e `usePlayerLook()` (capacete, macacão, pinturas, comemoração, número).
  * - Anúncio com recompensa: `useRewarded(kind)` diz se o botão aparece e o que ele entrega;
  *   `watchRewarded(kind)` mostra o anúncio (ou pula, no premium, onde `AD_REWARDS` deixa) e só então
- *   entrega. `blocked` com `no-consent`: mostre o cartão de consentimento e chame de novo.
+ *   entrega, com um comprovante que só esta store emite (a store do jogo recusa entregar sem ele).
+ *   `blocked` com `no-consent`: mostre o cartão de consentimento e chame de novo. Nenhum anúncio
+ *   aparece com o fim de semana aberto: o botão da ficha de revisão fica entre uma etapa e outra.
+ * - Rever o lance na corrida: `useMomentRetry()` diz se o botão vale (lance que deu errado, ficha
+ *   guardada, limite da corrida) e `retryMoment()` (store do jogo) gasta a ficha e reabre a decisão;
+ *   a resposta vai por `answerMoment`, como sempre.
  * - Anúncio entre temporadas: as telas não chamam nada (a store do jogo chama
  *   `maybeShowInterstitial` na virada). `useInterstitialNotice()` diz se o fechamento deve avisar que
  *   vem um anúncio.
@@ -189,7 +196,7 @@ export interface RewardedView {
   withoutAd: boolean;
   /** O anúncio pode aparecer agora? */
   ad: AdDecision;
-  /** O botão aparece: há o que receber e um caminho para receber (sem anúncio, com anúncio, ou aceitando os anúncios). */
+  /** O botão aparece: a flag `ads` ligada, há o que receber e um caminho para receber (sem anúncio, com anúncio, ou aceitando os anúncios). */
   visible: boolean;
   /** Só falta aceitar os anúncios neste aparelho: mostre o cartão de consentimento antes. */
   needsConsent: boolean;
@@ -413,7 +420,10 @@ export function checkPurchase(
     if (!facts.career) return blocked('no-career', PURCHASE_TEXT.noCareer);
     const availability = engine.cashPackAvailability(facts.career);
     if (!availability.allowed) {
-      return blocked(facts.career.gameMode.kind === 'career' ? 'limit' : 'mode', availability.reason ?? 'Esta carreira não pode receber um pacote de dinheiro.');
+      return blocked(
+        facts.career.gameMode.kind === 'career' ? 'limit' : 'mode',
+        availability.reason ?? 'Esta carreira não pode receber um pacote de dinheiro.',
+      );
     }
     // Um crédito já comprado ocupa a vaga dele: comprar outro por cima deixaria um dos dois sem carreira para entrar.
     if (availability.left - pendingCashCredits(facts.entitlements).length <= 0) return blocked('pending-credit', PURCHASE_TEXT.pendingCredit);
@@ -464,7 +474,9 @@ export function rewardedViewOf(kind: RewardedKind, offer: RewardedOffer | null, 
   // Quem ainda não respondeu ao cartão de consentimento vê o botão: o cartão vem antes do primeiro
   // anúncio. Quem recusou não vê (pode voltar atrás em "Privacidade e anúncios").
   const needsConsent = !withoutAd && ad.reason === 'no-consent' && guardian.adConsent === 'unasked';
-  return { offer, withoutAd, ad, needsConsent, visible: offer !== null && (withoutAd || ad.allowed || needsConsent) };
+  // Sem a flag `ads` não há recompensa nenhuma, nem a que o premium recebe sem anúncio.
+  const adsOn = ad.reason !== 'flag-off';
+  return { offer, withoutAd, ad, needsConsent, visible: offer !== null && adsOn && (withoutAd || ad.allowed || needsConsent) };
 }
 
 /* ---------------- Comprovante de recompensa ---------------- */
@@ -742,6 +754,9 @@ export const useShopStore = create<ShopStore>((set, get) => {
     },
 
     async watchRewarded(kind) {
+      // As recompensas são parte dos anúncios (a flag `ads` cobre as duas coisas): sem ela, nem o
+      // premium as recebe, e o build normal fica como era.
+      if (!isFeatureEnabled('ads')) return { status: 'blocked', reason: 'flag-off' };
       if (get().busy) return { status: 'busy' };
       await ensureLoaded();
       const before = game();
@@ -1093,5 +1108,13 @@ export function cashPackOffers(career: CareerState): { packs: Array<{ packId: Ca
 export function resetShopStore(): void {
   loadedFrom = null;
   loading = Promise.resolve();
-  useShopStore.setState({ ready: false, entitlements: emptyEntitlements(), guardian: defaultGuardian(), ageBand: 'unknown', products: {}, busy: null, adLog: emptyAdLog() });
+  useShopStore.setState({
+    ready: false,
+    entitlements: emptyEntitlements(),
+    guardian: defaultGuardian(),
+    ageBand: 'unknown',
+    products: {},
+    busy: null,
+    adLog: emptyAdLog(),
+  });
 }
