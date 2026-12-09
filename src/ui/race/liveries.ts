@@ -238,11 +238,7 @@ export function displayCarNumber(driverId: string, number: number): number {
 }
 
 /** A mesma troca, pura (as telas que montam a lista dos números usam esta, com o visual de agora). */
-export function chosenCarNumber(
-  driverId: string,
-  number: number,
-  look: Pick<PlayerShopLook, 'driverId' | 'number' | 'baseNumber'> | null,
-): number {
+export function chosenCarNumber(driverId: string, number: number, look: Pick<PlayerShopLook, 'driverId' | 'number' | 'baseNumber'> | null): number {
   if (!look || look.number === null) return number;
   if (driverId === look.driverId) return look.number;
   if (number === look.number && look.baseNumber !== null) return look.baseNumber;

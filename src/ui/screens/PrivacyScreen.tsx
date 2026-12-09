@@ -1,7 +1,8 @@
 /**
  * Privacidade e anúncios (Fase 9): o que o jogo guarda e onde, o que sai do aparelho e quando, o
  * consentimento dos anúncios (retirado com um toque), a política e os termos resumidos, o canal de
- * denúncia e o contato. Os textos moram em `src/data/legal.ts`; os contatos, em `SUPPORT`.
+ * denúncia e o contato. Os textos moram em `src/data/legal.ts`; os contatos, em `SUPPORT` (lidos por
+ * `src/ui/support.ts`).
  *
  * Abas na URL (`?tab=`): a primeira, a que abre, tem o consentimento no topo. A tela só existe com
  * alguma flag da monetização ligada (`monetizationUi`).
@@ -10,24 +11,13 @@ import { ArrowLeft, CircleCheck, CircleHelp, CircleX, Flag, HardDrive, Send, Tra
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { isFeatureEnabled } from '@/config/featureFlags';
-import {
-  AD_CONSENT_TEXT,
-  DELETE_STEPS,
-  DEVICE_DATA,
-  type LegalSection,
-  NOT_COLLECTED,
-  PRIVACY_SUMMARY,
-  TERMS_SUMMARY,
-  ageRatingLine,
-  contactLines,
-  dataLeaving,
-  reportChannel,
-} from '@/data/legal';
+import { AD_CONSENT_TEXT, DELETE_STEPS, DEVICE_DATA, type LegalSection, NOT_COLLECTED, PRIVACY_SUMMARY, TERMS_SUMMARY, dataLeaving } from '@/data/legal';
 import { counted } from '@/domain/text';
 import { useShopStore } from '@/store/shopStore';
 import { Button, Card, Chip, PageHeader, Tabs } from '@/ui/kit';
 import { formatDateTime } from '../format';
 import { monetizationUi } from '../monetization';
+import { supportAgeRating, supportContactLines, supportReportChannel } from '../support';
 
 type PrivacyTab = 'dados' | 'documentos' | 'contato';
 
@@ -153,7 +143,7 @@ function DataTab() {
 }
 
 function DocumentsTab() {
-  const lines = contactLines();
+  const lines = supportContactLines();
   const policy = lines.find((line) => line.label.startsWith('Política'));
   const terms = lines.find((line) => line.label.startsWith('Termos'));
   return (
@@ -179,16 +169,16 @@ function DocumentsTab() {
 }
 
 function ContactTab() {
-  const rating = ageRatingLine();
+  const rating = supportAgeRating();
   return (
     <div className="grid items-start gap-4 md:grid-cols-2">
       <Card title={<IconTitle icon={<Flag size={16} strokeWidth={2.25} aria-hidden />}>Canal de denúncia</IconTitle>} bodyClassName="space-y-2 p-4">
-        <p className="text-sm leading-snug text-ink-100">{reportChannel()}</p>
+        <p className="text-sm leading-snug text-ink-100">{supportReportChannel()}</p>
         {rating && <p className="text-xs leading-snug text-ink-300">{rating}</p>}
       </Card>
       <Card title="Contato" bodyClassName="p-4">
         <dl className="space-y-2">
-          {contactLines().map((line) => (
+          {supportContactLines().map((line) => (
             <div key={line.label}>
               <dt className="text-2xs font-semibold uppercase tracking-wider text-ink-300">{line.label}</dt>
               <dd className="break-words text-sm text-ink-100">{line.value}</dd>

@@ -12,6 +12,7 @@ import { TrendLine, attributeSeries } from '../components/TrendLine';
 import { formatRating } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { counted } from '@/domain/text';
+import { PlayerFigure } from '../shop/PlayerFigure';
 
 type DriverTab = 'attributes' | 'condition' | 'birth' | 'stats';
 const TABS: { value: DriverTab; label: string }[] = [
@@ -93,6 +94,11 @@ export function DriverScreen() {
                 <Stat label="Reputação" value={career.reputation} />
               </div>
             </div>
+            {/* Com a loja (Fase 9), o piloto desenhado com o visual em uso e o carro com a pintura; no build normal, nada. */}
+            <PlayerFigure
+              vehicle={{ categoryId: career.categoryId, teamId: team.id, teamColor: team.color, driverId: player.id }}
+              className="mt-4 border-t border-ink-700 pt-4"
+            />
             {/* Evolução por temporada: a nota geral ou, com um atributo aberto, a dele. */}
             <div className="mt-4 border-t border-ink-700 pt-4">
               <TrendLine

@@ -6,6 +6,9 @@ import { setDisplayCurrency } from './format';
 import { setPlayerHelmet, setPlayerShopLook } from './race/liveries';
 import { playerLook, useShopStore } from '@/store/shopStore';
 import { shopLookFor } from './shop/playerLook';
+import { SandboxPurchaseSheet, sandboxSheetEnabled } from './shop/SandboxPurchaseSheet';
+import { shopRouteEnabled } from './shop/shopAccess';
+import { MenuShopScreen, ShopScreen } from './screens/ShopScreen';
 import { useReminderScheduling } from './notifications/reminders';
 import { AchievementsScreen, MenuAchievementsScreen } from './screens/AchievementsScreen';
 import { AwardsScreen } from './screens/AwardsScreen';
@@ -64,6 +67,11 @@ const Catalog = import.meta.env.DEV ? lazy(() => import('./dev/CatalogScreen')) 
 /** Responsáveis e Privacidade e anúncios (Fase 9): só existem com alguma flag da monetização ligada. */
 const GUARDIAN_ROUTES = monetizationUi().any;
 
+/** A Loja (Fase 9): só existe com a flag `premium` ou `shop`; no build normal, `/loja` volta ao início. */
+const SHOP_ROUTES = shopRouteEnabled();
+/** A folha da loja simulada, que faz o papel da janela da loja de aplicativos no build de teste. */
+const SANDBOX_SHEET = sandboxSheetEnabled();
+
 /** Escolhe a tela pelo modo da carreira: piloto ou dirigente. */
 function ByMode({ driver, executive }: { driver: ReactNode; executive: ReactNode }) {
   const mode = useGameStore((s) => s.career?.mode);
@@ -89,6 +97,7 @@ export function App() {
         <Route path="/menu/hall-da-fama" element={<MenuHallOfFameScreen />} />
         {GUARDIAN_ROUTES && <Route path="/menu/responsaveis" element={<MenuGuardianScreen />} />}
         {GUARDIAN_ROUTES && <Route path="/menu/privacidade" element={<MenuPrivacyScreen />} />}
+        {SHOP_ROUTES && <Route path="/menu/loja" element={<MenuShopScreen />} />}
         {Catalog && (
           <Route
             path="/dev/catalogo"
@@ -121,11 +130,13 @@ export function App() {
           <Route path="/settings" element={<SettingsScreen />} />
           {GUARDIAN_ROUTES && <Route path="/responsaveis" element={<GuardianScreen />} />}
           {GUARDIAN_ROUTES && <Route path="/privacidade" element={<PrivacyScreen />} />}
+          {SHOP_ROUTES && <Route path="/loja" element={<ShopScreen />} />}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {/* O anúncio de teste e o cartão de consentimento (Fase 9); sem a flag `ads`, nada. */}
       <AdHost />
+      {SANDBOX_SHEET && <SandboxPurchaseSheet />}
     </HashRouter>
   );
 }

@@ -17,6 +17,7 @@ import {
   LogOut,
   Save,
   Settings,
+  ShoppingBag,
   Star,
   TrendingUp,
   TriangleAlert,
@@ -42,6 +43,7 @@ import { MilestoneScreen } from '../screens/MilestoneScreen';
 import { ProgressToasts } from '../components/ProgressToasts';
 import { ACTION_BAR_HEIGHT, ActionBar } from './ScreenAction';
 import { ChromeContext, WIDE_QUERY, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
+import { shopRouteEnabled } from '../shop/shopAccess';
 
 interface NavItem {
   to: string;
@@ -65,6 +67,8 @@ const NAV: readonly NavItem[] = [
   { to: '/history', label: 'Histórico', icon: History, modes: 'both' },
   { to: '/conquistas', label: 'Conquistas', icon: Medal, modes: 'both' },
   { to: '/hall-da-fama', label: 'Hall da Fama', icon: Landmark, modes: 'both' },
+  // A Loja (Fase 9) só existe com a flag `premium` ou `shop`: no build normal, nenhuma entrada.
+  ...(shopRouteEnabled() ? [{ to: '/loja', label: 'Loja', icon: ShoppingBag, modes: 'both' } satisfies NavItem] : []),
   { to: '/saves', label: 'Saves', icon: Save, modes: 'both' },
   { to: '/help', label: 'Como jogar', icon: CircleHelp, modes: 'both' },
   { to: '/settings', label: 'Ajustes', icon: Settings, modes: 'both' },

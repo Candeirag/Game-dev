@@ -15,12 +15,12 @@
 import { CircleCheck, Flag, FlaskConical, Megaphone, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SUPPORT } from '@/config/store';
-import { supportValue } from '@/data/legal';
 import { counted } from '@/domain/text';
 import type { SandboxAdKind, SandboxAdResult } from '@/platform/ads';
 import { useShopStore } from '@/store/shopStore';
 import { Button, Chip, Dialog, ProgressBar } from '@/ui/kit';
 import { useNow } from '../hooks/useNow';
+import { supportValue } from '../support';
 import { testAdCountdown, testAdResult } from './testAd';
 
 /** Um anúncio de teste na tela: o tipo e quando ele abriu (relógio da interface). */

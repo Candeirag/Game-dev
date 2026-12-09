@@ -519,7 +519,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
         </button>
         <div className="min-w-0 flex-1 text-center leading-tight">
           <div className="truncate font-display text-xl font-bold uppercase">
-            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)} <span className="text-ink-300">#{displayCarNumber(focus.driverId, focus.number)}</span>
+            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)}{' '}
+            <span className="text-ink-300">#{displayCarNumber(focus.driverId, focus.number)}</span>
           </div>
           <div className="truncate text-2xs text-ink-300">
             {nameOf(focus.driverId)}

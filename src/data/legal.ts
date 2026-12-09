@@ -4,16 +4,16 @@
  * da internet, ficam em `docs/legal/` ("Privacidade em uma página" e "Termos em uma página" são a
  * fonte destes resumos); um muda, o outro acompanha.
  *
- * - Os dados de contato vêm de `SUPPORT` (`src/config/store.ts`). Enquanto o dono não preencher, a tela
- *   mostra a marca `[PREENCHER]` que está lá, de propósito: o buraco aparece em vez de sumir.
+ * - Os dados de contato chegam por parâmetro: quem lê `SUPPORT` (`src/config/store.ts`) é
+ *   `src/ui/support.ts`, porque os dados do jogo não importam a configuração da loja. Enquanto o dono
+ *   não preencher, a tela mostra a marca `[PREENCHER]` que está lá, de propósito: o buraco aparece
+ *   em vez de sumir.
  * - Os textos falam com "você" e não têm gênero (o jogo não sabe o de quem joga), nem marca de loja
  *   ou de empresa: "a loja de aplicativos", "o serviço de jogos do aparelho".
  * - Nada aqui decide nada: quais anúncios aparecem, o que a loja recebe e o que fica no aparelho são
  *   regras de `src/store/adPolicy.ts`, `src/platform/ads.ts` e `src/persistence`. Estes textos só
  *   contam o que elas fazem; se uma delas mudar, o texto muda junto.
  */
-import { SUPPORT, type SupportInfo, isFilled } from '@/config/store';
-
 /** Um trecho do resumo: título curto e frases. `items` vira lista. */
 export interface LegalSection {
   id: string;
@@ -89,31 +89,36 @@ export const AD_CONSENT_TEXT = {
   change: 'Dá para mudar quando quiser, com um toque, em Ajustes > Privacidade e anúncios.',
 } as const;
 
-/** O dado de `SUPPORT`, ou a marca `[PREENCHER]` dele enquanto o dono não preencher. */
-export function supportValue(value: string | null): string {
-  return isFilled(value) ? value : (value ?? '[PREENCHER]');
+/** Os contatos de quem responde pelo jogo, já escritos (o dado ou a marca `[PREENCHER]`). */
+export interface ContactValues {
+  email: string;
+  company: string;
+  taxId: string;
+  address: string;
+  privacyUrl: string;
+  termsUrl: string;
 }
 
 /** Contato, canal de denúncia e quem responde pelo jogo, em linhas de rótulo e valor. */
-export function contactLines(support: SupportInfo = SUPPORT): readonly { label: string; value: string }[] {
+export function contactLines(values: ContactValues): readonly { label: string; value: string }[] {
   return [
-    { label: 'E-mail de contato e denúncias', value: supportValue(support.email) },
-    { label: 'Quem responde pelo jogo', value: supportValue(support.company) },
-    { label: 'CPF ou CNPJ', value: supportValue(support.taxId) },
-    { label: 'Endereço', value: supportValue(support.address) },
-    { label: 'Política de privacidade completa', value: supportValue(support.privacyUrl) },
-    { label: 'Termos de uso completos', value: supportValue(support.termsUrl) },
+    { label: 'E-mail de contato e denúncias', value: values.email },
+    { label: 'Quem responde pelo jogo', value: values.company },
+    { label: 'CPF ou CNPJ', value: values.taxId },
+    { label: 'Endereço', value: values.address },
+    { label: 'Política de privacidade completa', value: values.privacyUrl },
+    { label: 'Termos de uso completos', value: values.termsUrl },
   ];
 }
 
-/** O canal de denúncia, em uma frase. */
-export function reportChannel(support: SupportInfo = SUPPORT): string {
-  return `Se você achar que o jogo, uma compra ou um anúncio desrespeitou alguém, inclusive os direitos de uma criança ou de um adolescente, escreva para ${supportValue(support.email)}. Num anúncio, use também o botão "Denunciar anúncio". O atendimento é gratuito.`;
+/** O canal de denúncia, em uma frase, com o e-mail de contato. */
+export function reportChannel(email: string): string {
+  return `Se você achar que o jogo, uma compra ou um anúncio desrespeitou alguém, inclusive os direitos de uma criança ou de um adolescente, escreva para ${email}. Num anúncio, use também o botão "Denunciar anúncio". O atendimento é gratuito.`;
 }
 
 /** A classificação indicativa, quando o dono já tiver: null enquanto não houver. */
-export function ageRatingLine(support: SupportInfo = SUPPORT): string | null {
-  return isFilled(support.ageRating) ? `Classificação indicativa: ${support.ageRating}.` : null;
+export function ageRatingLine(rating: string | null): string | null {
+  return rating === null ? null : `Classificação indicativa: ${rating}.`;
 }
 
 /** "Privacidade em uma página" (`docs/legal/politica-de-privacidade.md`), para dentro do jogo. */

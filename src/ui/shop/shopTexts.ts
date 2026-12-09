@@ -23,7 +23,7 @@ export const KIND_LABELS: Readonly<Record<ShopItemKind | 'collection' | 'premium
   celebration: 'Comemoração',
   collection: 'Coleção',
   premium: 'Premium',
-  'cash-pack': 'Investimento',
+  'cash-pack': 'Dinheiro do jogo',
 };
 
 /** Os títulos das seções da aba Visual, na ordem em que aparecem. */
@@ -113,8 +113,7 @@ export const PIN_TEXTS = {
   forgot: 'Esqueceu o PIN? Em Ajustes, Responsáveis.',
   wrong: (attemptsLeft: number) =>
     `PIN errado. ${attemptsLeft === 1 ? 'Resta' : 'Restam'} ${counted(attemptsLeft, 'tentativa', 'tentativas')} antes do bloqueio.`,
-  locked: (seconds: number) =>
-    `Tentativas erradas demais. O PIN volta a ser aceito daqui a ${counted(Math.max(1, seconds), 'segundo', 'segundos')}.`,
+  locked: (seconds: number) => `Tentativas erradas demais. O PIN volta a ser aceito daqui a ${counted(Math.max(1, seconds), 'segundo', 'segundos')}.`,
   length: GUARDIAN_RULES.PIN_LENGTH,
 } as const;
 
@@ -141,8 +140,7 @@ export const RESULT_TEXTS = {
   premium: `O premium ${PREMIUM_INFO.name} já vale neste aparelho.`,
   items: 'Já é seu: use na aba Visual, quando quiser.',
   cashCredited: (amount: string) => `${cashPackLine(amount)}, já no caixa.`,
-  cashPending:
-    'A compra ficou guardada como crédito: entra numa carreira quando você aplicar, aqui no Investimento. O crédito não expira.',
+  cashPending: 'A compra ficou guardada como crédito: entra numa carreira quando você aplicar, aqui no Investimento. O crédito não expira.',
 } as const;
 
 export const RESTORE_TEXTS = {
@@ -151,7 +149,9 @@ export const RESTORE_TEXTS = {
   button: 'Restaurar compras',
   busy: 'Restaurando…',
   done: (count: number) =>
-    count === 0 ? 'Nenhuma compra permanente nesta conta da loja.' : `Pronto: ${counted(count, 'compra permanente vale', 'compras permanentes valem')} neste aparelho.`,
+    count === 0
+      ? 'Nenhuma compra permanente nesta conta da loja.'
+      : `Pronto: ${counted(count, 'compra permanente vale', 'compras permanentes valem')} neste aparelho.`,
 } as const;
 
 /** O que o dinheiro do jogo comprado não faz, e as regras dele. */

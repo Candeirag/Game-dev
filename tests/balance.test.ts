@@ -130,6 +130,13 @@ const NOT_BALANCE = new Set([
   'CHALLENGE_FAILURE_TEXTS',
   'CHALLENGE_COMMON_TEXTS',
   'WEEKLY_CHALLENGE_TEXTS',
+  // Privacidade e anúncios dentro do jogo (Fase 9): só textos. Os contatos chegam por parâmetro.
+  'DEVICE_DATA',
+  'NOT_COLLECTED',
+  'DELETE_STEPS',
+  'AD_CONSENT_TEXT',
+  'PRIVACY_SUMMARY',
+  'TERMS_SUMMARY',
   // Ids e estrutura.
   'PLAYER_DRIVER_ID',
   'ROOKIE_SEAT_DRIVER',

@@ -73,9 +73,10 @@ function AdLayer() {
         const before = previous.career;
         const after = state.career;
         if (!before || !after || after.id !== before.id || after.season !== before.season + 1) return;
-        // Depois do passo da store do jogo, que tenta o anúncio entre temporadas: a pergunta não atropela nada.
+        // Depois do passo da store do jogo, que tenta o anúncio entre temporadas: a pergunta não atropela
+        // nada. Com um aviso do jogo na tela, a store do jogo não tenta o anúncio, e o cartão também espera.
         window.setTimeout(() => {
-          if (useShopStore.getState().busy || !interstitialWaitsForConsent(adContext())) return;
+          if (useShopStore.getState().busy || useGameStore.getState().notice || !interstitialWaitsForConsent(adContext())) return;
           void askAdConsent('interstitial');
         }, 0);
       }),

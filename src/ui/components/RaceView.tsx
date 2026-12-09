@@ -28,6 +28,7 @@ import { EVENT_TONE, HeaderButton, Mark } from '../race/raceBits';
 import { playerRaceProfile, shownLapTimes } from '../race/raceInfo';
 import { PlayerTyrePanel, type ShownTyre } from '../race/TyrePanel';
 import { counted } from '@/domain/text';
+import { PodiumLook } from '../shop/PlayerFigure';
 
 /** Duração de cada volta na reprodução, por velocidade. */
 const SPEEDS = [
@@ -87,6 +88,8 @@ export function RaceResultPanel({ race, result, extra }: { race: RaceSimState; r
               </div>
             )}
           </div>
+          {/* O pódio com o macacão e a comemoração comprados (Fase 9); no build normal, nada. */}
+          {mine?.status === 'finished' && mine.position <= 3 && <PodiumLook position={mine.position} />}
           <div className="flex flex-wrap items-center gap-2">
             {extra}
             <ScreenAction onClick={completeWeekend} className="min-h-12 px-6">

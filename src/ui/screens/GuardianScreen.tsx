@@ -7,7 +7,7 @@
  * As regras são da persistência (`src/persistence/guardian.ts`), chamadas pela store da loja: esta
  * tela só pergunta e mostra. Ela só existe com alguma flag da monetização ligada (`monetizationUi`).
  */
-import { ArrowLeft, Clock, KeyRound, Lock, Megaphone, ShieldCheck, ShoppingBag, UserRound } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Clock, KeyRound, Lock, Megaphone, ShieldCheck, ShoppingBag, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GUARDIAN_RULES } from '@/config/store';
@@ -168,12 +168,11 @@ function GuardianContent({ privacyRoute }: { privacyRoute: string }) {
             <Hint>
               Aceite dos anúncios neste aparelho:{' '}
               {guardian.adConsent === 'granted' ? 'aceitos' : guardian.adConsent === 'denied' ? 'recusados' : 'ainda sem resposta'}. Quem joga muda isso, sem
-              PIN, em{' '}
-              <Link to={privacyRoute} className="inline-flex min-h-11 items-center font-semibold text-ink-100 underline underline-offset-2">
-                Privacidade e anúncios
-              </Link>
-              .
+              PIN, em Privacidade e anúncios.
             </Hint>
+            <Link to={privacyRoute} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-100 underline underline-offset-2">
+              Abrir Privacidade e anúncios <ChevronRight size={14} aria-hidden />
+            </Link>
             {!hasPin && <Hint>Crie o PIN para mudar.</Hint>}
           </Card>
         )}

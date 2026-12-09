@@ -39,9 +39,11 @@ export function AdConsentDialog({ reason, onAnswer }: { reason: ConsentReason | 
         <div className="min-w-0 space-y-2 text-sm leading-snug text-ink-100">
           <p>{AD_CONSENT_TEXT.what}</p>
           <p>{REASON_TEXT[last.current]}</p>
+          {/* Sem prêmio e com volta: antes do texto longo, para caber sem rolar na tela deitada. */}
+          <p className="text-xs font-semibold text-ink-200">
+            {AD_CONSENT_TEXT.noPrize} {AD_CONSENT_TEXT.change}
+          </p>
           <p className="text-xs text-ink-300">{AD_CONSENT_TEXT.without}</p>
-          <p className="text-xs text-ink-300">{AD_CONSENT_TEXT.noPrize}</p>
-          <p className="text-xs font-semibold text-ink-200">{AD_CONSENT_TEXT.change}</p>
         </div>
       </div>
     </Dialog>

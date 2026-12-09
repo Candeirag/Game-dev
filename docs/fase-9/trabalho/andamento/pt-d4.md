@@ -2,10 +2,13 @@
 
 Portas dos e2e: `E2E_PORT=4337 E2E_DIST=dist-e2e-d4 E2E_LOJA_PORT=4338 E2E_LOJA_DIST=dist-e2e-d4-loja`.
 
-## Pronto (compila, Biome limpo; falta teste)
+## Pronto e testado
 
 - `src/data/legal.ts`: textos de "Privacidade e anúncios" (o que fica, o que sai, como apagar, resumo da
-  política e dos termos, consentimento, contato, canal de denúncia, classificação) com `[PREENCHER]` de `SUPPORT`.
+  política e dos termos, consentimento, contato, canal de denúncia, classificação). Não importa
+  `config/store` (regra de `tests/storeConfig.test.ts`): os contatos chegam por parâmetro, e
+  `src/ui/support.ts` junta os textos com `SUPPORT` (e a marca `[PREENCHER]`). Os seis nomes de texto
+  entraram em `NOT_BALANCE` (`tests/balance.test.ts`).
 - `src/ui/guardian/guardianText.ts` (textos puros), `src/ui/guardian/PinDialog.tsx` (`PinCheckDialog`,
   `PinSetupDialog`: criar/trocar digitando duas vezes; bloqueio com contagem). Podem servir à Loja (D3).
 - `src/ui/hooks/useNow.ts`, `src/ui/monetization.ts` (`monetizationUi()`: o que aparece com as flags).
@@ -17,12 +20,15 @@ Portas dos e2e: `E2E_PORT=4337 E2E_DIST=dist-e2e-d4 E2E_LOJA_PORT=4338 E2E_LOJA_
 - Ajustes: `src/ui/screens/settings/StoreSettings.tsx` (três entradas no topo) e `SandboxPanel.tsx`
   (Modo de teste); `SettingsScreen.tsx` com a prop `menu`.
 - `src/ui/App.tsx`: rotas novas (só com flag) e `<AdHost />`; `CareerLayout.tsx`: `inSecondary`.
+- Vitest: `tests/privacyGuardian.test.ts` (29 testes, passando).
+- e2e (projeto `loja`, passando): `e2e/loja/responsaveis.spec.ts` (5), `e2e/loja/anuncios.spec.ts` (4),
+  apoio em `e2e/loja/apoio-responsaveis.ts` (a Loja da D3 também usa `criarPin`, `digitarPin`, `PIN`).
+- `e2e/loja/telas.spec.ts`: quatro testes da D4 (a D3 pôs o dela no mesmo laço), passando nos quatro
+  formatos; prints olhados (ajustes, responsáveis, privacidade nas três abas, cartão, anúncio de teste).
+  Ajustes depois dos prints: link para Privacidade numa linha própria (Responsáveis) e o cartão de
+  consentimento com "sem prêmio / dá para mudar" antes do texto longo (cabe sem rolar deitado).
+- `npm run check:fast` passando (62 arquivos, 1864 testes). Projeto `loja` inteiro: 38 passando.
 
 ## Pela metade
 
-- Testes unitários (`tests/legal.test.ts`, `tests/guardianUi.test.ts`).
-
-## Falta
-
-- e2e: `e2e/loja/telas.spec.ts` (outro agente cria), `responsaveis.spec.ts`, `anuncios.spec.ts`.
-- Prints olhados; `npm run check:fast`; e2e nos dois projetos.
+- e2e do projeto `jogo` (tem de sair igual): rodando.
