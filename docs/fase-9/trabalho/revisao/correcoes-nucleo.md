@@ -18,7 +18,7 @@ continue dos que faltam.
 | K7 | corrigido |
 | K6 | testado (não havia defeito) |
 | anuncios-1 | corrigido (aviso de carregamento fica para a tela) |
-| compras-3 | a fazer |
+| compras-3 | pela metade (ver nota do coordenador) |
 | codigo-1 | a fazer |
 | compras-1 | a fazer |
 
@@ -140,3 +140,12 @@ aprovada depois); o texto passou a dizer a verdade.
 - Para a parte das telas (opcional no achado): enquanto `shopStore.busy.kind === 'ad'`, mostrar
   "Carregando anúncio…" com Cancelar, ou desligar o passo que faz a carreira andar. Não é preciso para
   a regra (a store já descarta), só evita o pedido perdido.
+
+## Nota do coordenador (retomada às 20:30 UTC)
+
+O agente anterior foi cortado pelo limite de uso no meio de compras-3. No disco já estão, em
+`src/persistence/entitlements.ts`: `ENTITLEMENTS_BACKUP_KEY` (`compras-do-aparelho.anterior`),
+`readDeviceEntitlements` (lê a principal e a anterior e mescla), `mergeEntitlements` e
+`saveEntitlements(..., { backup })`. Confira se a `shopStore` já usa isso (ler de novo e mesclar
+antes de gravar; tentar de novo quando a leitura falhou) e se há teste com um armazenamento que
+falha na primeira leitura. A árvore compila (`npx tsc -b --noEmit` limpo) neste ponto.
