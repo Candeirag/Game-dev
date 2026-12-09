@@ -7,6 +7,8 @@ import type { CareerState } from '@/domain/schemas';
 import { BIRTH_TRAITS, HOMETOWNS } from '@/data/birth';
 import { CATEGORIES } from '@/data/categories';
 import { TRACKS } from '@/data/tracks';
+import { CASH_PACKS } from '@/config/balance';
+import { cashPacksUsed } from '@/engine/shop/cashPacks';
 
 export function validateCareerIntegrity(career: CareerState): string[] {
   const problems: string[] = [];
@@ -216,6 +218,22 @@ export function validateCareerIntegrity(career: CareerState): string[] {
   for (const m of career.milestones) if (m.id !== `${m.kind}:${m.driverId}`) problems.push(`Momento marcante com id incoerente: ${m.id}.`);
   for (const awards of [career.offseason?.awards ?? [], ...career.history.map((h) => h.awards)])
     if (new Set(awards.map((a) => a.kind)).size !== awards.length) problems.push('Prêmio de fim de temporada repetido no mesmo ano.');
+
+  // Loja (Fase 9): cada transação da loja aparece uma vez só (é pelo id que o crédito não se repete e
+  // que o estorno acha o que desfazer) e os números gravados são números de verdade. O caixa negativo
+  // depois de um estorno é dívida comum do jogo, não um problema.
+  const shop = career.shop;
+  const transactionIds = shop.cashPacks.map((pack) => pack.transactionId);
+  if (new Set(transactionIds).size !== transactionIds.length) problems.push('Pacote de dinheiro com id de transação repetido.');
+  // O limite por save e o veto nos desafios são do motor (`applyCashPack`); aqui eles valem também
+  // para um save editado por fora. A conta é a do motor: estornado conta ou não conforme a tabela.
+  if (cashPacksUsed(career) > CASH_PACKS.MAX_PER_SAVE) problems.push(`Pacotes de dinheiro além do limite por save (${CASH_PACKS.MAX_PER_SAVE}).`);
+  if (shop.cashPacks.length > 0 && career.gameMode.kind !== 'career') problems.push('Pacote de dinheiro em uma carreira de desafio.');
+  for (const pack of shop.cashPacks) {
+    if (![pack.amount, pack.season, pack.round].every(Number.isFinite)) problems.push(`Pacote de dinheiro com valor inválido: ${pack.transactionId}.`);
+  }
+  if (![shop.adRewards.season, shop.adRewards.sponsorOffers, shop.adRewards.recoveries, shop.momentRetryTokens].every(Number.isFinite))
+    problems.push('Valor numérico inválido na loja da carreira.');
 
   career.history.forEach((h, i) => {
     if (h.season !== i + 1) problems.push(`Histórico de temporadas fora de ordem: ${h.season}.`);

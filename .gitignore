@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-sandbox
+dist-e2e-*
 *.tsbuildinfo
 .vite
 coverage

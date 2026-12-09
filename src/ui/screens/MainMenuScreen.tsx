@@ -1,17 +1,21 @@
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings } from 'lucide-react';
+import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings, ShoppingBag, Target } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize } from '@/domain/text';
-import type { SaveSlotId, SlotInfo } from '@/persistence/saveService';
+import { SLOT_LABELS, visibleSlots, type SaveSlotId, type SlotInfo } from '@/persistence/saveService';
 import { readLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, cx } from '@/ui/kit';
 import { formatDateTime } from '../format';
 import { StorageWarning } from '../components/SaveNotices';
 import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
+import { shopRouteEnabled } from '../shop/shopAccess';
+import { isFeatureEnabled } from '@/config/featureFlags';
 
-const SLOT_LABELS: Record<SaveSlotId, string> = { auto: 'Save automático', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3' };
+/** Um atalho da grade do menu: o último, se ficar sozinho na linha, ocupa as duas colunas. */
+const MENU_SHORTCUT = 'justify-start last:odd:col-span-2';
+
 /** Saves da primeira versão não guardavam a categoria no resumo: eram todos do primeiro degrau. */
 const FIRST_CATEGORY_LABEL = CATEGORY_NAMES[FIRST_CATEGORY_ID].shortName;
 
@@ -135,16 +139,32 @@ export function MainMenuScreen() {
               <Plus size={20} aria-hidden className="shrink-0" />
               <span className={cx('font-display font-semibold uppercase leading-none tracking-wide', auto ? 'text-lg' : 'text-xl')}>Nova carreira</span>
             </Button>
-            {/* Conquistas e Hall da Fama ficam no aparelho: abrem mesmo sem carreira carregada. */}
+            {/* Conquistas e Hall da Fama ficam no aparelho: abrem mesmo sem carreira carregada. Os atalhos
+                vão de dois em dois; quando sobra um sozinho na última linha (o build só com a loja, sem os
+                modos do premium), ele ocupa a linha inteira e a grade não fica manca. */}
             <div className="grid grid-cols-2 gap-2">
-              <Button className="justify-start" onClick={() => navigate('/menu/conquistas')}>
+              <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/conquistas')}>
                 <Medal size={16} aria-hidden className="shrink-0" />
                 Conquistas
               </Button>
-              <Button className="justify-start" onClick={() => navigate('/menu/hall-da-fama')}>
+              <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/hall-da-fama')}>
                 <Landmark size={16} aria-hidden className="shrink-0" />
                 Hall da Fama
               </Button>
+              {/* A Loja (Fase 9) só existe com a flag `premium` ou `shop`; as compras ficam no aparelho. */}
+              {shopRouteEnabled() && (
+                <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/loja')}>
+                  <ShoppingBag size={16} aria-hidden className="shrink-0" />
+                  Loja
+                </Button>
+              )}
+              {/* Modos de jogo (Fase 9): desafios e desafio semanal, só com a flag `premium`. */}
+              {isFeatureEnabled('premium') && (
+                <Button className={MENU_SHORTCUT} onClick={() => navigate('/modos')}>
+                  <Target size={16} aria-hidden className="shrink-0" />
+                  Modos de jogo
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -158,7 +178,8 @@ export function MainMenuScreen() {
           )}
           <Card title="Carregar carreira" padded={false}>
             <ul className="divide-y divide-ink-800">
-              {slots.map((slot) => (
+              {/* Daqui só se carrega: um slot a mais do premium que está vazio não tem o que mostrar. */}
+              {visibleSlots(slots, false).map((slot) => (
                 <SlotRow key={slot.slot} slot={slot} busy={opening === slot.slot} disabled={opening !== null} onLoad={() => void load(slot.slot)} />
               ))}
               {slots.length === 0 && <li className="px-4 py-2 text-sm text-ink-400">Verificando saves…</li>}

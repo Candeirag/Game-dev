@@ -3,8 +3,13 @@
  * pit lane e boxes, linha de chegada, grid e setores.
  *
  * Tudo é vetor, montado uma vez por circuito (Path2D em unidades de mundo) e
- * redesenhado a cada quadro sob a transformação da câmera. Assim o zoom da
- * câmera que acompanha um carro continua nítido.
+ * redesenhado sob a transformação da câmera. Assim o zoom da câmera que acompanha
+ * um carro continua nítido.
+ *
+ * Com a câmera parada (o circuito inteiro na tela), a pista não muda de um quadro
+ * para o outro: ela é desenhada uma vez numa imagem do tamanho da tela (`trackLayer`)
+ * e cada quadro só copia essa imagem (Fase 9, regra 12). A imagem é feita com os
+ * mesmos vetores, na mesma escala, então fica igual à que seria desenhada direto.
  */
 import { CIRCUIT, pitBoxAt, pitLateralAt, poseAt, textHash01, type Circuit } from '@/engine';
 import grandstandUrl from '@/assets/race/scenery/grandstand.webp';
@@ -14,18 +19,41 @@ import treeUrl from '@/assets/race/scenery/tree.webp';
  * Cenário em imagem (arquibancada e copa de árvore vistas de cima, geradas no Higgsfield).
  * Enquanto não carregam, ou se falharem, o cenário é desenhado em vetor.
  */
-const scenery: { grandstand: HTMLImageElement | null; tree: HTMLImageElement | null; requested: boolean } = { grandstand: null, tree: null, requested: false };
+const scenery: { grandstand: HTMLImageElement | null; tree: HTMLImageElement | null; requested: boolean; version: number } = {
+  grandstand: null,
+  tree: null,
+  requested: false,
+  version: 0,
+};
+const sceneryListeners = new Set<() => void>();
 
 export function loadScenery(): void {
   if (scenery.requested) return;
   scenery.requested = true;
   const load = (url: string, assign: (image: HTMLImageElement) => void) => {
     const image = new Image();
-    image.onload = () => assign(image);
+    image.onload = () => {
+      assign(image);
+      // A pista desenhada até aqui estava com o cenário em vetor: quem a guardou ou mostrou precisa refazer.
+      scenery.version += 1;
+      for (const listener of sceneryListeners) listener();
+    };
     image.src = url;
   };
   load(grandstandUrl, (image) => (scenery.grandstand = image));
   load(treeUrl, (image) => (scenery.tree = image));
+}
+
+/**
+ * Avisa quando uma imagem do cenário termina de carregar. A transmissão só redesenha quando algo
+ * muda (Fase 9, regra 12): sem este aviso, a pista parada ficaria com o cenário em vetor.
+ * Devolve a função que cancela o aviso.
+ */
+export function onSceneryLoaded(listener: () => void): () => void {
+  sceneryListeners.add(listener);
+  return () => {
+    sceneryListeners.delete(listener);
+  };
 }
 
 /** Medidas da arquibancada na pista (a proporção é a da imagem). */
@@ -269,10 +297,13 @@ export function gridLateral(slot: number): number {
   return (slot % 2 === 0 ? 1 : -1) * (CIRCUIT.TRACK_WIDTH / 2 - CIRCUIT.CAR_WIDTH / 2 - 2.8);
 }
 
-let grassPattern: { context: CanvasRenderingContext2D; pattern: CanvasPattern | null } | null = null;
+// Um padrão por contexto: a pista é desenhada no canvas da tela e, com a câmera parada, no da imagem
+// guardada. Com uma vaga só, os dois se alternando refariam o padrão a cada desenho.
+const grassPatterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern>();
 
 function grass(g: CanvasRenderingContext2D): CanvasPattern | string {
-  if (grassPattern?.context === g && grassPattern.pattern) return grassPattern.pattern;
+  const ready = grassPatterns.get(g);
+  if (ready) return ready;
   const tile = document.createElement('canvas');
   tile.width = 64;
   tile.height = 64;
@@ -283,7 +314,7 @@ function grass(g: CanvasRenderingContext2D): CanvasPattern | string {
   t.fillStyle = COLORS.grassStripe;
   t.fillRect(0, 0, 64, 32);
   const pattern = g.createPattern(tile, 'repeat');
-  grassPattern = { context: g, pattern };
+  if (pattern) grassPatterns.set(g, pattern);
   return pattern ?? COLORS.grass;
 }
 
@@ -469,4 +500,51 @@ export function drawTrack(g: CanvasRenderingContext2D, art: TrackArt, wetness: n
     }
   }
   g.restore();
+}
+
+/** A pista já desenhada para uma câmera parada: uma imagem do tamanho do canvas, em pixels do aparelho. */
+export interface TrackLayer {
+  canvas: HTMLCanvasElement;
+  /** Para que desenho de pista a imagem foi feita. */
+  art: TrackArt;
+  /** Tudo o mais de que a imagem depende (tamanho, escala do aparelho, câmera, pista molhada, cenário). */
+  key: string;
+}
+
+/** O enquadramento de um quadro, para desenhar a pista fora do canvas da tela. */
+export interface TrackView {
+  /** A transformação com que o canvas da tela chega ao desenho (a densidade de pixels do aparelho). */
+  base: DOMMatrix;
+  /** Tamanho do canvas da tela, em pixels do aparelho. */
+  pixelWidth: number;
+  pixelHeight: number;
+  /** Tamanho em pixels CSS, a rotação (tela em pé) e a câmera. */
+  width: number;
+  height: number;
+  rotation: number;
+  camera: { x: number; y: number; scale: number };
+}
+
+/**
+ * A imagem da pista para uma câmera parada. Reaproveita `previous` enquanto nada do que ela mostra
+ * mudou; senão desenha de novo (no mesmo canvas, se o tamanho for o mesmo). Devolve null se o
+ * navegador não der um contexto: quem chama desenha a pista direto.
+ */
+export function trackLayer(previous: TrackLayer | null, art: TrackArt, wetness: number, view: TrackView): TrackLayer | null {
+  const { base, pixelWidth, pixelHeight, width, height, rotation, camera } = view;
+  const key = [pixelWidth, pixelHeight, base.a, base.d, width, height, rotation, camera.x, camera.y, camera.scale, wetness, scenery.version].join('|');
+  if (previous && previous.art === art && previous.key === key) return previous;
+  const canvas = previous?.canvas ?? document.createElement('canvas');
+  // Atribuir o tamanho limpa o canvas, mesmo quando ele não muda.
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.setTransform(base);
+  g.translate(width / 2, height / 2);
+  g.rotate(rotation);
+  g.scale(camera.scale, camera.scale);
+  g.translate(-camera.x, -camera.y);
+  drawTrack(g, art, wetness);
+  return { canvas, art, key };
 }

@@ -30,6 +30,7 @@ import { moveInvestment, type InvestmentMove } from './economy';
 import { closeSeason } from './offseason';
 import { applyRoundEffects } from './roundEffects';
 import { evaluateRoundGoals, roundGoalsFor } from '../goals/roundGoals';
+import { updateCareerMode } from '../challenges/progress';
 import { driverMap, getPlayer, getTeam, teamMap } from './selectors';
 
 function requireWeekend(career: CareerState, phase: WeekendState['phase']) {
@@ -225,12 +226,14 @@ export function completeWeekend(career: CareerState, race: RaceSimState): Career
   const drops = gridDropsFromRace(race);
   if (career.mode === 'executive') {
     const next = applyExecutiveRoundEffects(withResult, record, drops);
-    return next.nextRoundIndex >= next.calendar.length ? closeExecutiveSeason(next) : next;
+    return updateCareerMode(next.nextRoundIndex >= next.calendar.length ? closeExecutiveSeason(next) : next);
   }
   const effects = applyRoundEffects(withResult, record, drops);
   const next = effects.nextRoundIndex >= effects.calendar.length ? closeSeason(effects) : effects;
   const injured = record.race.entries.find((e) => e.driverId === career.playerDriverId)?.injured ?? false;
-  return checkFatalAccident(next, record.season, record.round, injured);
+  // Fase 9: com a etapa (e, na última, a temporada) fechada, o desafio é conferido. Na carreira normal
+  // a carreira volta como veio.
+  return updateCareerMode(checkFatalAccident(next, record.season, record.round, injured));
 }
 
 /**

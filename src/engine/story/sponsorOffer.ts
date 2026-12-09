@@ -15,6 +15,7 @@ import { SPONSOR_RULES, careerTitles, commercialSponsors, maxSponsors, sponsorTi
 import { money } from '../career/selectors';
 import { createRng, hashSeed } from '../rng';
 import type { StoryContext } from './context';
+import { originSponsorTier } from '../birth/origins';
 import { sponsorFromProfile } from './effects';
 import { hasSeen } from './memory';
 import { renderText } from './text';
@@ -24,7 +25,8 @@ export const sponsorKey = (profile: SponsorProfile) => `sponsor:${profile.id}`;
 /** Porte da proposta que o piloto atrai agora e o patrocinador que sairia, ou null se não há proposta. */
 function offerSlot(ctx: StoryContext): { tier: 1 | 2 | 3; replaces: string | null } | null {
   const { career, category } = ctx;
-  const tier = sponsorTierFor(career.reputation, category, ctx.standing, careerTitles(career));
+  // Fase 9: a origem do fundador pode segurar o porte (`originSponsorTier`).
+  const tier = originSponsorTier(career, sponsorTierFor(career.reputation, category, ctx.standing, careerTitles(career)));
   if (ctx.standing > (SPONSOR_RULES.TIER_TARGET[tier] ?? 0)) return null;
   const current = commercialSponsors(career.sponsors);
   if (current.length < maxSponsors(career)) return { tier, replaces: null };

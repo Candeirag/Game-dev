@@ -2,6 +2,8 @@ import {
   CAREER_SCHEMA_VERSION,
   type AttributeKey,
   type Birth,
+  type BirthOrigin,
+  type CareerMode,
   type CareerState,
   type ChampionshipEvent,
   type Contract,
@@ -19,7 +21,6 @@ import {
   PLAYER_BONUS_POINTS,
   PLAYER_MAX_AGE,
   PLAYER_MIN_AGE,
-  STARTING_REPUTATION,
   type PlayerBackground,
 } from '@/data/rules';
 import { ROOKIE_TEAM_IDS, initialTeams } from '@/data/teams';
@@ -39,9 +40,15 @@ import { currencyForNationality, formatMoney } from '@/domain/money';
 import { BIRTH, ROOKIE_CONTRACT } from '@/config/balance';
 import { HOMETOWNS } from '@/data/birth';
 import { birthAttributeBonus, birthPotentialBonus, drawBirth, maxBirthRerolls } from '../birth/draw';
+import { applyOrigin, originProblems, originStartingReputation } from '../birth/origins';
 import { emptyStory } from '../story/memory';
+import { emptyShop } from '../shop/state';
+import { careerMode, careerModeProblems, careerModeSeedProblem, challengeBirth, modeWelcomeMessage } from '../challenges/start';
 
 export const PLAYER_DRIVER_ID = 'player';
+
+/** A origem de quem não escolhe nenhuma: a única do jogo grátis. */
+const defaultOrigin: BirthOrigin = 'humble';
 
 export interface NewCareerInput {
   firstName: string;
@@ -57,6 +64,20 @@ export interface NewCareerInput {
    * nascimento sai da semente da carreira e deste número (ver `drawBirth`).
    */
   birthAttempt?: number;
+  /**
+   * A origem da família (Fase 9): sem ela, a família humilde, e a carreira nasce exatamente como
+   * sempre nasceu. É escolha, não sorteio: age por cima do nascimento sorteado (`applyOrigin`). Com
+   * "Nascer em outro país" (`abroad`), o país vai em `nationality` e não pode ser o Brasil. O motor
+   * confere só a forma; o direito de escolher uma origem premium é conferido pela store.
+   */
+  origin?: BirthOrigin;
+  /**
+   * O modo de jogo (Fase 9): sem ele, a carreira de sempre. Um desafio (`challengeMode`) ou o desafio
+   * semanal (`weeklyChallengeInput` monta a entrada inteira) chegam em andamento e ficam gravados em
+   * `gameMode`. Em qualquer um dos dois a família é a humilde; no semanal, a semente, o nascimento, a
+   * idade, o perfil e a equipe são os da semana. O direito ao modo é conferido pela store.
+   */
+  mode?: CareerMode;
 }
 
 /** Valida a criação do piloto e devolve a lista de problemas (vazia se estiver tudo certo). */
@@ -82,6 +103,8 @@ export function validateNewCareerInput(input: NewCareerInput): string[] {
   if (total > PLAYER_BONUS_POINTS) problems.push(`No máximo ${PLAYER_BONUS_POINTS} pontos de bônus.`);
   const attempt = input.birthAttempt ?? 0;
   if (!Number.isInteger(attempt) || attempt < 0 || attempt > maxBirthRerolls()) problems.push('Sorteio de nascimento inválido.');
+  problems.push(...originProblems(input.origin ?? defaultOrigin, input.nationality));
+  problems.push(...careerModeProblems(input));
   return problems;
 }
 
@@ -136,13 +159,20 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
   if (problems.length) throw new Error(problems.join(' '));
   // A semente vai para o save e entra em todos os sorteios: tem de ser um inteiro de 32 bits sem sinal.
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error(`Semente inválida: ${seed}.`);
+  // O modo de jogo vai para o save como nasce: uma cópia, para a carreira não dividir o objeto com quem chamou.
+  const gameMode: CareerMode = input.mode ? { ...input.mode } : careerMode;
+  const seedProblem = careerModeSeedProblem(gameMode, seed);
+  if (seedProblem) throw new Error(seedProblem);
 
   const background = PLAYER_BACKGROUNDS.find((b) => b.id === input.background);
   if (!background) throw new Error('Perfil inválido.');
   const category = getCategory('kart-regional');
 
-  // Nascimento: a família, o corpo e a mente e os traços ocultos saem da semente da carreira.
-  const birth = drawBirth(seed, input.birthAttempt ?? 0, PLAYER_DRIVER_ID);
+  // Nascimento: a família, o corpo e a mente e os traços ocultos saem da semente da carreira. A
+  // origem escolhida age por cima do sorteio, sem consumir nenhum número dele (Fase 9).
+  // O desafio de nascer com pouco leva o resultado para a menor faixa de renda, também sem sorteio.
+  const birth = challengeBirth(applyOrigin(drawBirth(seed, input.birthAttempt ?? 0, PLAYER_DRIVER_ID), input.origin ?? defaultOrigin), gameMode);
+  const reputation = originStartingReputation(birth);
   const teamId = birth.region === 'interior' ? BIRTH.INTERIOR_TEAM_ID : input.teamId;
   const attributes = playerStartingAttributes(input, birth.aptitudes);
 
@@ -200,6 +230,8 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
   const calendar = buildCalendar(seed, 1, year, category);
   const firstDate = calendar[0]?.date ?? `${year}-01-01`;
 
+  const modeMessage = modeWelcomeMessage(gameMode, firstDate);
+
   const career: CareerState = {
     schemaVersion: CAREER_SCHEMA_VERSION,
     id: `career-${seed.toString(16)}`,
@@ -212,7 +244,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     mode: 'driver',
     categoryId: category.id,
     playerDriverId: PLAYER_DRIVER_ID,
-    reputation: STARTING_REPUTATION,
+    reputation,
     drivers: [player, ...aiDrivers, ...reserves],
     teams,
     calendar,
@@ -251,7 +283,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
           bestCategoryId: category.id,
           titles: 0,
           wins: 0,
-          peakReputation: STARTING_REPUTATION,
+          peakReputation: reputation,
           netWorthPassed: null,
           traits: [],
           partnerName: null,
@@ -276,7 +308,11 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     transition: null,
     retiredSeason: null,
     milestones: [],
+    shop: emptyShop(1),
+    gameMode,
     inbox: [
+      // Em desafio, a mensagem do objetivo fica no topo da caixa de entrada.
+      ...(modeMessage ? [modeMessage] : []),
       {
         id: 's1-welcome',
         date: firstDate,

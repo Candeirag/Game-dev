@@ -51,6 +51,7 @@ import {
   fullName,
   isRaceFinished,
   lapInfoAt,
+  latestMoment,
   standingsAt,
   type StandingRow,
 } from '@/engine';
@@ -65,8 +66,10 @@ import { useCareerView } from '../hooks/useCareer';
 import { useChrome, useMediaQuery } from '../layout/chrome';
 import { prefersReducedMotion } from '../motion';
 import { MomentBar, useStageAboveMoment } from './MomentBar';
+import { MomentRetryOffer, useMomentRetryOffer } from './MomentRetryOffer';
 import { EVENT_TONE, HeaderButton, Mark } from './raceBits';
 import { RaceCanvas } from './RaceCanvas';
+import { displayCarNumber } from './liveries';
 import { PitStrategyCard, TeamOrderDialog } from './RaceCommands';
 import { RaceControlBar } from './RaceControlBar';
 import { playerRaceProfile, shownLapTimes } from './raceInfo';
@@ -212,6 +215,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
   // Deitado, a pista e a torre encolhem para caber inteiras acima da tarja: nada fica atrás dela e o
   // carro do jogador continua no centro da imagem. Em pé a página rola, e a tarja fica sobre o pé dela.
   const { stage, height: stageHeight, onHeight: setMomentBarHeight } = useStageAboveMoment<HTMLDivElement>(momentDue && wide);
+  // Fase 9: depois de um lance que deu errado já mostrado, quem tem a ficha de revisão pode rever (sem anúncio).
+  const retryOffer = useMomentRetryOffer(!spectator && !momentDue && timeline ? latestMoment(timeline, time) : null);
 
   if (!race || !timeline || !circuit) return null;
 
@@ -518,7 +523,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
         </button>
         <div className="min-w-0 flex-1 text-center leading-tight">
           <div className="truncate font-display text-xl font-bold uppercase">
-            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)} <span className="text-ink-300">#{focus.number}</span>
+            {focus.state === 'retired' ? 'AB' : `P${focus.position}`} · {codeOf(focus.driverId)}{' '}
+            <span className="text-ink-300">#{displayCarNumber(focus.driverId, focus.number)}</span>
           </div>
           <div className="truncate text-2xs text-ink-300">
             {nameOf(focus.driverId)}
@@ -698,7 +704,7 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
           <div className="flex items-baseline gap-2">
             <span className="font-display text-2xl font-bold leading-none">{focus.state === 'retired' ? 'AB' : `P${focus.position}`}</span>
             <span className={cx('font-display text-lg font-bold leading-none tracking-wide', focusIsMine && 'text-apex-400')}>{codeOf(focus.driverId)}</span>
-            <span className="text-2xs text-ink-200">#{focus.number}</span>
+            <span className="text-2xs text-ink-200">#{displayCarNumber(focus.driverId, focus.number)}</span>
             {focusIsMine && <span className="text-2xs font-semibold text-ink-100">{mineIds.has(player.id) ? 'você' : 'sua equipe'}</span>}
           </div>
           <div className="mt-1 flex items-center gap-2 text-2xs text-ink-200">
@@ -723,7 +729,20 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
   );
   // Faixa passageira no pé da pista: o desfecho de um lance vem antes do rádio, e o rádio antes dos eventos.
   const outcome = momentDue ? null : banners.outcome;
-  const radio = momentDue || outcome ? null : banners.radio;
+  // A oferta de rever o lance entra depois da faixa do desfecho, no lugar do rádio (e, como as faixas, tira os eventos e o cartão).
+  const offer =
+    !momentDue && !outcome && retryOffer ? (
+      <MomentRetryOffer
+        offer={retryOffer}
+        onRetried={() => {
+          // A corrida refeita para no lance: a imagem volta ao ponto da pergunta.
+          playback.goLive();
+          useGameStore.getState().clearRaceSeek();
+        }}
+        className="pointer-events-auto"
+      />
+    ) : null;
+  const radio = momentDue || outcome || offer ? null : banners.radio;
   const banner = outcome ? (
     <LowerThird
       kicker={`Lance · ${MOMENT_KIND_LABELS[outcome.kind]}`}
@@ -739,6 +758,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
       }
       wrap
     />
+  ) : offer ? (
+    offer
   ) : radio ? (
     <LowerThird kicker="Rádio · engenheiro" title={radio.message} icon={<Headset size={18} aria-hidden className="shrink-0 text-ink-200" />} compact />
   ) : null;
@@ -766,6 +787,7 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
       teams={teams}
       drivers={drivers}
       timeRef={playback.timeRef}
+      onTimeChange={playback.onTimeChange}
       camera={camera}
       focusId={focus?.driverId ?? ''}
       mineIds={mineIds}

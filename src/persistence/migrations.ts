@@ -58,8 +58,13 @@
  * histórias; e um campeonato já fechado perde os ajustes de pontos que chegaram depois do
  * fechamento. Ver migrateV11.ts.
  *
+ * Versão 12 → 13 (Fase 9 da grande atualização): entram a loja da carreira (`shop`: pacotes de
+ * dinheiro creditados, recompensas de anúncio usadas na temporada e fichas de revisão de lance) e o
+ * modo de jogo (`gameMode`). Um save antigo fica com a loja vazia e no modo carreira. Ver
+ * migrateV12.ts.
+ *
  * Como acrescentar a próxima versão (a migração é encadeada: um save da
- * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → … até a atual):
+ * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → … até a atual):
  * 1. suba CAREER_SCHEMA_VERSION em src/domain/schemas.ts e ajuste o schema;
  * 2. escreva `migrateVN` (N = a versão de origem) num arquivo próprio,
  *    `migrateVN.ts`, só com dados: recebe o save da versão N e devolve o da
@@ -96,6 +101,7 @@ import { migrateV8 } from './migrateV8';
 import { migrateV9 } from './migrateV9';
 import { migrateV10 } from './migrateV10';
 import { migrateV11 } from './migrateV11';
+import { migrateV12 } from './migrateV12';
 
 type Loose = Record<string, unknown>;
 type Migration = (data: Loose) => Loose;
@@ -319,6 +325,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   9: migrateV9,
   10: migrateV10,
   11: migrateV11,
+  12: migrateV12,
 };
 
 /** Um único degrau da cadeia: da versão `from` para a `from + 1`. Serve para testar cada migração isolada. */

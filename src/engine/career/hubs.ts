@@ -7,15 +7,21 @@ import { HUB_RULES, SIDE_JOBS } from '@/config/balance';
 import type { CareerState, CategoryId, HubState } from '@/domain/schemas';
 import { getCategory } from '@/data/categories';
 import { CATEGORY_HUB, getHub, type HubDefinition } from '@/data/hubs';
+import { originMoveFactor } from '../birth/origins';
 
 /** O piloto vai precisar se mudar para disputar este campeonato? */
 export function needsMove(career: CareerState, categoryId: CategoryId): boolean {
   return CATEGORY_HUB[categoryId] !== career.hub.id;
 }
 
-/** Custo da mudança para o polo de um campeonato (zero se o piloto já mora lá). */
+/**
+ * Custo da mudança para o polo de um campeonato (zero se o piloto já mora lá). Quem nasceu em outro
+ * país paga menos para ir morar fora (`originMoveFactor`, Fase 9).
+ */
 export function moveCost(career: CareerState, categoryId: CategoryId): number {
-  return needsMove(career, categoryId) ? HUB_RULES.MOVE_COST[CATEGORY_HUB[categoryId]] : 0;
+  if (!needsMove(career, categoryId)) return 0;
+  const hubId = CATEGORY_HUB[categoryId];
+  return Math.round(HUB_RULES.MOVE_COST[hubId] * originMoveFactor(career, hubId));
 }
 
 /** O polo depois de assinar com um campeonato: o mesmo, ou o novo com a temporada de chegada. */

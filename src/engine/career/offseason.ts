@@ -29,6 +29,7 @@ import { CONTRACT_RULES, canAcceptOffer, contractFromOffer, generateOffers, nego
 import { buildCalendar } from './createCareer';
 import { applyAging, developDriver } from './development';
 import { birthTrainingFactor } from '../birth/effects';
+import { originSeasonReputation } from '../birth/origins';
 import { closeFamilyYear } from '../dynasty/family';
 import { beginSeasonFamily } from '../dynasty/familyEvents';
 import { checkMortality, touchLineage } from '../dynasty/succession';
@@ -49,6 +50,7 @@ import { recordSeasonTrend } from './trend';
 import { AWARD_INFO } from '@/data/awards';
 import { awardInterest, awardReputation, playerAwardKinds, seasonAwards } from '../awards/awards';
 import { recordSeasonMilestones } from '../milestones/milestones';
+import { seasonStartBlockedReason } from '../challenges/progress';
 
 /** A pré-temporada equivale a 2 ciclos de treino. */
 const OFFSEASON_TRAINING_CYCLES = 2;
@@ -115,7 +117,8 @@ export function closeSeason(career: CareerState): CareerState {
   const crowdTarget = crowdfundTarget(career);
   const crowdMissed = crowdTarget !== null && me.position > crowdTarget;
   // Fase 6: o sobrenome (resultado ruim pesa mais) e a equipe da família (comparação com o companheiro).
-  const seasonReputation = reputationAfterSeason(career.reputation, me.position, me.wins, category.tier);
+  // Fase 9: a origem do fundador pesa no que a reputação sobe (igual à de sempre na família humilde).
+  const seasonReputation = originSeasonReputation(career, career.reputation, reputationAfterSeason(career.reputation, me.position, me.wins, category.tier));
   const pressure = pressureSeason(career, standings, seasonReputation);
   // Fase 7: os prêmios do ano. Os do jogador rendem reputação e interesse das equipes nas propostas.
   const awards = seasonAwards(career);
@@ -471,6 +474,9 @@ function enterCategory(
 export function startNextSeason(career: CareerState, offerId: string): CareerState {
   const offseason = career.offseason;
   if (!offseason) throw new Error('A temporada ainda não terminou.');
+  // Fase 9: o desafio semanal dura uma temporada. Na carreira normal e nos outros desafios, nada muda.
+  const blocked = seasonStartBlockedReason(career);
+  if (blocked) throw new Error(blocked);
   const offer = offseason.offers.find((o) => o.id === offerId);
   if (!offer) throw new Error('Não há proposta desta equipe.');
   if (!canAcceptOffer(career, offer)) throw new Error('Você não cumpre os requisitos desta proposta.');

@@ -74,20 +74,22 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 
 ## Comandos
 
-| Comando              | O que faz                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento.                                                                |
-| `npm run build`      | Tipos e build de produção (`dist/`).                                                        |
-| `npm run check`      | **Verificação completa:** lint (Biome), tipos, testes (Vitest) e navegador (Playwright).    |
-| `npm run check:fast` | O mesmo, sem o Playwright.                                                                  |
-| `npm run format`     | Aplica a formatação e as correções seguras do Biome.                                        |
-| `npm run test:e2e`   | Só os testes no navegador (`e2e/`).                                                         |
-| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
-| `npm run calibrate`  | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
-| `npm run perf`       | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
-| `npm run app:sync`   | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
-| `npm run app:icons`  | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
-| `npm run app:images` | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
+| Comando                  | O que faz                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `npm run dev`            | Servidor de desenvolvimento.                                                                |
+| `npm run build`          | Tipos e build de produção (`dist/`).                                                        |
+| `npm run check`          | **Verificação completa:** lint (Biome), tipos, testes (Vitest) e navegador (Playwright).    |
+| `npm run check:fast`     | O mesmo, sem o Playwright.                                                                  |
+| `npm run format`         | Aplica a formatação e as correções seguras do Biome.                                        |
+| `npm run test:e2e`       | Só os testes no navegador (`e2e/`).                                                         |
+| `npm run sim`            | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
+| `npm run calibrate`      | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
+| `npm run perf`           | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
+| `npm run app:sync`       | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
+| `npm run app:icons`      | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
+| `npm run app:images`     | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
+| `npm run build:teste`    | Build de teste: o jogo com loja, premium e anúncios ligados e a loja simulada (nada cobra). |
+| `npm run app:sync:teste` | O mesmo que `app:sync`, com o build de teste.                                               |
 
 O Playwright usa o Chromium. Em uma máquina nova: `npx playwright install chromium`.
 Para depurar um teste do navegador: `npx playwright test <arquivo> --trace on`.
@@ -97,7 +99,8 @@ num processo só e perto da metade com quatro núcleos; com `--generations 1`, s
 seção 11, cerca de 30 s). Outras opções:
 `--first-seed N`, `--talent N` (0 = o robô puro; 4 = bom jogador; 8 = excelente),
 `--moments style|safe|bold` (como o robô responde aos lances; o padrão, `style`, deixa o estilo do
-piloto decidir), `--jobs N` (carreiras simuladas ao mesmo tempo: o padrão são os núcleos da máquina, até 4;
+piloto decidir), `--origin <id>` (todas as carreiras com uma origem do premium; os relatórios das
+origens estão em `docs/simulador/fase-9-origem-*.txt`), `--jobs N` (carreiras simuladas ao mesmo tempo: o padrão são os núcleos da máquina, até 4;
 `--jobs 1` = uma de cada vez), `--json`, `--out arquivo`, `--help`. O relatório vai para a saída padrão e
 não tem data nem duração: com os mesmos argumentos e o mesmo código, sai sempre igual, com qualquer
 `--jobs` (só o tempo muda). A seção 13 põe as medidas ao lado das metas de `BALANCE_TARGETS`
@@ -113,7 +116,7 @@ não tem data nem duração: com os mesmos argumentos e o mesmo código, sai sem
 - **Identificadores.** Os ids das categorias (`f4`, `f3`, `f2`, `f1`, `kart-…`) e das equipes
   estão nos saves e entram nas sementes. O nome exibido pode mudar; o id, não
   (`tests/names.test.ts` trava a lista).
-- **Saves.** Os de `tests/fixtures/` (versões 1 a 12) têm de continuar abrindo e jogáveis. Os
+- **Saves.** Os de `tests/fixtures/` (versões 1 a 13) têm de continuar abrindo e jogáveis. Os
   das versões antigas são registros e nunca são regravados.
 - **Telas.** `e2e/telas.spec.ts` abre todas as telas principais em 844×390 (a referência),
   390×844, 1180×820 e 1366×768, tira um print de cada (em `test-results/telas/`) e falha se uma
@@ -223,13 +226,42 @@ simulador, que só usam a API pública do motor).
   `playedRoundSeconds` (`src/ui/race/pacing.ts`). Mexer em `BALANCE_TARGETS` muda só o que o
   relatório chama de "dentro" e "fora", não o jogo. Relatórios da fase em `docs/simulador/`
   (`fase-8*.txt`; a referência das metas é o `fase-8-200x20.txt`).
+- Monetização e loja (Fase 9): tudo atrás das flags `premium`, `ads` e `shop`, desligadas; só o
+  build de teste (`npm run build:teste`, que lê o `.env.sandbox`) as liga, com a loja simulada
+  (`STORE_MODE: 'sandbox'` em `src/config/store.ts`, onde também moram produtos, preços de
+  referência, privacidade e frequência dos anúncios, regras do PIN e contatos). Premium pede a flag e
+  o direito de compra no aparelho. O motor não sabe o que é loja: pacotes de dinheiro e recompensas
+  de anúncio em `src/engine/shop` (`cashPacks.ts`, `adRewards.ts`), origens em
+  `src/engine/birth/origins.ts`, desafios em `src/engine/challenges`; números em `balance.ts`
+  (`PREMIUM`, `CASH_PACKS`, `AD_REWARDS`, `INJURY_RULES`, `ORIGIN_RULES`, `CHALLENGES`,
+  `WEEKLY_CHALLENGE`); catálogo em `src/data/shop.ts`. Compras, visual em uso, responsáveis (PIN,
+  consentimento) e pontuações do semanal ficam no aparelho, fora do save
+  (`src/persistence/entitlements.ts`, `guardian.ts`); a store da loja é `src/store/shopStore.ts`,
+  separada da do jogo, e `src/store/adPolicy.ts` decide quando um anúncio pode aparecer; as pontes
+  nativas (compras, anúncios, sinal de idade) ficam em `src/platform`. Vão para o save (v13)
+  `career.shop` e `career.gameMode` (não confundir com `career.mode`, piloto ou dirigente). Regras
+  que não podem quebrar: nada pago é aleatório (nem caixa, nem sorteio pago; a revisão de lance só
+  vem de anúncio, nunca do premium); nenhum anúncio com o fim de semana aberto (vale pelo estado, não
+  pela tela); anúncio sempre não personalizado, para menores, sem pedir rastreamento; recompensa só
+  contra comprovante da store da loja; no máximo 3 pacotes por save, contando os estornados, e o
+  pacote não substitui licença, reputação, idade nem interesse da equipe; nenhuma tela de aperto
+  cita a Loja; estorno tira o item ou o dinheiro sem quebrar o save; nada de energia, recompensa
+  diária ou caixa paga; o robô do simulador nunca compra (o relatório não muda). Testes:
+  `tests/cashPacks.test.ts`, `adRewards.test.ts`, `origins.test.ts`, `challenges.test.ts`,
+  `entitlements.test.ts`, `guardian.test.ts`, `platformStore.test.ts`, `adPolicy.test.ts`,
+  `shopStore.test.ts`, `shopScreen.test.ts`, `privacyGuardian.test.ts`, `modes.test.ts`,
+  `monetizationUi.test.ts`, `storeConfig.test.ts` e o projeto `loja` do Playwright (`e2e/loja/`,
+  sobre o build de teste). A transmissão desenha a 30 quadros por segundo e para de desenhar
+  quando nada se move (`src/ui/race/frameLoop.ts`). Documentos: `docs/fase-9/` (plataforma,
+  desempenho, pendências) e `docs/legal/` (rascunhos de privacidade, termos e formulários das
+  lojas, que pedem advogado).
 - Toda aleatoriedade vem de `src/engine/rng.ts`, com semente (regra 4).
 - Dinheiro só por `src/domain/money.ts` (motor: `money(career, valor)`; interface:
   `formatMoney`). Plurais por `src/domain/text.ts`. Nome de categoria em frase só por
   `categoryRef` (`src/domain/categoryNames.ts`), que acerta "do/da", "no/na", "ao/à"; nome de
   pista em frase, só por `trackRef` (`src/domain/trackNames.ts`), do mesmo jeito.
 - O que ainda não está pronto para o jogador fica atrás de uma feature flag de
-  `src/config/featureFlags.ts` (premium, anúncios, conquistas da loja; tudo desligado). O motor
+  `src/config/featureFlags.ts` (premium, anúncios, conquistas da loja, loja; tudo desligado). O motor
   não lê flags.
 - Visual "muro dos boxes" (sistema de design da Fase 1): os tokens ficam todos em
   `src/ui/tokens.css` (cores com papel fixo, escala de texto, grade de 8 px, chanfros, sombras,
@@ -264,7 +296,8 @@ simulador, que só usam a API pública do motor).
 - Relatório de travamentos (Sentry) preparado e desligado: `src/monitoring/crashReporting.ts`.
 - Aplicativo (Capacitor, Android e iOS): só `src/platform` importa `@capacitor/*`; o resto do
   jogo pergunta a `isNativeApp()`. No aplicativo os saves vão para arquivos do aparelho
-  (`src/persistence/deviceStorage.ts`) e nada vem da rede (`tests/offline.test.ts`). As pastas
+  (`src/persistence/deviceStorage.ts`) e nada vem da rede (`tests/offline.test.ts`), fora as
+  pontes das lojas (compras, anúncios, sinal de idade, ranking), que só existem com as flags. As pastas
   `android/` e `ios/` são projetos nativos versionados: mexa nelas só para configuração
   (orientação, ícones, permissões) e rode `npm run app:sync` depois de mudar o jogo. Imagens
   que existem e que faltam: `ASSETS.md`.

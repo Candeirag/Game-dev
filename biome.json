@@ -12,6 +12,8 @@
       "!docs",
       "!tools",
       "!dist",
+      "!dist-sandbox",
+      "!dist-e2e-*",
       "!android",
       "!ios",
       "!test-results",

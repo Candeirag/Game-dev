@@ -1248,6 +1248,32 @@ export const ROUND_PACING = {
 } as const;
 
 /**
+ * Desenho da transmissão da corrida (Fase 9, regra 12): quantas vezes por segundo a tela é
+ * redesenhada e quando ela descansa. Não é regra de jogo (o motor não lê esta tabela): é o que decide
+ * quanto de bateria a corrida gasta. Até a Fase 8 a transmissão redesenhava a tela em todo quadro do
+ * aparelho (60 ou 120 por segundo), mesmo parada, pausada ou com um lance aberto.
+ */
+export const BROADCAST_RENDER = {
+  // Teto de desenhos por segundo com a corrida andando, igual em tela de 60, 90 ou 120 Hz (a conta
+  // está em `src/ui/race/frameLoop.ts`). É o número que mais pesa na bateria: 30 é metade do trabalho
+  // de uma tela de 60 Hz e um quarto do de uma de 120 Hz. O preço é a pista rolar menos lisa na
+  // câmera que acompanha o carro; quem preferir mais fluidez troca aqui (60 = sem teto numa tela comum).
+  MAX_FPS: 30,
+  // Desenhos por segundo com a imagem parada (pausa, lance aberto, grid): zero, a tela só é
+  // redesenhada quando alguma coisa muda. A chuva e as luzes do safety car ficam paradas junto com
+  // a corrida. Acima de zero, elas seguem animadas nesse ritmo com a corrida parada.
+  AMBIENT_FPS: 0,
+  // Depois de a corrida parar, a tela ainda é desenhada até a câmera e os carros chegarem ao lugar
+  // (quase sempre menos de um segundo) e, no máximo, por este tempo. O deslize mais lento da cena (a
+  // fila que se forma atrás do safety car) leva uns 3 s para assentar.
+  SETTLE_SECONDS: 4,
+  // Intervalo mínimo entre duas atualizações dos números em volta da pista (torre, diferenças).
+  HUD_REFRESH_MS: 180,
+  // Densidade máxima de pixels do desenho: acima disso a imagem não melhora num celular.
+  MAX_PIXEL_RATIO: 2,
+} as const;
+
+/**
  * Metas de equilíbrio da Fase 8 (Parte A): a faixa em que cada medida do simulador tem de cair. É a
  * seção 13 do relatório (`npm run sim`; as contas estão em `sim/targets.ts`). Não é regra de jogo: o
  * motor não lê esta tabela, e mexer nela não muda carreira nenhuma, só o que o relatório chama de
@@ -1431,6 +1457,275 @@ export const MANAGEMENT_EVENTS = {
   // Bônus de pódio: um carro da equipe entre os 3 primeiros rende 3% do custo operacional, que vira
   // 2 pontos de pesquisa, ou 2 pontos na nota da chefia dos mecânicos e 5 de moral, ou caixa.
   WINDFALL: { MAX_POSITION: 3, BONUS_SHARE: 0.03, RESEARCH: 2, MECHANIC_RATING: 2, STAFF_MORALE: 5 },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Loja e monetização (Fase 9)                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Premium "Dinastia": o que a compra soma. Nada aqui mexe em resultado de pista. Os nascimentos a
+ * mais (ver outros sorteios da mesma semente e escolher um deles) estão em
+ * `BIRTH.PREMIUM_EXTRA_REROLLS`. O motor não sabe quem é premium: quem confere o direito é a store,
+ * antes de chamar o motor.
+ */
+export const PREMIUM = {
+  // Slots de save a mais, além do automático e dos três manuais de sempre: os manuais passam de
+  // três para seis. Um slot extra que já guarda uma carreira continua abrindo e exportando sem o
+  // premium; só gravar nele pede o direito.
+  EXTRA_SAVE_SLOTS: 3,
+} as const;
+
+/**
+ * Pacotes de dinheiro do jogo: a única venda que mexe em resultado, por isso cara e com regras. O
+ * valor de cada pacote não tem sorteio: é uma parte do preço da vaga mais cara da categoria em que o
+ * piloto está (`economy.seatCost`, em `src/data/categories.ts`), e a loja mostra o valor antes da
+ * compra. O dinheiro paga vaga; não substitui licença, reputação, idade, experiência nem o interesse
+ * da equipe. Dinheiro comprado nunca expira. As chaves de SEAT_SHARE são os ids de `CASH_PACK_IDS`
+ * (`src/domain/schemas.ts`), que ficam gravados no save.
+ */
+export const CASH_PACKS = {
+  // Pacotes por save, somados os três tipos. É do save, não do personagem: a sucessão não abre vaga
+  // nova. A trava fica no motor e na verificação de integridade do save (o schema não tem teto).
+  MAX_PER_SAVE: 3,
+  // Compra estornada continua contando no limite do save. Sem isso, comprar, usar o dinheiro e pedir
+  // o reembolso abriria a vaga de novo: um empréstimo sem juros que se renova para sempre. O estorno
+  // vira dívida comum, e na virada o acordo com os credores (`settleDebts`) perdoa o que passar de
+  // metade da vaga mais cara da próxima categoria, por 4 pontos de reputação: na prática, quase todo o
+  // valor estornado. É este limite que segura a repetição. Fechar o perdão é decisão do dono
+  // (docs/fase-9/pendencias.md, 2.13).
+  REFUNDED_COUNTS_TOWARD_LIMIT: true,
+  // Quanto cada pacote vale, em vagas da equipe mais cara da categoria atual: meia temporada, uma
+  // temporada inteira e duas. No kart regional (vaga mais cara de 30 mil) são 15, 30 e 60 mil; no
+  // degrau abaixo do topo (12 milhões), 6, 12 e 24 milhões. O valor acompanha a escada, então o
+  // mesmo pacote nunca vira troco nem fortuna fora de hora.
+  SEAT_SHARE: { investimento: 0.5, 'investimento-grande': 1, 'patrocinador-da-familia': 2 },
+  // Piso do valor de um pacote: a meia vaga do kart regional, o menor valor da tabela acima. Numa
+  // categoria sem vaga paga (a principal, em que as equipes pagam salário), a conta usa a vaga da
+  // categoria de baixo; o piso garante que um pacote nunca saia valendo zero.
+  MIN_AMOUNT: 15_000,
+} as const;
+
+/**
+ * Recompensas de anúncio: sempre por escolha do jogador e sempre com o resultado escrito antes. O
+ * motor não sabe o que é anúncio: recebe "o jogador resgatou a recompensa" de quem mostrou o anúncio
+ * (a store). Nenhuma vale em desafio nem no desafio semanal. O robô do simulador nunca resgata.
+ */
+export const AD_REWARDS = {
+  // Propostas de patrocínio a mais por temporada. Uma só: é uma proposta extra na mesa (que ainda
+  // pode ser recusada), não uma segunda escada de patrocinadores.
+  SPONSOR_OFFERS_PER_SEASON: 1,
+  // Recuperações mais rápidas de lesão por temporada.
+  RECOVERIES_PER_SEASON: 1,
+  // Etapas que a recuperação mais rápida tira da lesão. Só vale para lesão com 2 etapas ou mais pela
+  // frente e sempre sobra pelo menos 1 (`INJURY_RULES.MIN_ROUNDS`): a lesão encurta, não some (as
+  // graves duram de 2 a 5 etapas).
+  RECOVERY_ROUNDS: 1,
+  // Fichas de revisão de lance que o piloto pode ter guardadas. A ficha é ganha antes da corrida e
+  // gasta durante: nenhum anúncio aparece com a corrida aberta.
+  MOMENT_RETRY_TOKENS_MAX: 1,
+  // Lances revistos por corrida (uma corrida tem de 2 a 4 lances). Um só: a revisão conserta um
+  // lance que deu errado, não refaz a corrida.
+  MOMENT_RETRIES_PER_RACE: 1,
+  // O premium recebe a recompensa sem assistir ao anúncio? Só as de resultado certo (a proposta
+  // mostrada e a etapa a menos). A revisão de lance é uma nova tentativa, com sorteio: nunca vem de
+  // item pago (regra 1 da Fase 9), então o premium também assiste ao anúncio para ganhar a ficha.
+  // As que o premium recebe sem anúncio valem com a flag `premium`, mesmo num build sem a `ads`
+  // (`shopStore.watchRewarded`): o cartão do premium as promete (`PREMIUM_INFO`).
+  PREMIUM_WITHOUT_AD: { sponsorOffer: true, recovery: true, momentRetry: false },
+} as const;
+
+/**
+ * Lesões: a gravidade e a duração de uma lesão sofrida em acidente e o que a encurta. É regra antiga
+ * (os números moravam soltos em `src/engine/career/condition.ts` e `roundEffects.ts`) e veio para cá
+ * na Fase 9, sem mudar de valor, porque a recuperação mais rápida (`AD_REWARDS`) mexe na mesma conta.
+ * A chance de se lesionar numa batida continua em `RACE.INJURY_CHANCE` (constantes da simulação).
+ */
+export const INJURY_RULES = {
+  // Parte das lesões que é grave (o piloto fica fora); as outras são leves (corre, rendendo menos).
+  SERIOUS_SHARE: 0.35,
+  // Etapas de recuperação, da menor à maior duração: o sorteio dá um número inteiro da faixa.
+  SERIOUS_ROUNDS: [2, 5],
+  MINOR_ROUNDS: [1, 2],
+  // Etapas a menos na lesão do jogador que tem um parceiro da área da saúde.
+  HEALTH_PARTNER_ROUNDS: 1,
+  // Nada encurta uma lesão abaixo disto: ela diminui, não some na hora (nem pelo parceiro da área
+  // da saúde, nem pela recuperação mais rápida da Fase 9).
+  MIN_ROUNDS: 1,
+} as const;
+
+/**
+ * Origens do fundador (os cards da Fase 2, liberados pelo premium na Fase 9). A origem é escolha,
+ * não sorteio: age por cima do nascimento sorteado (`applyOrigin`, em `src/engine/birth/origins.ts`)
+ * e, ao longo da carreira, pelos leitores do mesmo arquivo. As chaves são os ids de `BIRTH_ORIGINS`
+ * (`src/domain/schemas.ts`), que ficam gravados no save.
+ *
+ * Origem não é vantagem vendida: cada uma troca uma coisa por outra de peso parecido, e nenhuma pode
+ * levar mais longe, em média, do que a família humilde (o caminho até o topo é grátis para todos). A
+ * linha `humble` é toda neutra (fator 1, soma 0): com ela, e com o herdeiro, que tem as regras da
+ * Fase 6 e nenhuma destas, o jogo fica exatamente como era. Calibrado com
+ * `npm run sim -- --seeds 50 --seasons 15 --generations 1 --origin <id>` (relatórios em
+ * `docs/simulador/fase-9-origem-*.txt`). Em 100 carreiras de 15 temporadas (sementes 1 a 100), o
+ * robô chegou ao topo em 11 com a família humilde e em 10 a 12 com cada uma das outras; à categoria
+ * logo abaixo, em 39 contra 40 a 45 (a amostra oscila uns 5 de uma rodada para outra). O que muda é o
+ * caminho: a família de empresários chega ao Brasileiro de Kart quase uma temporada antes e desce
+ * de degrau mais vezes; a de mecânicos fica mais no vermelho no meio do kart; quem nasceu fora
+ * demora um pouco mais no kart regional.
+ *
+ * O que cada campo faz:
+ * - SAVINGS_FACTOR: multiplica as economias do nascimento (arredondadas a R$ 500).
+ * - SUPPORT_FACTOR: multiplica a ajuda da família por ano (arredondada a R$ 500).
+ * - SUPPORT_SEASONS: temporadas de ajuda a mais (ou a menos, com sinal negativo; nunca abaixo de 0).
+ * - REPUTATION_START: pontos somados à reputação do primeiro dia.
+ * - WINDOW: quanto dura a fama da origem (o que vale só "no começo"): 'seasons' = as WINDOW_SEASONS
+ *   primeiras temporadas da carreira; 'support' = enquanto a família ainda ajuda; 'none' = não tem.
+ * - CONTACTS_INTEREST: pontos de interesse a mais de todas as equipes, dentro da janela.
+ * - REPUTATION_GAIN: multiplica o que a reputação SOBE no fechamento do ano, dentro da janela (a
+ *   queda não muda).
+ * - SPONSOR_TIER_SHIFT: portes a menos na escada de patrocinadores, dentro da janela (nunca abaixo
+ *   do comércio do bairro).
+ * - TRAINING_FACTOR: multiplica o ganho de treino do piloto, a carreira toda.
+ * - KART_EQUIPMENT_FACTOR: multiplica o equipamento por temporada nos campeonatos de kart.
+ * - FOREIGN_MOVE_FACTOR: multiplica o custo da mudança para um polo de fora do país.
+ * - LOCAL_SPONSOR_VALUE: multiplica o valor dos patrocinadores de porte 1 (o comércio do bairro).
+ */
+export const ORIGIN_RULES = {
+  // Família humilde: o jogo de sempre. Nada muda.
+  humble: {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de piloto: o sobrenome é conhecido no paddock. Começa com mais reputação e as equipes
+  // olham com mais atenção nas primeiras temporadas (contatos); em troca, a comparação com quem
+  // correu antes: nesse mesmo período, um bom resultado rende menos reputação ("com esse sobrenome,
+  // era o mínimo"). O fundador nunca começa numa equipe boa: os contatos pesam no interesse, não na
+  // vaga de estreia.
+  'racer-parent': {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 6,
+    WINDOW: 'seasons',
+    WINDOW_SEASONS: 5,
+    CONTACTS_INTEREST: 4,
+    REPUTATION_GAIN: 0.7,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de empresários: mais economias e a ajuda da família por mais duas temporadas; em troca,
+  // a fama de quem corre com o dinheiro da família: enquanto a ajuda durar, a reputação sobe mais
+  // devagar e os patrocinadores ficam um porte abaixo do que o resultado atrairia (ninguém paga caro
+  // para pôr a marca num carro que a família já banca). Com economias em dobro e ajuda 25% maior, a
+  // origem chegava à categoria abaixo do topo em 50 de 100 carreiras (a humilde, em 39) e ao
+  // Brasileiro de Kart mais de uma temporada antes: os números de agora deixam só o começo mais fácil.
+  'business-parent': {
+    SAVINGS_FACTOR: 1.5,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 2,
+    REPUTATION_START: 0,
+    WINDOW: 'support',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 0.7,
+    SPONSOR_TIER_SHIFT: 1,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Família de mecânicos: cresceu na oficina. O treino rende 2% mais a carreira toda e o equipamento
+  // do kart sai pela metade (a revisão do motor é feita em casa); em troca, um quarto a menos de
+  // economias e uma temporada a menos de ajuda, o que aperta o meio do kart (na 5ª temporada, 45 de
+  // 100 carreiras do robô estão no vermelho; com a família humilde, 27). O treino começou em 5% e
+  // desceu: é a única vantagem que dura a carreira toda, e com 3% a 5% a origem chegava ao topo e à
+  // categoria de baixo um pouco mais vezes que a humilde.
+  'mechanic-parent': {
+    SAVINGS_FACTOR: 0.75,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: -1,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1.02,
+    KART_EQUIPMENT_FACTOR: 0.5,
+    FOREIGN_MOVE_FACTOR: 1,
+    LOCAL_SPONSOR_VALUE: 1,
+  },
+  // Nascer em outro país: nasce fora e cresce no Brasil. Já tem documentos e parentes lá fora, então
+  // a mudança para um polo de fora do país custa menos; em troca, o comércio do bairro paga menos a
+  // quem não é dali. A moeda segue a nacionalidade (só o símbolo: `currencyForNationality`).
+  abroad: {
+    SAVINGS_FACTOR: 1,
+    SUPPORT_FACTOR: 1,
+    SUPPORT_SEASONS: 0,
+    REPUTATION_START: 0,
+    WINDOW: 'none',
+    WINDOW_SEASONS: 0,
+    CONTACTS_INTEREST: 0,
+    REPUTATION_GAIN: 1,
+    SPONSOR_TIER_SHIFT: 0,
+    TRAINING_FACTOR: 1,
+    KART_EQUIPMENT_FACTOR: 1,
+    FOREIGN_MOVE_FACTOR: 0.5,
+    LOCAL_SPONSOR_VALUE: 0.8,
+  },
+} as const;
+
+/**
+ * Desafios (Fase 9, premium): carreiras com um objetivo e, às vezes, um prazo. As chaves são os ids
+ * de `CHALLENGE_IDS` (`src/data/challenges.ts`), que ficam gravados no save. O desafio é de quem
+ * começou a carreira: se o personagem deixa as pistas sem cumprir, perdeu. Cumprido ou perdido, a
+ * carreira segue jogável. As regras estão em `src/engine/challenges`.
+ */
+export const CHALLENGES = {
+  // Disputar uma etapa do topo antes de completar esta idade. Quem começa com 14 anos tem oito
+  // temporadas (dos 14 aos 21) para subir os seis degraus: cabe uma temporada repetida, não duas.
+  'topo-antes-dos-22': { BEFORE_AGE: 22 },
+  // Nascer com pouco e levar o título, dos monopostos de entrada para cima, por uma equipe fraca.
+  // INCOME_BAND: a linha das tabelas de renda de BIRTH que vale para o nascimento (0 = a menor).
+  // BOTTOM_TEAMS_SHARE: a parte de baixo do campeonato, pela força das equipes, em que o título vale
+  // (um terço: 3 das 10 equipes).
+  'campeao-de-equipe-pequena': { INCOME_BAND: 0, BOTTOM_TEAMS_SHARE: 1 / 3 },
+  // Disputar uma etapa da categoria TIERS_BELOW_TOP degrau abaixo do topo sem nunca fechar uma
+  // temporada com o caixa abaixo de MIN_CASH.
+  'sem-vermelho': { TIERS_BELOW_TOP: 1, MIN_CASH: 0 },
+} as const;
+
+/**
+ * Desafio semanal (Fase 9, premium): uma temporada do kart regional, igual para todos. A semente, o
+ * nascimento, a idade, o perfil e a equipe saem do número da semana; quem conta as semanas é a store
+ * (`weekIndex`, em `src/engine/challenges/weekly.ts`), nunca o relógio dentro do motor.
+ */
+export const WEEKLY_CHALLENGE = {
+  // Duração de um desafio, em dias.
+  WEEK_DAYS: 7,
+  // Quando a semana vira, em horas depois de 1º de janeiro de 1970, 0h UTC (uma quinta-feira): 4 dias
+  // e 3 horas depois é segunda-feira, 0h de Brasília. O limite é o mesmo para todo mundo, em qualquer
+  // fuso: senão a "mesma semana" daria desafios diferentes.
+  START_OFFSET_HOURS: 99,
+  // Temporadas que o desafio dura.
+  SEASONS: 1,
+  // Pontuação, sem sorteio, pela classificação final: PER_PLACE por piloto que ficou atrás no
+  // campeonato, PER_POINT por ponto e PER_WIN por vitória. Com 20 pilotos e 10 etapas, o título vale
+  // 1.900 pela posição; os pontos e as vitórias separam quem terminou na mesma posição.
+  SCORE: { PER_PLACE: 100, PER_POINT: 10, PER_WIN: 50 },
 } as const;
 
 /**

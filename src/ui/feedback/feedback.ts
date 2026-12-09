@@ -42,6 +42,8 @@ export const FEEDBACK = {
   offerArrived: { haptic: null, sound: 'offer' },
   // Conquista desbloqueada (Fase 7): só o som, sem vibrar (acontece com frequência no começo).
   achievementUnlocked: { haptic: null, sound: 'offer' },
+  // Compra concluída na loja (Fase 9): só o som, sem vibrar (o que foi comprado está escrito na tela).
+  purchase: { haptic: null, sound: 'offer' },
 } as const satisfies Readonly<Record<string, FeedbackSpec>>;
 
 export type FeedbackEvent = keyof typeof FEEDBACK;

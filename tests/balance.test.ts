@@ -107,6 +107,37 @@ const NOT_BALANCE = new Set([
   // MANAGEMENT_EVENTS, em src/config/balance.ts.
   'MANAGEMENT_EVENT_TYPES',
   'MANAGEMENT_EVENT_TEXTS',
+  // Catálogo de visual da loja (Fase 9): ids, nomes, paletas (pintura, como as das equipes) e a faixa
+  // do número do carro, que é aparência. Nada disso mexe em resultado de pista. Quanto vale um pacote
+  // de dinheiro e o que o premium soma estão em CASH_PACKS, PREMIUM e AD_REWARDS, em
+  // src/config/balance.ts; os preços em reais (dinheiro de verdade, não equilíbrio do jogo) estão em
+  // src/config/store.ts.
+  'SHOP_ITEM_KINDS',
+  'SHOP_ITEM_IDS',
+  'SHOP_PATTERNS',
+  'SHOP_CELEBRATION_EFFECTS',
+  'SHOP_ITEMS',
+  'SHOP_COLLECTION_IDS',
+  'SHOP_COLLECTIONS',
+  'PREMIUM_INFO',
+  'CASH_PACK_INFO',
+  // Desafios e desafio semanal (Fase 9): ids e textos. A idade-limite, a parte de baixo do campeonato
+  // e a pontuação da semana estão em CHALLENGES e WEEKLY_CHALLENGE, em src/config/balance.ts, e
+  // chegam aos textos por parâmetro.
+  'CHALLENGE_IDS',
+  'CHALLENGE_TEXTS',
+  'CHALLENGE_FAILURE_REASONS',
+  'CHALLENGE_FAILURE_TEXTS',
+  'CHALLENGE_COMMON_TEXTS',
+  'WEEKLY_CHALLENGE_TEXTS',
+  // Privacidade e anúncios dentro do jogo (Fase 9): só textos. Os contatos chegam por parâmetro.
+  'DEVICE_DATA',
+  'NOT_COLLECTED',
+  'DELETE_STEPS',
+  'AD_CONSENT_TEXT',
+  'AD_REPORT_TEXT',
+  'PRIVACY_SUMMARY',
+  'TERMS_SUMMARY',
   // Ids e estrutura.
   'PLAYER_DRIVER_ID',
   'ROOKIE_SEAT_DRIVER',

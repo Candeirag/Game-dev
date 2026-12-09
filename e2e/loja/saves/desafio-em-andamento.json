@@ -1,0 +1,5661 @@
+{
+  "format": "apex-motorsport-dynasty-save",
+  "schemaVersion": 13,
+  "savedAt": "2026-12-09T12:00:00.000Z",
+  "checksum": "150b3a7c369128",
+  "summary": {
+    "playerName": "Teo Desafio",
+    "teamName": "Garagem Nova Kart",
+    "categoryName": "Kart Regional",
+    "season": 1,
+    "year": 2027,
+    "roundsCompleted": 3,
+    "totalRounds": 10,
+    "championshipPosition": 17,
+    "points": 0
+  },
+  "career": {
+    "schemaVersion": 13,
+    "id": "career-309",
+    "createdAt": "2026-12-09T12:00:00.000Z",
+    "updatedAt": "2026-12-09T12:00:00.000Z",
+    "seed": 777,
+    "season": 1,
+    "year": 2027,
+    "status": "active",
+    "mode": "driver",
+    "categoryId": "kart-regional",
+    "playerDriverId": "player",
+    "reputation": 10,
+    "drivers": [
+      {
+        "id": "player",
+        "firstName": "Teo",
+        "lastName": "Desafio",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "garagem",
+        "role": "second",
+        "contractEnd": 1,
+        "isPlayer": true,
+        "attributes": {
+          "pace": 74.61,
+          "consistency": 59.76,
+          "overtaking": 62.66,
+          "defending": 57.69,
+          "focus": 57.96,
+          "racecraft": 54.65,
+          "tyreManagement": 54.59,
+          "wetSkill": 69.91,
+          "experience": 24.17
+        },
+        "potential": 94,
+        "trainingFocus": "balanced",
+        "condition": {
+          "form": 40.4,
+          "confidence": 45,
+          "morale": 45.5
+        },
+        "injury": null
+      },
+      {
+        "id": "andrade",
+        "firstName": "Lucas",
+        "lastName": "Andrade",
+        "nationality": "BR",
+        "age": 17,
+        "teamId": "vortex",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 80.14,
+          "consistency": 76.79,
+          "overtaking": 76.22,
+          "defending": 74.19,
+          "focus": 77.2,
+          "racecraft": 79.17,
+          "tyreManagement": 72.24,
+          "wetSkill": 73.34,
+          "experience": 69.8
+        },
+        "potential": 90,
+        "trainingFocus": "wet",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 51.8,
+          "confidence": 65.6,
+          "morale": 56.3
+        },
+        "injury": null
+      },
+      {
+        "id": "kowalski",
+        "firstName": "Matheus",
+        "lastName": "Kowalski",
+        "nationality": "BR",
+        "age": 16,
+        "teamId": "vortex",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 78.14,
+          "consistency": 70.25,
+          "overtaking": 80.11,
+          "defending": 68.28,
+          "focus": 70.26,
+          "racecraft": 72.87,
+          "tyreManagement": 69.24,
+          "wetSkill": 74.2,
+          "experience": 57.37
+        },
+        "potential": 88,
+        "trainingFocus": "tyres",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 36.3,
+          "confidence": 42.5,
+          "morale": 45.9
+        },
+        "injury": null
+      },
+      {
+        "id": "monteiro",
+        "firstName": "Rafael",
+        "lastName": "Monteiro",
+        "nationality": "BR",
+        "age": 18,
+        "teamId": "trovao",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 78.11,
+          "consistency": 77.46,
+          "overtaking": 72.15,
+          "defending": 78.1,
+          "focus": 78.11,
+          "racecraft": 80.09,
+          "tyreManagement": 78.1,
+          "wetSkill": 70.68,
+          "experience": 75.55
+        },
+        "potential": 86,
+        "trainingFocus": "wet",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 58,
+          "confidence": 75.7,
+          "morale": 61.9
+        },
+        "injury": null
+      },
+      {
+        "id": "sato",
+        "firstName": "Gabriel",
+        "lastName": "Sato",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "trovao",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 79.2,
+          "consistency": 68.31,
+          "overtaking": 74.24,
+          "defending": 64.27,
+          "focus": 67.95,
+          "racecraft": 68.28,
+          "tyreManagement": 64.3,
+          "wetSkill": 76.22,
+          "experience": 44.92
+        },
+        "potential": 93,
+        "trainingFocus": "consistency",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 41.6,
+          "confidence": 46.1,
+          "morale": 45.9
+        },
+        "injury": null
+      },
+      {
+        "id": "bertolini",
+        "firstName": "Thiago",
+        "lastName": "Bertolini",
+        "nationality": "BR",
+        "age": 17,
+        "teamId": "serra",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 78.07,
+          "consistency": 76.12,
+          "overtaking": 70.86,
+          "defending": 74.69,
+          "focus": 74.13,
+          "racecraft": 76.89,
+          "tyreManagement": 76.1,
+          "wetSkill": 72.18,
+          "experience": 65.98
+        },
+        "potential": 84,
+        "trainingFocus": "racecraft",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 34.5,
+          "confidence": 48.3,
+          "morale": 52.3
+        },
+        "injury": null
+      },
+      {
+        "id": "ferraz",
+        "firstName": "Diego",
+        "lastName": "Ferraz",
+        "nationality": "AR",
+        "age": 18,
+        "teamId": "serra",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 75.08,
+          "consistency": 73.12,
+          "overtaking": 74.1,
+          "defending": 76.07,
+          "focus": 72.97,
+          "racecraft": 74.11,
+          "tyreManagement": 70.14,
+          "wetSkill": 80.03,
+          "experience": 67.89
+        },
+        "potential": 82,
+        "trainingFocus": "consistency",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 48.7,
+          "confidence": 55.6,
+          "morale": 54.9
+        },
+        "injury": null
+      },
+      {
+        "id": "cardoso",
+        "firstName": "Bruno",
+        "lastName": "Cardoso",
+        "nationality": "BR",
+        "age": 16,
+        "teamId": "falcao",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 78.15,
+          "consistency": 69.19,
+          "overtaking": 76.17,
+          "defending": 66.31,
+          "focus": 68.28,
+          "racecraft": 70.25,
+          "tyreManagement": 66.25,
+          "wetSkill": 69.8,
+          "experience": 52.58
+        },
+        "potential": 89,
+        "trainingFocus": "wet",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 26.6,
+          "confidence": 44,
+          "morale": 47.3
+        },
+        "injury": null
+      },
+      {
+        "id": "lima",
+        "firstName": "Henrique",
+        "lastName": "Lima",
+        "nationality": "BR",
+        "age": 19,
+        "teamId": "falcao",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 74.86,
+          "consistency": 78.03,
+          "overtaking": 68.8,
+          "defending": 76.06,
+          "focus": 78.03,
+          "racecraft": 78.03,
+          "tyreManagement": 78.03,
+          "wetSkill": 70.14,
+          "experience": 77.46
+        },
+        "potential": 80,
+        "trainingFocus": "speed",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 62.7,
+          "confidence": 64.9,
+          "morale": 65.3
+        },
+        "injury": null
+      },
+      {
+        "id": "schneider",
+        "firstName": "Vitor",
+        "lastName": "Schneider",
+        "nationality": "BR",
+        "age": 17,
+        "teamId": "riogrande",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 72.17,
+          "consistency": 72.16,
+          "overtaking": 72.61,
+          "defending": 71.05,
+          "focus": 70.19,
+          "racecraft": 71.47,
+          "tyreManagement": 72.16,
+          "wetSkill": 74.12,
+          "experience": 60.24
+        },
+        "potential": 83,
+        "trainingFocus": "racecraft",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 36.7,
+          "confidence": 47.8,
+          "morale": 52.3
+        },
+        "injury": null
+      },
+      {
+        "id": "paredes",
+        "firstName": "Enzo",
+        "lastName": "Paredes",
+        "nationality": "UY",
+        "age": 16,
+        "teamId": "riogrande",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 74.19,
+          "consistency": 64.3,
+          "overtaking": 76.16,
+          "defending": 62.23,
+          "focus": 64.35,
+          "racecraft": 65.01,
+          "tyreManagement": 65.05,
+          "wetSkill": 66.29,
+          "experience": 48.75
+        },
+        "potential": 87,
+        "trainingFocus": "tyres",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 52,
+          "confidence": 54.1,
+          "morale": 56.9
+        },
+        "injury": null
+      },
+      {
+        "id": "nogueira",
+        "firstName": "Caio",
+        "lastName": "Nogueira",
+        "nationality": "BR",
+        "age": 18,
+        "teamId": "atlantico",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 71.22,
+          "consistency": 74.06,
+          "overtaking": 66.75,
+          "defending": 72.07,
+          "focus": 74.06,
+          "racecraft": 74.06,
+          "tyreManagement": 74.07,
+          "wetSkill": 64.18,
+          "experience": 67.89
+        },
+        "potential": 79,
+        "trainingFocus": "speed",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 78.8,
+          "confidence": 61.3,
+          "morale": 65.3
+        },
+        "injury": null
+      },
+      {
+        "id": "mendes",
+        "firstName": "Arthur",
+        "lastName": "Mendes",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "atlantico",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 71.29,
+          "consistency": 64.18,
+          "overtaking": 70.26,
+          "defending": 62.28,
+          "focus": 64.2,
+          "racecraft": 62.32,
+          "tyreManagement": 64.26,
+          "wetSkill": 70.29,
+          "experience": 39.19
+        },
+        "potential": 90,
+        "trainingFocus": "consistency",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 35,
+          "confidence": 51.2,
+          "morale": 53.3
+        },
+        "injury": null
+      },
+      {
+        "id": "wagner",
+        "firstName": "Felipe",
+        "lastName": "Wagner",
+        "nationality": "BR",
+        "age": 19,
+        "teamId": "pampa",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 68.9,
+          "consistency": 74.03,
+          "overtaking": 64.69,
+          "defending": 72.04,
+          "focus": 72.05,
+          "racecraft": 72.05,
+          "tyreManagement": 72.04,
+          "wetSkill": 76,
+          "experience": 71.72
+        },
+        "potential": 76,
+        "trainingFocus": "speed",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 47.6,
+          "confidence": 48.8,
+          "morale": 54.3
+        },
+        "injury": null
+      },
+      {
+        "id": "alves",
+        "firstName": "Pedro",
+        "lastName": "Alves",
+        "nationality": "BR",
+        "age": 16,
+        "teamId": "pampa",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 70.19,
+          "consistency": 64.3,
+          "overtaking": 70.2,
+          "defending": 64.3,
+          "focus": 64.29,
+          "racecraft": 65.2,
+          "tyreManagement": 65.85,
+          "wetSkill": 62.3,
+          "experience": 46.84
+        },
+        "potential": 84,
+        "trainingFocus": "tyres",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 56.8,
+          "confidence": 54,
+          "morale": 58.3
+        },
+        "injury": null
+      },
+      {
+        "id": "rocha",
+        "firstName": "Leonardo",
+        "lastName": "Rocha",
+        "nationality": "BR",
+        "age": 17,
+        "teamId": "horizonte",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 69.14,
+          "consistency": 68.68,
+          "overtaking": 68.15,
+          "defending": 66.18,
+          "focus": 68.17,
+          "racecraft": 68.16,
+          "tyreManagement": 70.13,
+          "wetSkill": 68.57,
+          "experience": 56.4
+        },
+        "potential": 80,
+        "trainingFocus": "wet",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 45.9,
+          "confidence": 54.4,
+          "morale": 58.3
+        },
+        "injury": null
+      },
+      {
+        "id": "duarte",
+        "firstName": "Samuel",
+        "lastName": "Duarte",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "horizonte",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 64.26,
+          "consistency": 60.26,
+          "overtaking": 64.27,
+          "defending": 60.24,
+          "focus": 60.29,
+          "racecraft": 59.06,
+          "tyreManagement": 63.72,
+          "wetSkill": 60.3,
+          "experience": 33.44
+        },
+        "potential": 82,
+        "trainingFocus": "tyres",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 29.1,
+          "confidence": 47.2,
+          "morale": 47.3
+        },
+        "injury": null
+      },
+      {
+        "id": "pires",
+        "firstName": "Gustavo",
+        "lastName": "Pires",
+        "nationality": "BR",
+        "age": 20,
+        "teamId": "cerrado",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 66.82,
+          "consistency": 72,
+          "overtaking": 62.73,
+          "defending": 70.03,
+          "focus": 70.03,
+          "racecraft": 70.03,
+          "tyreManagement": 70.03,
+          "wetSkill": 68.04,
+          "experience": 73.63
+        },
+        "potential": 72,
+        "trainingFocus": "speed",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 59.3,
+          "confidence": 57.8,
+          "morale": 57.9
+        },
+        "injury": null
+      },
+      {
+        "id": "teixeira",
+        "firstName": "Nicolas",
+        "lastName": "Teixeira",
+        "nationality": "PY",
+        "age": 14,
+        "teamId": "cerrado",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 62.28,
+          "consistency": 58.28,
+          "overtaking": 62.27,
+          "defending": 58.28,
+          "focus": 58.27,
+          "racecraft": 57.22,
+          "tyreManagement": 61.28,
+          "wetSkill": 62.26,
+          "experience": 29.61
+        },
+        "potential": 85,
+        "trainingFocus": "tyres",
+        "role": "second",
+        "contractEnd": 1,
+        "condition": {
+          "form": 40.5,
+          "confidence": 44.2,
+          "morale": 47.3
+        },
+        "injury": null
+      },
+      {
+        "id": "moura",
+        "firstName": "Daniel",
+        "lastName": "Moura",
+        "nationality": "BR",
+        "age": 18,
+        "teamId": "garagem",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 65.13,
+          "consistency": 66.12,
+          "overtaking": 64.55,
+          "defending": 64.91,
+          "focus": 66.14,
+          "racecraft": 65.32,
+          "tyreManagement": 66.11,
+          "wetSkill": 64.16,
+          "experience": 58.32
+        },
+        "potential": 76,
+        "trainingFocus": "racecraft",
+        "role": "first",
+        "contractEnd": 2,
+        "condition": {
+          "form": 62.7,
+          "confidence": 60.8,
+          "morale": 65.3
+        },
+        "injury": null
+      },
+      {
+        "id": "batista",
+        "firstName": "João",
+        "lastName": "Batista",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "garagem",
+        "isPlayer": false,
+        "attributes": {
+          "pace": 60.13,
+          "consistency": 59.15,
+          "overtaking": 60.13,
+          "defending": 58.16,
+          "focus": 57.06,
+          "racecraft": 56.13,
+          "tyreManagement": 58.14,
+          "wetSkill": 58.13,
+          "experience": 31.53
+        },
+        "potential": 80,
+        "trainingFocus": "consistency",
+        "role": "reserve",
+        "contractEnd": 1,
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-trovao-reserve",
+        "firstName": "Renan",
+        "lastName": "Figueiredo",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "trovao",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 41.1,
+          "pace": 75.06,
+          "consistency": 71.09,
+          "overtaking": 69.09,
+          "defending": 70.1,
+          "focus": 69.11,
+          "racecraft": 70.34,
+          "tyreManagement": 66.54,
+          "wetSkill": 69.1
+        },
+        "potential": 83,
+        "trainingFocus": "tyres",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-vortex-reserve",
+        "firstName": "Vitor",
+        "lastName": "Marins",
+        "nationality": "BR",
+        "age": 14,
+        "teamId": "vortex",
+        "role": "reserve",
+        "contractEnd": 2,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 35.35,
+          "pace": 69.13,
+          "consistency": 67.21,
+          "overtaking": 68.12,
+          "defending": 68.14,
+          "focus": 67.21,
+          "racecraft": 68.15,
+          "tyreManagement": 71.11,
+          "wetSkill": 80.07
+        },
+        "potential": 89,
+        "trainingFocus": "consistency",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-serra-reserve",
+        "firstName": "Felipe",
+        "lastName": "Camargo",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "serra",
+        "role": "reserve",
+        "contractEnd": 2,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 35.35,
+          "pace": 68.96,
+          "consistency": 73.03,
+          "overtaking": 63.57,
+          "defending": 70.08,
+          "focus": 71.06,
+          "racecraft": 73.04,
+          "tyreManagement": 68.08,
+          "wetSkill": 68.09
+        },
+        "potential": 80,
+        "trainingFocus": "speed",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-falcao-reserve",
+        "firstName": "Renan",
+        "lastName": "Siqueira",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "falcao",
+        "role": "reserve",
+        "contractEnd": 2,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 35.35,
+          "pace": 63.12,
+          "consistency": 64.12,
+          "overtaking": 76.05,
+          "defending": 69.08,
+          "focus": 63.15,
+          "racecraft": 66.46,
+          "tyreManagement": 62.2,
+          "wetSkill": 63.13
+        },
+        "potential": 82,
+        "trainingFocus": "tyres",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-riogrande-reserve",
+        "firstName": "Rodrigo",
+        "lastName": "Zamora",
+        "nationality": "MX",
+        "age": 13,
+        "teamId": "riogrande",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 32.48,
+          "pace": 70.06,
+          "consistency": 60.19,
+          "overtaking": 67.09,
+          "defending": 62.11,
+          "focus": 62.9,
+          "racecraft": 61.11,
+          "tyreManagement": 63.09,
+          "wetSkill": 63.13
+        },
+        "potential": 79,
+        "trainingFocus": "consistency",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-atlantico-reserve",
+        "firstName": "Joaquín",
+        "lastName": "Benítez",
+        "nationality": "AR",
+        "age": 15,
+        "teamId": "atlantico",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 35.35,
+          "pace": 64.64,
+          "consistency": 65.04,
+          "overtaking": 55.57,
+          "defending": 63.06,
+          "focus": 64.06,
+          "racecraft": 61.09,
+          "tyreManagement": 65.05,
+          "wetSkill": 60.09
+        },
+        "potential": 72,
+        "trainingFocus": "speed",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-pampa-reserve",
+        "firstName": "Thiago",
+        "lastName": "Esteves",
+        "nationality": "BR",
+        "age": 13,
+        "teamId": "pampa",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 26.75,
+          "pace": 63.12,
+          "consistency": 59.12,
+          "overtaking": 59.51,
+          "defending": 57.8,
+          "focus": 60.11,
+          "racecraft": 55.21,
+          "tyreManagement": 62.12,
+          "wetSkill": 70.07
+        },
+        "potential": 79,
+        "trainingFocus": "racecraft",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-horizonte-reserve",
+        "firstName": "Diego",
+        "lastName": "Fuentes",
+        "nationality": "MX",
+        "age": 15,
+        "teamId": "horizonte",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 37.27,
+          "pace": 62.77,
+          "consistency": 61.06,
+          "overtaking": 53.58,
+          "defending": 62.06,
+          "focus": 61.06,
+          "racecraft": 59.09,
+          "tyreManagement": 62.05,
+          "wetSkill": 54.12
+        },
+        "potential": 70,
+        "trainingFocus": "speed",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      },
+      {
+        "id": "kart-regional-s1-cerrado-reserve",
+        "firstName": "Renan",
+        "lastName": "Marins",
+        "nationality": "BR",
+        "age": 15,
+        "teamId": "cerrado",
+        "role": "reserve",
+        "contractEnd": 1,
+        "isPlayer": false,
+        "attributes": {
+          "experience": 36.31,
+          "pace": 58.06,
+          "consistency": 58.6,
+          "overtaking": 57.08,
+          "defending": 59.06,
+          "focus": 54.63,
+          "racecraft": 57.07,
+          "tyreManagement": 56.09,
+          "wetSkill": 56.07
+        },
+        "potential": 67,
+        "trainingFocus": "consistency",
+        "condition": {
+          "form": 50,
+          "confidence": 50,
+          "morale": 55
+        },
+        "injury": null
+      }
+    ],
+    "teams": [
+      {
+        "id": "vortex",
+        "name": "Vortex Racing Kart",
+        "shortName": "VRX",
+        "color": "#e11d48",
+        "car": {
+          "engine": 86,
+          "chassis": 83,
+          "reliability": 88
+        },
+        "crew": 78,
+        "affiliation": null,
+        "driverTarget": 3
+      },
+      {
+        "id": "trovao",
+        "name": "Trovão Motorsport",
+        "shortName": "TRV",
+        "color": "#f59e0b",
+        "car": {
+          "engine": 82,
+          "chassis": 87,
+          "reliability": 84
+        },
+        "crew": 76,
+        "affiliation": null,
+        "driverTarget": 3
+      },
+      {
+        "id": "serra",
+        "name": "Serra Kart Team",
+        "shortName": "SER",
+        "color": "#10b981",
+        "car": {
+          "engine": 81,
+          "chassis": 78,
+          "reliability": 86
+        },
+        "crew": 72,
+        "affiliation": null,
+        "driverTarget": 6
+      },
+      {
+        "id": "falcao",
+        "name": "Falcão Competições",
+        "shortName": "FAL",
+        "color": "#3b82f6",
+        "car": {
+          "engine": 77,
+          "chassis": 81,
+          "reliability": 80
+        },
+        "crew": 70,
+        "affiliation": null,
+        "driverTarget": 6
+      },
+      {
+        "id": "riogrande",
+        "name": "Rio Grande Racing",
+        "shortName": "RGR",
+        "color": "#8b5cf6",
+        "car": {
+          "engine": 77,
+          "chassis": 74,
+          "reliability": 82
+        },
+        "crew": 66,
+        "affiliation": null,
+        "driverTarget": 10
+      },
+      {
+        "id": "atlantico",
+        "name": "Atlântico Kart",
+        "shortName": "ATL",
+        "color": "#06b6d4",
+        "car": {
+          "engine": 73,
+          "chassis": 77,
+          "reliability": 76
+        },
+        "crew": 64,
+        "affiliation": null,
+        "driverTarget": 10
+      },
+      {
+        "id": "pampa",
+        "name": "Pampa Speed",
+        "shortName": "PMP",
+        "color": "#84cc16",
+        "car": {
+          "engine": 72,
+          "chassis": 70,
+          "reliability": 78
+        },
+        "crew": 60,
+        "affiliation": null,
+        "driverTarget": 13
+      },
+      {
+        "id": "horizonte",
+        "name": "Horizonte Racing",
+        "shortName": "HOR",
+        "color": "#f97316",
+        "car": {
+          "engine": 69,
+          "chassis": 72,
+          "reliability": 72
+        },
+        "crew": 58,
+        "affiliation": null,
+        "driverTarget": 13
+      },
+      {
+        "id": "cerrado",
+        "name": "Cerrado Kart Club",
+        "shortName": "CER",
+        "color": "#a16207",
+        "car": {
+          "engine": 67,
+          "chassis": 66,
+          "reliability": 74
+        },
+        "crew": 54,
+        "affiliation": null,
+        "driverTarget": 16
+      },
+      {
+        "id": "garagem",
+        "name": "Garagem Nova Kart",
+        "shortName": "GNK",
+        "color": "#64748b",
+        "car": {
+          "engine": 64,
+          "chassis": 66,
+          "reliability": 70
+        },
+        "crew": 52,
+        "affiliation": null,
+        "driverTarget": 16
+      }
+    ],
+    "calendar": [
+      {
+        "round": 1,
+        "trackId": "vale-do-sol",
+        "date": "2027-03-08",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 37
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 35
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 35
+          }
+        }
+      },
+      {
+        "round": 2,
+        "trackId": "mantiqueira",
+        "date": "2027-03-29",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 27
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 31
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 25
+          }
+        }
+      },
+      {
+        "round": 3,
+        "trackId": "cerrado-paulista",
+        "date": "2027-04-19",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 36
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 32
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 31
+          }
+        }
+      },
+      {
+        "round": 4,
+        "trackId": "vale-do-sol",
+        "date": "2027-05-10",
+        "weather": {
+          "practice": {
+            "condition": "damp",
+            "wetness": 0.32,
+            "trackTemp": 26
+          },
+          "qualifying": {
+            "condition": "damp",
+            "wetness": 0.4,
+            "trackTemp": 27
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 29
+          }
+        }
+      },
+      {
+        "round": 5,
+        "trackId": "cerrado-paulista",
+        "date": "2027-05-31",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 36
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 42
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 38
+          }
+        }
+      },
+      {
+        "round": 6,
+        "trackId": "mantiqueira",
+        "date": "2027-06-21",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 32
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 26
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 27
+          }
+        }
+      },
+      {
+        "round": 7,
+        "trackId": "vale-do-sol",
+        "date": "2027-07-12",
+        "weather": {
+          "practice": {
+            "condition": "damp",
+            "wetness": 0.34,
+            "trackTemp": 21
+          },
+          "qualifying": {
+            "condition": "wet",
+            "wetness": 0.96,
+            "trackTemp": 21
+          },
+          "race": {
+            "condition": "wet",
+            "wetness": 0.96,
+            "trackTemp": 20
+          }
+        }
+      },
+      {
+        "round": 8,
+        "trackId": "mantiqueira",
+        "date": "2027-08-02",
+        "weather": {
+          "practice": {
+            "condition": "damp",
+            "wetness": 0.53,
+            "trackTemp": 17
+          },
+          "qualifying": {
+            "condition": "damp",
+            "wetness": 0.48,
+            "trackTemp": 25
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 25
+          }
+        }
+      },
+      {
+        "round": 9,
+        "trackId": "cerrado-paulista",
+        "date": "2027-08-23",
+        "weather": {
+          "practice": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 40
+          },
+          "qualifying": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 38
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 41
+          }
+        }
+      },
+      {
+        "round": 10,
+        "trackId": "vale-do-sol",
+        "date": "2027-09-13",
+        "weather": {
+          "practice": {
+            "condition": "damp",
+            "wetness": 0.4,
+            "trackTemp": 32
+          },
+          "qualifying": {
+            "condition": "damp",
+            "wetness": 0.45,
+            "trackTemp": 28
+          },
+          "race": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 32
+          }
+        }
+      }
+    ],
+    "nextRoundIndex": 3,
+    "weekend": null,
+    "rounds": [
+      {
+        "season": 1,
+        "round": 1,
+        "trackId": "vale-do-sol",
+        "date": "2027-03-08",
+        "practice": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 37
+          },
+          "entries": [
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "program": "setup",
+              "bestLap": 48.694,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.734,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "program": "setup",
+              "bestLap": 48.711,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.616,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "program": "setup",
+              "bestLap": 48.715,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.783,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "program": "setup",
+              "bestLap": 48.721,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.783,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "program": "setup",
+              "bestLap": 48.743,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.53,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "program": "setup",
+              "bestLap": 48.799,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.89,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "program": "setup",
+              "bestLap": 48.851,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.793,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "program": "setup",
+              "bestLap": 48.868,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 1,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "program": "setup",
+              "bestLap": 48.878,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.389,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "program": "setup",
+              "bestLap": 48.88,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.594,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "program": "setup",
+              "bestLap": 48.887,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.59,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "program": "setup",
+              "bestLap": 48.92,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.759,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "program": "setup",
+              "bestLap": 48.929,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.629,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "program": "setup",
+              "bestLap": 48.941,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.629,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "program": "setup",
+              "bestLap": 48.943,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.129,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "program": "setup",
+              "bestLap": 49.002,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.33,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "program": "setup",
+              "bestLap": 49.014,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.644,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "program": "setup",
+              "bestLap": 49.037,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.475,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "program": "setup",
+              "bestLap": 49.048,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.654,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "program": "setup",
+              "bestLap": 49.136,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.054,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            }
+          ]
+        },
+        "qualifying": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 35
+          },
+          "entries": [
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [48.733, 48.65, 48.594],
+              "bestLap": 48.594,
+              "position": 1,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [48.643, 48.606, 48.682],
+              "bestLap": 48.606,
+              "position": 2,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [48.607, 48.638, 48.768],
+              "bestLap": 48.607,
+              "position": 3,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [48.628, 48.677, 48.678],
+              "bestLap": 48.628,
+              "position": 4,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [48.747, 48.774, 48.646],
+              "bestLap": 48.646,
+              "position": 5,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "approach": "attack",
+              "attempts": [48.874, 48.703, 48.738],
+              "bestLap": 48.703,
+              "position": 6,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [48.769, 48.72, 48.859],
+              "bestLap": 48.72,
+              "position": 7,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [48.881, 48.752, 48.738],
+              "bestLap": 48.738,
+              "position": 8,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [48.797, 48.746, 48.765],
+              "bestLap": 48.746,
+              "position": 9,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "approach": "balanced",
+              "attempts": [48.905, 48.934, 48.772],
+              "bestLap": 48.772,
+              "position": 10,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [48.892, 48.781, 48.949],
+              "bestLap": 48.781,
+              "position": 11,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [48.872, 48.812, 48.961],
+              "bestLap": 48.812,
+              "position": 12,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [49.012, 49.065, 48.821],
+              "bestLap": 48.821,
+              "position": 13,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [48.859, 48.913, 48.907],
+              "bestLap": 48.859,
+              "position": 14,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "approach": "balanced",
+              "attempts": [48.86, 48.909, 48.861],
+              "bestLap": 48.86,
+              "position": 15,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "approach": "balanced",
+              "attempts": [null, 49.007, 48.921],
+              "bestLap": 48.921,
+              "position": 16,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "approach": "safe",
+              "attempts": [49.023, 48.958, null],
+              "bestLap": 48.958,
+              "position": 17,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [48.997, 49.018, 49.183],
+              "bestLap": 48.997,
+              "position": 18,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [49.095, 49.044, null],
+              "bestLap": 49.044,
+              "position": 19,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "approach": "safe",
+              "attempts": [49.574, 49.435, 49.287],
+              "bestLap": 49.287,
+              "position": 20,
+              "gridPenalty": 0
+            }
+          ]
+        },
+        "race": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 35
+          },
+          "totalLaps": 22,
+          "entries": [
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "position": 1,
+              "grid": 2,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1077.445,
+              "bestLap": 48.591,
+              "overtakes": 2,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 25
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "position": 2,
+              "grid": 1,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1079.035,
+              "bestLap": 48.621,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.29,
+              "injured": false,
+              "points": 19
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "position": 3,
+              "grid": 6,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1079.301,
+              "bestLap": 48.618,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 15
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "position": 4,
+              "grid": 5,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1079.824,
+              "bestLap": 48.592,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 12
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "position": 5,
+              "grid": 9,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1081.444,
+              "bestLap": 48.69,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 10
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "position": 6,
+              "grid": 8,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1082.104,
+              "bestLap": 48.733,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 8
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "position": 7,
+              "grid": 4,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1085.26,
+              "bestLap": 48.563,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 5,
+              "penaltyPoints": 1,
+              "damage": 0.27,
+              "injured": false,
+              "points": 6
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "position": 8,
+              "grid": 10,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1087.215,
+              "bestLap": 48.851,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.26,
+              "injured": false,
+              "points": 4
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "position": 9,
+              "grid": 7,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1087.515,
+              "bestLap": 48.815,
+              "overtakes": 3,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 2
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "position": 10,
+              "grid": 15,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1089.679,
+              "bestLap": 48.814,
+              "overtakes": 5,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 1
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "position": 11,
+              "grid": 14,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1090.818,
+              "bestLap": 48.887,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "position": 12,
+              "grid": 16,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1091.71,
+              "bestLap": 48.95,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.2,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "position": 13,
+              "grid": 18,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1094.366,
+              "bestLap": 48.991,
+              "overtakes": 6,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "position": 14,
+              "grid": 13,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1094.675,
+              "bestLap": 48.95,
+              "overtakes": 6,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "position": 15,
+              "grid": 17,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1094.855,
+              "bestLap": 48.791,
+              "overtakes": 6,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "position": 16,
+              "grid": 12,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1095.551,
+              "bestLap": 49.012,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.59,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "position": 17,
+              "grid": 20,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1096.637,
+              "bestLap": 49.171,
+              "overtakes": 0,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "position": 18,
+              "grid": 19,
+              "status": "finished",
+              "lapsCompleted": 22,
+              "totalTime": 1100.844,
+              "bestLap": 48.971,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 5,
+              "penaltyPoints": 1,
+              "damage": 0.48,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "position": 19,
+              "grid": 3,
+              "status": "dnf",
+              "dnfReason": "mechanical",
+              "lapsCompleted": 21,
+              "totalTime": 1030.831,
+              "bestLap": 48.396,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "position": 20,
+              "grid": 11,
+              "status": "dnf",
+              "dnfReason": "collision",
+              "lapsCompleted": 20,
+              "totalTime": 993.029,
+              "bestLap": 48.913,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 5,
+              "penaltyPoints": 1,
+              "damage": 1.73,
+              "injured": false,
+              "points": 0
+            }
+          ],
+          "fastestLap": {
+            "driverId": "sato",
+            "time": 48.396,
+            "lap": 19
+          },
+          "events": [
+            {
+              "lap": 1,
+              "type": "start",
+              "driverId": "ferraz",
+              "message": "Largada! D. Ferraz lidera a primeira volta."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "sato",
+              "message": "L. Andrade ultrapassa G. Sato e assume a 3ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "sato",
+              "message": "T. Bertolini ultrapassa G. Sato e assume a 4ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "cardoso",
+              "otherDriverId": "rocha",
+              "message": "B. Cardoso ultrapassa L. Rocha e assume a 15ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "duarte",
+              "message": "D. Moura ultrapassa S. Duarte e assume a 17ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "lima",
+              "otherDriverId": "sato",
+              "message": "H. Lima ultrapassa G. Sato e assume a 5ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "paredes",
+              "message": "A. Mendes ultrapassa E. Paredes e assume a 12ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "cardoso",
+              "message": "L. Rocha ultrapassa B. Cardoso e assume a 15ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "moura",
+              "message": "S. Duarte ultrapassa D. Moura e assume a 17ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "monteiro",
+              "otherDriverId": "ferraz",
+              "message": "R. Monteiro ultrapassa D. Ferraz e assume a 1ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "collision",
+              "driverId": "andrade",
+              "otherDriverId": "ferraz",
+              "message": "L. Andrade toca em D. Ferraz. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 3,
+              "type": "penalty",
+              "driverId": "andrade",
+              "otherDriverId": "ferraz",
+              "message": "L. Andrade recebe 5s por causar o toque."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "lima",
+              "otherDriverId": "bertolini",
+              "message": "H. Lima ultrapassa T. Bertolini e assume a 4ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "error",
+              "driverId": "alves",
+              "message": "P. Alves erra a freada e perde 1.6s."
+            },
+            {
+              "lap": 4,
+              "type": "error",
+              "driverId": "mendes",
+              "message": "A. Mendes erra a freada e perde 1.6s."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "alves",
+              "message": "V. Schneider ultrapassa P. Alves e assume a 7ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "nogueira",
+              "otherDriverId": "alves",
+              "message": "C. Nogueira ultrapassa P. Alves e assume a 8ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "nogueira",
+              "otherDriverId": "schneider",
+              "message": "C. Nogueira ultrapassa V. Schneider e assume a 7ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "pires",
+              "otherDriverId": "alves",
+              "message": "G. Pires ultrapassa P. Alves e assume a 9ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "kowalski",
+              "otherDriverId": "alves",
+              "message": "M. Kowalski ultrapassa P. Alves e assume a 10ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "collision",
+              "driverId": "kowalski",
+              "otherDriverId": "pires",
+              "message": "M. Kowalski toca em G. Pires. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 4,
+              "type": "penalty",
+              "driverId": "kowalski",
+              "otherDriverId": "pires",
+              "message": "M. Kowalski recebe 5s por causar o toque."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "mendes",
+              "message": "E. Paredes ultrapassa A. Mendes e assume a 12ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "alves",
+              "message": "E. Paredes ultrapassa P. Alves e assume a 11ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "player",
+              "otherDriverId": "mendes",
+              "message": "T. Desafio ultrapassa A. Mendes e assume a 13ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "player",
+              "otherDriverId": "alves",
+              "message": "T. Desafio ultrapassa P. Alves e assume a 12ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "mendes",
+              "message": "L. Rocha ultrapassa A. Mendes e assume a 14ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "cardoso",
+              "otherDriverId": "mendes",
+              "message": "B. Cardoso ultrapassa A. Mendes e assume a 15ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "mendes",
+              "message": "S. Duarte ultrapassa A. Mendes e assume a 16ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "cardoso",
+              "message": "S. Duarte ultrapassa B. Cardoso e assume a 15ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "mendes",
+              "message": "D. Moura ultrapassa A. Mendes e assume a 17ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "mendes",
+              "message": "F. Wagner ultrapassa A. Mendes e assume a 18ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "collision",
+              "driverId": "paredes",
+              "otherDriverId": "kowalski",
+              "message": "E. Paredes toca em M. Kowalski. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "player",
+              "otherDriverId": "paredes",
+              "message": "T. Desafio ultrapassa E. Paredes e assume a 11ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "cardoso",
+              "otherDriverId": "duarte",
+              "message": "B. Cardoso ultrapassa S. Duarte e assume a 15ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "moura",
+              "message": "F. Wagner ultrapassa D. Moura e assume a 17ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "moura",
+              "message": "A. Mendes ultrapassa D. Moura e assume a 18ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "error",
+              "driverId": "monteiro",
+              "message": "R. Monteiro erra a freada e perde 1.7s."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "ferraz",
+              "otherDriverId": "monteiro",
+              "message": "D. Ferraz ultrapassa R. Monteiro e assume a 1ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "nogueira",
+              "message": "V. Schneider ultrapassa C. Nogueira e assume a 7ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "paredes",
+              "message": "P. Alves ultrapassa E. Paredes e assume a 12ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "paredes",
+              "message": "L. Rocha ultrapassa E. Paredes e assume a 13ª posição."
+            },
+            {
+              "lap": 7,
+              "type": "overtake",
+              "driverId": "lima",
+              "otherDriverId": "andrade",
+              "message": "H. Lima ultrapassa L. Andrade e assume a 3ª posição."
+            },
+            {
+              "lap": 7,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "duarte",
+              "message": "F. Wagner ultrapassa S. Duarte e assume a 16ª posição."
+            },
+            {
+              "lap": 8,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "andrade",
+              "message": "T. Bertolini ultrapassa L. Andrade e assume a 4ª posição."
+            },
+            {
+              "lap": 8,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "duarte",
+              "message": "A. Mendes ultrapassa S. Duarte e assume a 17ª posição."
+            },
+            {
+              "lap": 11,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "player",
+              "message": "P. Alves ultrapassa T. Desafio e assume a 11ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "kowalski",
+              "message": "P. Alves ultrapassa M. Kowalski e assume a 10ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "cardoso",
+              "otherDriverId": "paredes",
+              "message": "B. Cardoso ultrapassa E. Paredes e assume a 14ª posição."
+            },
+            {
+              "lap": 13,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "player",
+              "message": "L. Rocha ultrapassa T. Desafio e assume a 12ª posição."
+            },
+            {
+              "lap": 13,
+              "type": "collision",
+              "driverId": "wagner",
+              "otherDriverId": "paredes",
+              "message": "F. Wagner toca em E. Paredes. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 13,
+              "type": "penalty",
+              "driverId": "wagner",
+              "otherDriverId": "paredes",
+              "message": "F. Wagner recebe 5s por causar o toque."
+            },
+            {
+              "lap": 14,
+              "type": "overtake",
+              "driverId": "monteiro",
+              "otherDriverId": "ferraz",
+              "message": "R. Monteiro ultrapassa D. Ferraz e assume a 1ª posição."
+            },
+            {
+              "lap": 14,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "mendes",
+              "message": "S. Duarte ultrapassa A. Mendes e assume a 17ª posição."
+            },
+            {
+              "lap": 15,
+              "type": "overtake",
+              "driverId": "nogueira",
+              "otherDriverId": "schneider",
+              "message": "C. Nogueira ultrapassa V. Schneider e assume a 7ª posição."
+            },
+            {
+              "lap": 15,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "kowalski",
+              "message": "L. Rocha ultrapassa M. Kowalski e assume a 11ª posição."
+            },
+            {
+              "lap": 15,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "wagner",
+              "message": "S. Duarte ultrapassa F. Wagner e assume a 16ª posição."
+            },
+            {
+              "lap": 18,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "paredes",
+              "message": "S. Duarte ultrapassa E. Paredes e assume a 15ª posição."
+            },
+            {
+              "lap": 18,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "mendes",
+              "message": "D. Moura ultrapassa A. Mendes e assume a 18ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "sato",
+              "otherDriverId": "andrade",
+              "message": "G. Sato ultrapassa L. Andrade e assume a 5ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "player",
+              "otherDriverId": "kowalski",
+              "message": "T. Desafio ultrapassa M. Kowalski e assume a 12ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "wagner",
+              "message": "D. Moura ultrapassa F. Wagner e assume a 17ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "wagner",
+              "message": "A. Mendes ultrapassa F. Wagner e assume a 18ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "fastestLap",
+              "driverId": "sato",
+              "message": "G. Sato marca a volta mais rápida: 48.396s."
+            },
+            {
+              "lap": 20,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "paredes",
+              "message": "D. Moura ultrapassa E. Paredes e assume a 16ª posição."
+            },
+            {
+              "lap": 20,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "paredes",
+              "message": "A. Mendes ultrapassa E. Paredes e assume a 17ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "sato",
+              "otherDriverId": "bertolini",
+              "message": "G. Sato ultrapassa T. Bertolini e assume a 4ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "dnf",
+              "driverId": "kowalski",
+              "otherDriverId": "cardoso",
+              "message": "Toque entre B. Cardoso e M. Kowalski! M. Kowalski está fora."
+            },
+            {
+              "lap": 22,
+              "type": "dnf",
+              "driverId": "sato",
+              "message": "G. Sato abandona com problema mecânico."
+            },
+            {
+              "lap": 22,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "duarte",
+              "message": "D. Moura ultrapassa S. Duarte e assume a 13ª posição."
+            },
+            {
+              "lap": 22,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "duarte",
+              "message": "A. Mendes ultrapassa S. Duarte e assume a 14ª posição."
+            },
+            {
+              "lap": 22,
+              "type": "finish",
+              "driverId": "monteiro",
+              "message": "Bandeirada! Fim de corrida."
+            }
+          ],
+          "safetyCars": 0,
+          "virtualSafetyCars": 0,
+          "redFlags": 0,
+          "teamOrders": [],
+          "moments": [
+            {
+              "lap": 1,
+              "kind": "start",
+              "option": "outside",
+              "chance": 0.319,
+              "success": true,
+              "auto": true,
+              "rivalId": "mendes",
+              "outcome": "won",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Por fora, com espaço: boa largada."
+            },
+            {
+              "lap": 8,
+              "kind": "attack",
+              "option": "wait",
+              "chance": 0.17,
+              "success": false,
+              "auto": true,
+              "rivalId": "kowalski",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "M. Kowalski não errou: você segue atrás, com o pneu poupado."
+            },
+            {
+              "lap": 15,
+              "kind": "attack",
+              "option": "wait",
+              "chance": 0.199,
+              "success": false,
+              "auto": true,
+              "rivalId": "rocha",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "L. Rocha não errou: você segue atrás, com o pneu poupado."
+            },
+            {
+              "lap": 22,
+              "kind": "lastLap",
+              "option": "allIn",
+              "chance": 0.61,
+              "success": true,
+              "auto": true,
+              "outcome": "won",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Volta no limite até a bandeirada."
+            }
+          ]
+        },
+        "goals": [
+          {
+            "kind": "team",
+            "position": 16,
+            "targetId": null,
+            "label": "Garagem Nova Kart",
+            "origin": null,
+            "met": true
+          }
+        ]
+      },
+      {
+        "season": 1,
+        "round": 2,
+        "trackId": "mantiqueira",
+        "date": "2027-03-29",
+        "practice": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 27
+          },
+          "entries": [
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "program": "qualifying",
+              "bestLap": 46.996,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.709,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "program": "qualifying",
+              "bestLap": 47.033,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.785,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "program": "qualifying",
+              "bestLap": 47.058,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.676,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "program": "qualifying",
+              "bestLap": 47.101,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.552,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "program": "qualifying",
+              "bestLap": 47.104,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.616,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "program": "setup",
+              "bestLap": 47.107,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.659,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "program": "qualifying",
+              "bestLap": 47.111,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.454,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "program": "qualifying",
+              "bestLap": 47.145,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.691,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "program": "qualifying",
+              "bestLap": 47.159,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.531,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "program": "qualifying",
+              "bestLap": 47.163,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.383,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "program": "qualifying",
+              "bestLap": 47.181,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.212,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "program": "setup",
+              "bestLap": 47.203,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.711,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "program": "setup",
+              "bestLap": 47.209,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.68,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "program": "qualifying",
+              "bestLap": 47.211,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.56,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "program": "setup",
+              "bestLap": 47.234,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.983,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "program": "qualifying",
+              "bestLap": 47.239,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.537,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "program": "qualifying",
+              "bestLap": 47.274,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.5,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "program": "setup",
+              "bestLap": 47.295,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.267,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "program": "qualifying",
+              "bestLap": 47.32,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.224,
+                "qualifyingBonus": 0.0015,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "program": "setup",
+              "bestLap": 47.379,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.423,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            }
+          ]
+        },
+        "qualifying": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 31
+          },
+          "entries": [
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [47.003, 47.155, 46.824],
+              "bestLap": 46.824,
+              "position": 1,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [46.968, 46.865, 46.831],
+              "bestLap": 46.831,
+              "position": 2,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [47.019, 46.937, 46.878],
+              "bestLap": 46.878,
+              "position": 3,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [46.9, 46.976, 47.013],
+              "bestLap": 46.9,
+              "position": 4,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "approach": "attack",
+              "attempts": [46.927, 46.985, 46.928],
+              "bestLap": 46.927,
+              "position": 5,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [46.937, 47.024, 46.995],
+              "bestLap": 46.937,
+              "position": 6,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [null, 46.999, 46.963],
+              "bestLap": 46.963,
+              "position": 7,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [47.168, 47.111, 46.968],
+              "bestLap": 46.968,
+              "position": 8,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [47.147, 46.994, 47.196],
+              "bestLap": 46.994,
+              "position": 9,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "approach": "balanced",
+              "attempts": [47.008, 47.063, 47.073],
+              "bestLap": 47.008,
+              "position": 10,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [47.245, 47.132, 47.01],
+              "bestLap": 47.01,
+              "position": 11,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [47.033, 47.184, 47.203],
+              "bestLap": 47.033,
+              "position": 12,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [47.063, 47.104, 47.305],
+              "bestLap": 47.063,
+              "position": 13,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "approach": "balanced",
+              "attempts": [47.205, 47.185, 47.137],
+              "bestLap": 47.137,
+              "position": 14,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [47.234, 47.291, 47.152],
+              "bestLap": 47.152,
+              "position": 15,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [47.25, 47.21, 47.189],
+              "bestLap": 47.189,
+              "position": 16,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [47.306, 47.216, null],
+              "bestLap": 47.216,
+              "position": 17,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "approach": "balanced",
+              "attempts": [47.223, 47.269, null],
+              "bestLap": 47.223,
+              "position": 18,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "approach": "safe",
+              "attempts": [47.451, 47.339, 47.365],
+              "bestLap": 47.339,
+              "position": 19,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "approach": "safe",
+              "attempts": [47.428, 47.398, null],
+              "bestLap": 47.398,
+              "position": 20,
+              "gridPenalty": 0
+            }
+          ]
+        },
+        "race": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 25
+          },
+          "totalLaps": 23,
+          "entries": [
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "position": 1,
+              "grid": 3,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1084.749,
+              "bestLap": 46.911,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 25
+            },
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "position": 2,
+              "grid": 2,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1085.082,
+              "bestLap": 46.703,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 19
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "position": 3,
+              "grid": 1,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1088.093,
+              "bestLap": 46.968,
+              "overtakes": 0,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 16
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "position": 4,
+              "grid": 5,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1089.53,
+              "bestLap": 46.962,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.15,
+              "injured": false,
+              "points": 12
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "position": 5,
+              "grid": 4,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1090.696,
+              "bestLap": 46.923,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 10
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "position": 6,
+              "grid": 7,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1094.458,
+              "bestLap": 47.074,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.21,
+              "injured": false,
+              "points": 8
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "position": 7,
+              "grid": 8,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1094.712,
+              "bestLap": 47.073,
+              "overtakes": 1,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 6
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "position": 8,
+              "grid": 12,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1095.256,
+              "bestLap": 46.987,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 4
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "position": 9,
+              "grid": 13,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1097.384,
+              "bestLap": 47.069,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 2
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "position": 10,
+              "grid": 11,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1097.983,
+              "bestLap": 47.141,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 1
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "position": 11,
+              "grid": 14,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1098.261,
+              "bestLap": 47.159,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "position": 12,
+              "grid": 10,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1098.584,
+              "bestLap": 47.053,
+              "overtakes": 0,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "position": 13,
+              "grid": 6,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1098.606,
+              "bestLap": 47.088,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 5,
+              "penaltyPoints": 1,
+              "damage": 0.3,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "position": 14,
+              "grid": 17,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1098.855,
+              "bestLap": 47.219,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "position": 15,
+              "grid": 15,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1099.134,
+              "bestLap": 47.337,
+              "overtakes": 0,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "position": 16,
+              "grid": 18,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1099.59,
+              "bestLap": 47.232,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "position": 17,
+              "grid": 19,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1101.039,
+              "bestLap": 47.198,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "position": 18,
+              "grid": 20,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1101.617,
+              "bestLap": 47.291,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "position": 19,
+              "grid": 16,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1102.232,
+              "bestLap": 47.392,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "position": 20,
+              "grid": 9,
+              "status": "finished",
+              "lapsCompleted": 23,
+              "totalTime": 1102.683,
+              "bestLap": 47.134,
+              "overtakes": 0,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 5,
+              "penaltyPoints": 1,
+              "damage": 0.32,
+              "injured": false,
+              "points": 0
+            }
+          ],
+          "fastestLap": {
+            "driverId": "monteiro",
+            "time": 46.703,
+            "lap": 3
+          },
+          "events": [
+            {
+              "lap": 1,
+              "type": "start",
+              "driverId": "nogueira",
+              "message": "Largada! C. Nogueira lidera a primeira volta."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "cardoso",
+              "message": "E. Paredes ultrapassa B. Cardoso e assume a 10ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "teixeira",
+              "message": "S. Duarte ultrapassa N. Teixeira e assume a 19ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "monteiro",
+              "otherDriverId": "nogueira",
+              "message": "R. Monteiro ultrapassa C. Nogueira e assume a 1ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "player",
+              "message": "D. Moura ultrapassa T. Desafio e assume a 16ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "fastestLap",
+              "driverId": "monteiro",
+              "message": "R. Monteiro marca a volta mais rápida: 46.703s."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "lima",
+              "otherDriverId": "sato",
+              "message": "H. Lima ultrapassa G. Sato e assume a 4ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "sato",
+              "message": "T. Bertolini ultrapassa G. Sato e assume a 5ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "nogueira",
+              "message": "L. Andrade ultrapassa C. Nogueira e assume a 2ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "collision",
+              "driverId": "bertolini",
+              "otherDriverId": "lima",
+              "message": "T. Bertolini toca em H. Lima. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 5,
+              "type": "penalty",
+              "driverId": "bertolini",
+              "otherDriverId": "lima",
+              "message": "T. Bertolini recebe 5s por causar o toque."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "kowalski",
+              "otherDriverId": "ferraz",
+              "message": "M. Kowalski ultrapassa D. Ferraz e assume a 7ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "pires",
+              "otherDriverId": "player",
+              "message": "G. Pires ultrapassa T. Desafio e assume a 17ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "teixeira",
+              "otherDriverId": "duarte",
+              "message": "N. Teixeira ultrapassa S. Duarte e assume a 19ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "teixeira",
+              "otherDriverId": "player",
+              "message": "N. Teixeira ultrapassa T. Desafio e assume a 18ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "player",
+              "message": "S. Duarte ultrapassa T. Desafio e assume a 19ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "teixeira",
+              "message": "S. Duarte ultrapassa N. Teixeira e assume a 18ª posição."
+            },
+            {
+              "lap": 8,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "cardoso",
+              "message": "A. Mendes ultrapassa B. Cardoso e assume a 11ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "sato",
+              "otherDriverId": "bertolini",
+              "message": "G. Sato ultrapassa T. Bertolini e assume a 5ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "collision",
+              "driverId": "schneider",
+              "otherDriverId": "ferraz",
+              "message": "V. Schneider toca em D. Ferraz. Os dois perdem tempo e saem com danos."
+            },
+            {
+              "lap": 9,
+              "type": "penalty",
+              "driverId": "schneider",
+              "otherDriverId": "ferraz",
+              "message": "V. Schneider recebe 5s por causar o toque."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "cardoso",
+              "message": "P. Alves ultrapassa B. Cardoso e assume a 12ª posição."
+            },
+            {
+              "lap": 10,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "wagner",
+              "message": "D. Moura ultrapassa F. Wagner e assume a 15ª posição."
+            },
+            {
+              "lap": 11,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "paredes",
+              "message": "A. Mendes ultrapassa E. Paredes e assume a 10ª posição."
+            },
+            {
+              "lap": 13,
+              "type": "error",
+              "driverId": "kowalski",
+              "message": "M. Kowalski erra a freada e perde 1.9s."
+            },
+            {
+              "lap": 13,
+              "type": "overtake",
+              "driverId": "ferraz",
+              "otherDriverId": "kowalski",
+              "message": "D. Ferraz ultrapassa M. Kowalski e assume a 7ª posição."
+            },
+            {
+              "lap": 13,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "schneider",
+              "message": "A. Mendes ultrapassa V. Schneider e assume a 9ª posição."
+            },
+            {
+              "lap": 13,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "paredes",
+              "message": "P. Alves ultrapassa E. Paredes e assume a 11ª posição."
+            },
+            {
+              "lap": 14,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "alves",
+              "message": "E. Paredes ultrapassa P. Alves e assume a 11ª posição."
+            },
+            {
+              "lap": 16,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "monteiro",
+              "message": "L. Andrade ultrapassa R. Monteiro e assume a 1ª posição."
+            },
+            {
+              "lap": 17,
+              "type": "overtake",
+              "driverId": "monteiro",
+              "otherDriverId": "andrade",
+              "message": "R. Monteiro ultrapassa L. Andrade e assume a 1ª posição."
+            },
+            {
+              "lap": 17,
+              "type": "overtake",
+              "driverId": "player",
+              "otherDriverId": "teixeira",
+              "message": "T. Desafio ultrapassa N. Teixeira e assume a 19ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "paredes",
+              "message": "P. Alves ultrapassa E. Paredes e assume a 11ª posição."
+            },
+            {
+              "lap": 19,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "cardoso",
+              "message": "L. Rocha ultrapassa B. Cardoso e assume a 13ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "monteiro",
+              "message": "L. Andrade ultrapassa R. Monteiro e assume a 1ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "schneider",
+              "message": "P. Alves ultrapassa V. Schneider e assume a 10ª posição."
+            },
+            {
+              "lap": 22,
+              "type": "overtake",
+              "driverId": "teixeira",
+              "otherDriverId": "player",
+              "message": "N. Teixeira ultrapassa T. Desafio e assume a 19ª posição."
+            },
+            {
+              "lap": 22,
+              "type": "overtake",
+              "driverId": "teixeira",
+              "otherDriverId": "duarte",
+              "message": "N. Teixeira ultrapassa S. Duarte e assume a 18ª posição."
+            },
+            {
+              "lap": 23,
+              "type": "finish",
+              "driverId": "andrade",
+              "message": "Bandeirada! Fim de corrida."
+            }
+          ],
+          "safetyCars": 0,
+          "virtualSafetyCars": 0,
+          "redFlags": 0,
+          "teamOrders": [],
+          "moments": [
+            {
+              "lap": 1,
+              "kind": "start",
+              "option": "outside",
+              "chance": 0.333,
+              "success": false,
+              "auto": true,
+              "rivalId": "wagner",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Por fora faltou aderência: você abriu e perdeu tempo."
+            },
+            {
+              "lap": 8,
+              "kind": "attack",
+              "option": "wait",
+              "chance": 0.212,
+              "success": false,
+              "auto": true,
+              "rivalId": "teixeira",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "N. Teixeira não errou: você segue atrás, com o pneu poupado."
+            },
+            {
+              "lap": 15,
+              "kind": "attack",
+              "option": "wait",
+              "chance": 0.239,
+              "success": false,
+              "auto": true,
+              "rivalId": "teixeira",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "N. Teixeira não errou: você segue atrás, com o pneu poupado."
+            },
+            {
+              "lap": 23,
+              "kind": "lastLap",
+              "option": "secure",
+              "chance": 0.919,
+              "success": false,
+              "auto": true,
+              "rivalId": "duarte",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Um erro pequeno na última volta custou tempo."
+            }
+          ]
+        },
+        "goals": [
+          {
+            "kind": "team",
+            "position": 16,
+            "targetId": null,
+            "label": "Garagem Nova Kart",
+            "origin": null,
+            "met": false
+          }
+        ]
+      },
+      {
+        "season": 1,
+        "round": 3,
+        "trackId": "cerrado-paulista",
+        "date": "2027-04-19",
+        "practice": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 36
+          },
+          "entries": [
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "program": "setup",
+              "bestLap": 50.468,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.978,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "program": "longRun",
+              "bestLap": 50.555,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.483,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "program": "longRun",
+              "bestLap": 50.569,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.787,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "program": "longRun",
+              "bestLap": 50.57,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.617,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "program": "longRun",
+              "bestLap": 50.617,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.887,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "program": "setup",
+              "bestLap": 50.621,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.758,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "program": "setup",
+              "bestLap": 50.642,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.441,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "program": "longRun",
+              "bestLap": 50.672,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.6,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "program": "longRun",
+              "bestLap": 50.691,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.706,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "program": "setup",
+              "bestLap": 50.7,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.735,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "program": "longRun",
+              "bestLap": 50.713,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.739,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "program": "longRun",
+              "bestLap": 50.723,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.565,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "program": "longRun",
+              "bestLap": 50.738,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.623,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "program": "setup",
+              "bestLap": 50.772,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.673,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "program": "longRun",
+              "bestLap": 50.772,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.562,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "program": "setup",
+              "bestLap": 50.806,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.274,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "program": "longRun",
+              "bestLap": 50.807,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.835,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "program": "setup",
+              "bestLap": 50.816,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.35,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "program": "longRun",
+              "bestLap": 50.867,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.371,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 0.85
+              }
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "program": "setup",
+              "bestLap": 50.939,
+              "lapsCompleted": 12,
+              "modifiers": {
+                "setupScore": 0.538,
+                "qualifyingBonus": 0,
+                "tyreWearFactor": 1
+              }
+            }
+          ]
+        },
+        "qualifying": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 32
+          },
+          "entries": [
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [50.347, 50.402, 50.436],
+              "bestLap": 50.347,
+              "position": 1,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "approach": "attack",
+              "attempts": [50.504, 50.487, 50.383],
+              "bestLap": 50.383,
+              "position": 2,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "approach": "balanced",
+              "attempts": [50.485, 50.42, 50.583],
+              "bestLap": 50.42,
+              "position": 3,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [50.55, 50.428, 50.486],
+              "bestLap": 50.428,
+              "position": 4,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [50.44, 50.513, 50.535],
+              "bestLap": 50.44,
+              "position": 5,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [50.51, 50.496, 50.477],
+              "bestLap": 50.477,
+              "position": 6,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "approach": "balanced",
+              "attempts": [50.546, 50.493, 50.618],
+              "bestLap": 50.493,
+              "position": 7,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [50.544, 50.579, 50.569],
+              "bestLap": 50.544,
+              "position": 8,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [50.679, 50.547, 50.689],
+              "bestLap": 50.547,
+              "position": 9,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "approach": "balanced",
+              "attempts": [50.675, 50.73, 50.578],
+              "bestLap": 50.578,
+              "position": 10,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "approach": "balanced",
+              "attempts": [50.74, 50.593, null],
+              "bestLap": 50.593,
+              "position": 11,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "approach": "balanced",
+              "attempts": [50.615, 50.733, 50.653],
+              "bestLap": 50.615,
+              "position": 12,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [50.784, 50.74, 50.639],
+              "bestLap": 50.639,
+              "position": 13,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "approach": "balanced",
+              "attempts": [50.877, 50.874, 50.65],
+              "bestLap": 50.65,
+              "position": 14,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "approach": "balanced",
+              "attempts": [50.818, 50.7, 50.726],
+              "bestLap": 50.7,
+              "position": 15,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "approach": "balanced",
+              "attempts": [50.897, 50.859, 50.733],
+              "bestLap": 50.733,
+              "position": 16,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "approach": "balanced",
+              "attempts": [50.811, 50.738, 50.771],
+              "bestLap": 50.738,
+              "position": 17,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "approach": "safe",
+              "attempts": [51.146, 50.965, 50.769],
+              "bestLap": 50.769,
+              "position": 18,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "approach": "balanced",
+              "attempts": [50.885, 50.907, 50.812],
+              "bestLap": 50.812,
+              "position": 19,
+              "gridPenalty": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "approach": "safe",
+              "attempts": [51.069, 50.959, 50.887],
+              "bestLap": 50.887,
+              "position": 20,
+              "gridPenalty": 0
+            }
+          ]
+        },
+        "race": {
+          "weather": {
+            "condition": "dry",
+            "wetness": 0,
+            "trackTemp": 31
+          },
+          "totalLaps": 21,
+          "entries": [
+            {
+              "driverId": "monteiro",
+              "teamId": "trovao",
+              "position": 1,
+              "grid": 1,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1063.099,
+              "bestLap": 50.225,
+              "overtakes": 1,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 27
+            },
+            {
+              "driverId": "andrade",
+              "teamId": "vortex",
+              "position": 2,
+              "grid": 5,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1064.97,
+              "bestLap": 50.354,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 18
+            },
+            {
+              "driverId": "lima",
+              "teamId": "falcao",
+              "position": 3,
+              "grid": 2,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1065.15,
+              "bestLap": 50.483,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 15
+            },
+            {
+              "driverId": "nogueira",
+              "teamId": "atlantico",
+              "position": 4,
+              "grid": 6,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1066.916,
+              "bestLap": 50.412,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 12
+            },
+            {
+              "driverId": "sato",
+              "teamId": "trovao",
+              "position": 5,
+              "grid": 3,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1067.376,
+              "bestLap": 50.447,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 10
+            },
+            {
+              "driverId": "kowalski",
+              "teamId": "vortex",
+              "position": 6,
+              "grid": 7,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1067.937,
+              "bestLap": 50.528,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 8
+            },
+            {
+              "driverId": "paredes",
+              "teamId": "riogrande",
+              "position": 7,
+              "grid": 8,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1068.785,
+              "bestLap": 50.361,
+              "overtakes": 2,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 6
+            },
+            {
+              "driverId": "ferraz",
+              "teamId": "serra",
+              "position": 8,
+              "grid": 4,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1069.825,
+              "bestLap": 50.486,
+              "overtakes": 2,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 4
+            },
+            {
+              "driverId": "bertolini",
+              "teamId": "serra",
+              "position": 9,
+              "grid": 12,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1070.005,
+              "bestLap": 50.407,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 2
+            },
+            {
+              "driverId": "cardoso",
+              "teamId": "falcao",
+              "position": 10,
+              "grid": 10,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1070.305,
+              "bestLap": 50.633,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 1
+            },
+            {
+              "driverId": "wagner",
+              "teamId": "pampa",
+              "position": 11,
+              "grid": 9,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1072.213,
+              "bestLap": 50.636,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "schneider",
+              "teamId": "riogrande",
+              "position": 12,
+              "grid": 15,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1072.852,
+              "bestLap": 50.595,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "moura",
+              "teamId": "garagem",
+              "position": 13,
+              "grid": 13,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1073.032,
+              "bestLap": 50.627,
+              "overtakes": 4,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "alves",
+              "teamId": "pampa",
+              "position": 14,
+              "grid": 14,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1073.573,
+              "bestLap": 50.779,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "pires",
+              "teamId": "cerrado",
+              "position": 15,
+              "grid": 17,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1073.764,
+              "bestLap": 50.65,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "mendes",
+              "teamId": "atlantico",
+              "position": 16,
+              "grid": 11,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1074.053,
+              "bestLap": 50.571,
+              "overtakes": 2,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "rocha",
+              "teamId": "horizonte",
+              "position": 17,
+              "grid": 16,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1077.024,
+              "bestLap": 50.733,
+              "overtakes": 3,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "duarte",
+              "teamId": "horizonte",
+              "position": 18,
+              "grid": 20,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1077.283,
+              "bestLap": 50.646,
+              "overtakes": 3,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "teixeira",
+              "teamId": "cerrado",
+              "position": 19,
+              "grid": 18,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1080.848,
+              "bestLap": 50.957,
+              "overtakes": 1,
+              "errors": 0,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0,
+              "injured": false,
+              "points": 0
+            },
+            {
+              "driverId": "player",
+              "teamId": "garagem",
+              "position": 20,
+              "grid": 19,
+              "status": "finished",
+              "lapsCompleted": 21,
+              "totalTime": 1089.607,
+              "bestLap": 50.936,
+              "overtakes": 0,
+              "errors": 1,
+              "pitStops": 0,
+              "penaltySeconds": 0,
+              "penaltyPoints": 0,
+              "damage": 0.14,
+              "injured": false,
+              "points": 0
+            }
+          ],
+          "fastestLap": {
+            "driverId": "monteiro",
+            "time": 50.225,
+            "lap": 4
+          },
+          "events": [
+            {
+              "lap": 1,
+              "type": "start",
+              "driverId": "monteiro",
+              "message": "Largada! R. Monteiro lidera a primeira volta."
+            },
+            {
+              "lap": 1,
+              "type": "error",
+              "driverId": "rocha",
+              "message": "L. Rocha erra a freada e perde 1.8s."
+            },
+            {
+              "lap": 1,
+              "type": "spin",
+              "driverId": "player",
+              "message": "T. Desafio roda e perde 8.8s."
+            },
+            {
+              "lap": 1,
+              "type": "damage",
+              "driverId": "player",
+              "message": "T. Desafio danifica o carro na rodada."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "ferraz",
+              "message": "L. Andrade ultrapassa D. Ferraz e assume a 4ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "cardoso",
+              "otherDriverId": "wagner",
+              "message": "B. Cardoso ultrapassa F. Wagner e assume a 9ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "mendes",
+              "message": "T. Bertolini ultrapassa A. Mendes e assume a 11ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "pires",
+              "otherDriverId": "rocha",
+              "message": "G. Pires ultrapassa L. Rocha e assume a 16ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "teixeira",
+              "otherDriverId": "rocha",
+              "message": "N. Teixeira ultrapassa L. Rocha e assume a 17ª posição."
+            },
+            {
+              "lap": 1,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "rocha",
+              "message": "S. Duarte ultrapassa L. Rocha e assume a 18ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "error",
+              "driverId": "monteiro",
+              "message": "R. Monteiro erra a freada e perde 0.9s."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "lima",
+              "otherDriverId": "monteiro",
+              "message": "H. Lima ultrapassa R. Monteiro e assume a 1ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "wagner",
+              "message": "T. Bertolini ultrapassa F. Wagner e assume a 10ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "wagner",
+              "message": "A. Mendes ultrapassa F. Wagner e assume a 11ª posição."
+            },
+            {
+              "lap": 2,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "alves",
+              "message": "V. Schneider ultrapassa P. Alves e assume a 14ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "wagner",
+              "message": "D. Moura ultrapassa F. Wagner e assume a 12ª posição."
+            },
+            {
+              "lap": 3,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "teixeira",
+              "message": "S. Duarte ultrapassa N. Teixeira e assume a 17ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "monteiro",
+              "otherDriverId": "lima",
+              "message": "R. Monteiro ultrapassa H. Lima e assume a 1ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "sato",
+              "message": "L. Andrade ultrapassa G. Sato e assume a 3ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "nogueira",
+              "otherDriverId": "ferraz",
+              "message": "C. Nogueira ultrapassa D. Ferraz e assume a 5ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "moura",
+              "message": "F. Wagner ultrapassa D. Moura e assume a 12ª posição."
+            },
+            {
+              "lap": 4,
+              "type": "fastestLap",
+              "driverId": "monteiro",
+              "message": "R. Monteiro marca a volta mais rápida: 50.225s."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "kowalski",
+              "otherDriverId": "ferraz",
+              "message": "M. Kowalski ultrapassa D. Ferraz e assume a 6ª posição."
+            },
+            {
+              "lap": 5,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "cardoso",
+              "message": "T. Bertolini ultrapassa B. Cardoso e assume a 9ª posição."
+            },
+            {
+              "lap": 6,
+              "type": "error",
+              "driverId": "ferraz",
+              "message": "D. Ferraz erra a freada e perde 0.8s."
+            },
+            {
+              "lap": 6,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "ferraz",
+              "message": "E. Paredes ultrapassa D. Ferraz e assume a 7ª posição."
+            },
+            {
+              "lap": 7,
+              "type": "overtake",
+              "driverId": "sato",
+              "otherDriverId": "andrade",
+              "message": "G. Sato ultrapassa L. Andrade e assume a 3ª posição."
+            },
+            {
+              "lap": 8,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "sato",
+              "message": "L. Andrade ultrapassa G. Sato e assume a 3ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "nogueira",
+              "otherDriverId": "sato",
+              "message": "C. Nogueira ultrapassa G. Sato e assume a 4ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "ferraz",
+              "otherDriverId": "paredes",
+              "message": "D. Ferraz ultrapassa E. Paredes e assume a 7ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "wagner",
+              "message": "D. Moura ultrapassa F. Wagner e assume a 12ª posição."
+            },
+            {
+              "lap": 9,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "teixeira",
+              "message": "L. Rocha ultrapassa N. Teixeira e assume a 18ª posição."
+            },
+            {
+              "lap": 10,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "moura",
+              "message": "F. Wagner ultrapassa D. Moura e assume a 12ª posição."
+            },
+            {
+              "lap": 11,
+              "type": "overtake",
+              "driverId": "paredes",
+              "otherDriverId": "ferraz",
+              "message": "E. Paredes ultrapassa D. Ferraz e assume a 7ª posição."
+            },
+            {
+              "lap": 11,
+              "type": "overtake",
+              "driverId": "bertolini",
+              "otherDriverId": "ferraz",
+              "message": "T. Bertolini ultrapassa D. Ferraz e assume a 8ª posição."
+            },
+            {
+              "lap": 11,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "duarte",
+              "message": "L. Rocha ultrapassa S. Duarte e assume a 17ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "error",
+              "driverId": "mendes",
+              "message": "A. Mendes erra a freada e perde 2.0s."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "wagner",
+              "otherDriverId": "mendes",
+              "message": "F. Wagner ultrapassa A. Mendes e assume a 11ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "mendes",
+              "message": "D. Moura ultrapassa A. Mendes e assume a 12ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "mendes",
+              "message": "V. Schneider ultrapassa A. Mendes e assume a 13ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "alves",
+              "otherDriverId": "mendes",
+              "message": "P. Alves ultrapassa A. Mendes e assume a 14ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "pires",
+              "otherDriverId": "mendes",
+              "message": "G. Pires ultrapassa A. Mendes e assume a 15ª posição."
+            },
+            {
+              "lap": 12,
+              "type": "overtake",
+              "driverId": "duarte",
+              "otherDriverId": "rocha",
+              "message": "S. Duarte ultrapassa L. Rocha e assume a 17ª posição."
+            },
+            {
+              "lap": 16,
+              "type": "overtake",
+              "driverId": "rocha",
+              "otherDriverId": "duarte",
+              "message": "L. Rocha ultrapassa S. Duarte e assume a 17ª posição."
+            },
+            {
+              "lap": 17,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "moura",
+              "message": "V. Schneider ultrapassa D. Moura e assume a 12ª posição."
+            },
+            {
+              "lap": 20,
+              "type": "overtake",
+              "driverId": "moura",
+              "otherDriverId": "schneider",
+              "message": "D. Moura ultrapassa V. Schneider e assume a 12ª posição."
+            },
+            {
+              "lap": 20,
+              "type": "overtake",
+              "driverId": "mendes",
+              "otherDriverId": "pires",
+              "message": "A. Mendes ultrapassa G. Pires e assume a 15ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "andrade",
+              "otherDriverId": "lima",
+              "message": "L. Andrade ultrapassa H. Lima e assume a 2ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "ferraz",
+              "otherDriverId": "bertolini",
+              "message": "D. Ferraz ultrapassa T. Bertolini e assume a 8ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "schneider",
+              "otherDriverId": "moura",
+              "message": "V. Schneider ultrapassa D. Moura e assume a 12ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "overtake",
+              "driverId": "pires",
+              "otherDriverId": "mendes",
+              "message": "G. Pires ultrapassa A. Mendes e assume a 15ª posição."
+            },
+            {
+              "lap": 21,
+              "type": "finish",
+              "driverId": "monteiro",
+              "message": "Bandeirada! Fim de corrida."
+            }
+          ],
+          "safetyCars": 0,
+          "virtualSafetyCars": 0,
+          "redFlags": 0,
+          "teamOrders": [],
+          "moments": [
+            {
+              "lap": 1,
+              "kind": "start",
+              "option": "outside",
+              "chance": 0.336,
+              "success": false,
+              "auto": true,
+              "rivalId": "teixeira",
+              "outcome": "lost",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Por fora faltou aderência: você abriu e perdeu tempo."
+            },
+            {
+              "lap": 21,
+              "kind": "lastLap",
+              "option": "secure",
+              "chance": 0.919,
+              "success": true,
+              "auto": true,
+              "outcome": "won",
+              "contact": false,
+              "penaltySeconds": 0,
+              "message": "Carro em casa: posição garantida."
+            }
+          ]
+        },
+        "goals": [
+          {
+            "kind": "team",
+            "position": 16,
+            "targetId": null,
+            "label": "Garagem Nova Kart",
+            "origin": null,
+            "met": false
+          }
+        ]
+      }
+    ],
+    "adjustments": [],
+    "gridPenalties": {},
+    "playerSeasonStartAttributes": {
+      "pace": 74,
+      "consistency": 59,
+      "overtaking": 62,
+      "defending": 57,
+      "focus": 57,
+      "racecraft": 54,
+      "tyreManagement": 54,
+      "wetSkill": 69,
+      "experience": 20
+    },
+    "trainingIntensity": "normal",
+    "contract": {
+      "teamId": "garagem",
+      "categoryId": "kart-regional",
+      "role": "second",
+      "startSeason": 1,
+      "endSeason": 1,
+      "salary": 0,
+      "seatCost": 12000,
+      "bonuses": {
+        "win": 0,
+        "podium": 0,
+        "point": 0,
+        "title": 0
+      },
+      "clauses": {
+        "releaseFee": 0,
+        "performanceTarget": null
+      }
+    },
+    "finance": {
+      "cash": 3520,
+      "fixedIncome": 0,
+      "equityFund": 0,
+      "seasonTotals": {
+        "sponsors": 6000,
+        "seat": -3600,
+        "living": -1800,
+        "training": -900,
+        "travel": -900,
+        "equipment": -900,
+        "family": -9000,
+        "event": -600,
+        "damage": -280
+      },
+      "transactions": [
+        {
+          "season": 1,
+          "round": 3,
+          "key": "damage",
+          "amount": -280,
+          "label": "Conta de danos"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "equipment",
+          "amount": -300,
+          "label": "Equipamento"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "travel",
+          "amount": -300,
+          "label": "Viagem da etapa"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "training",
+          "amount": -300,
+          "label": "Programa de treino"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "living",
+          "amount": -600,
+          "label": "Custo de vida e estrutura"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "seat",
+          "amount": -1200,
+          "label": "Parcela da vaga"
+        },
+        {
+          "season": 1,
+          "round": 3,
+          "key": "sponsors",
+          "amount": 2000,
+          "label": "Apoio da família"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "family",
+          "amount": -8000,
+          "label": "Mudança para São Paulo"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "event",
+          "amount": -300,
+          "label": "As placas de freada ficaram borradas"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "family",
+          "amount": -500,
+          "label": "Viagens do interior"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "equipment",
+          "amount": -300,
+          "label": "Equipamento"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "travel",
+          "amount": -300,
+          "label": "Viagem da etapa"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "training",
+          "amount": -300,
+          "label": "Programa de treino"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "living",
+          "amount": -600,
+          "label": "Custo de vida e estrutura"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "seat",
+          "amount": -1200,
+          "label": "Parcela da vaga"
+        },
+        {
+          "season": 1,
+          "round": 2,
+          "key": "sponsors",
+          "amount": 2000,
+          "label": "Apoio da família"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "event",
+          "amount": -300,
+          "label": "Radar vermelho para o fim de semana"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "family",
+          "amount": -500,
+          "label": "Viagens do interior"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "equipment",
+          "amount": -300,
+          "label": "Equipamento"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "travel",
+          "amount": -300,
+          "label": "Viagem da etapa"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "training",
+          "amount": -300,
+          "label": "Programa de treino"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "living",
+          "amount": -600,
+          "label": "Custo de vida e estrutura"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "seat",
+          "amount": -1200,
+          "label": "Parcela da vaga"
+        },
+        {
+          "season": 1,
+          "round": 1,
+          "key": "sponsors",
+          "amount": 2000,
+          "label": "Apoio da família"
+        }
+      ],
+      "reports": [],
+      "stocks": [],
+      "stockPrices": {
+        "banco-box": 42.74,
+        "tecnopneu": 29.71,
+        "apex-energia": 71.3,
+        "veloce-motors": 121.07,
+        "pista-midia": 21.21,
+        "grid-tech": 79.56
+      },
+      "properties": [],
+      "businesses": [],
+      "stakes": [],
+      "loans": [],
+      "lifestyle": "frugal"
+    },
+    "sponsors": [
+      {
+        "id": "family",
+        "name": "Apoio da família",
+        "tier": 0,
+        "perSeason": 20000,
+        "podiumBonus": 0,
+        "endSeason": 3,
+        "satisfaction": 100,
+        "targetPosition": 20
+      }
+    ],
+    "academy": null,
+    "license": {
+      "history": [],
+      "penaltyPoints": 0,
+      "banRounds": 0
+    },
+    "relations": {
+      "teamTrust": 50.3,
+      "teammate": 49,
+      "rivalries": {
+        "wagner": 3,
+        "moura": 3
+      },
+      "rivalryLog": []
+    },
+    "marketInterest": {
+      "kart-regional:trovao": 15.1,
+      "kart-regional:vortex": 15.1,
+      "kart-regional:serra": 15.1,
+      "kart-regional:falcao": 15.1,
+      "kart-regional:riogrande": 17.2,
+      "kart-regional:atlantico": 17.2,
+      "kart-regional:pampa": 25,
+      "kart-regional:horizonte": 28.1,
+      "kart-regional:cerrado": 40.2,
+      "kart-regional:garagem": 46.4,
+      "kart-national:kart-national-aguia-racing": 16.5,
+      "kart-national:kart-national-meridional-kart": 16.5,
+      "kart-national:kart-national-tupi-motorsport": 16.5,
+      "kart-national:kart-national-ipe-competicoes": 16.5,
+      "kart-national:kart-national-corsa-brasil": 16.5,
+      "kart-national:kart-national-litoral-racing-team": 16.5,
+      "kart-national:kart-national-sertao-kart": 16.5,
+      "kart-national:kart-national-paulista-speed": 16.5,
+      "kart-national:kart-national-arara-azul-racing": 18.6,
+      "kart-national:kart-national-nova-era-kart": 18.9
+    },
+    "pendingEvents": [],
+    "eventLog": [
+      {
+        "id": "s1-r3-estreia-na-categoria",
+        "definitionId": "story:estreia-na-categoria",
+        "category": "track",
+        "season": 1,
+        "round": 3,
+        "title": "Primeiras corridas no Campeonato Regional de Kart",
+        "choiceLabel": "Ouvir o conselho do mecânico com atenção",
+        "outcome": "O conselho é simples: menos pressa, mais quilometragem. Você aprende rápido, mesmo com a sensação de estar sempre um passo atrás."
+      },
+      {
+        "id": "s1-r2-birth-move",
+        "definitionId": "birth-move",
+        "category": "family",
+        "season": 1,
+        "round": 2,
+        "title": "Mudança para São Paulo",
+        "choiceLabel": "Mudar com a família",
+        "outcome": "A família aluga uma casa pequena na capital. O começo é difícil, mas vocês estão juntos."
+      },
+      {
+        "id": "s1-r2-chefe-cobra-resultado",
+        "definitionId": "story:chefe-cobra-resultado",
+        "category": "career",
+        "season": 1,
+        "round": 2,
+        "title": "Portas fechadas no escritório do chefe",
+        "choiceLabel": "Pedir mais algumas etapas para virar o jogo",
+        "outcome": "O chefe concede o prazo, mas o tom da conversa acompanha você até em casa."
+      },
+      {
+        "id": "s1-r2-visao-e-reflexos",
+        "definitionId": "story:visao-e-reflexos",
+        "category": "health",
+        "season": 1,
+        "round": 2,
+        "title": "As placas de freada ficaram borradas",
+        "choiceLabel": "Fazer o exame de vista e encomendar lentes de contato",
+        "outcome": "As lentes custam caro e coçam na primeira semana, mas as placas voltam a aparecer nítidas e cedo."
+      },
+      {
+        "id": "s1-r1-chuva-na-previsao",
+        "definitionId": "story:chuva-na-previsao",
+        "category": "track",
+        "season": 1,
+        "round": 1,
+        "title": "Radar vermelho para o fim de semana",
+        "choiceLabel": "Alugar uma pista e treinar com o asfalto molhado",
+        "outcome": "Molhar a pista alugada custa uma taxa extra, mas cada volta ensina alguma coisa."
+      }
+    ],
+    "offseason": null,
+    "history": [],
+    "seasonTrend": [],
+    "family": {
+      "partner": null,
+      "children": [],
+      "divorces": 0
+    },
+    "dynasty": {
+      "generation": 1,
+      "surname": "Desafio",
+      "lineage": [
+        {
+          "generation": 1,
+          "driverId": "player",
+          "name": "Teo Desafio",
+          "bornYear": 2012,
+          "fromSeason": 1,
+          "toSeason": null,
+          "endReason": null,
+          "bestCategoryId": "kart-regional",
+          "titles": 0,
+          "wins": 0,
+          "peakReputation": 10,
+          "netWorthPassed": null,
+          "traits": [],
+          "partnerName": null,
+          "path": null
+        }
+      ],
+      "relatives": [],
+      "elders": []
+    },
+    "management": null,
+    "executiveOffseason": null,
+    "executiveLog": [],
+    "succession": null,
+    "tutorial": {
+      "done": [],
+      "dismissed": false
+    },
+    "birth": {
+      "driverId": "player",
+      "origin": "humble",
+      "rerolls": 0,
+      "hometownId": "presidente-prudente",
+      "region": "interior",
+      "parents": {
+        "mother": "manicure",
+        "father": "servente-de-obra"
+      },
+      "savings": 15500,
+      "support": {
+        "perSeason": 20000,
+        "seasons": 3
+      },
+      "aptitudes": {
+        "reflexes": 50,
+        "physique": 62,
+        "intelligence": 51,
+        "composure": 58,
+        "charisma": 51
+      },
+      "traits": [
+        {
+          "id": "rainMaster",
+          "revealedSeason": null,
+          "revealedRound": null
+        },
+        {
+          "id": "slowLearner",
+          "revealedSeason": null,
+          "revealedRound": null
+        },
+        {
+          "id": "qualifyingKing",
+          "revealedSeason": 1,
+          "revealedRound": 1
+        }
+      ],
+      "movedSeason": 1
+    },
+    "hub": {
+      "id": "sao-paulo",
+      "arrivedSeason": 1
+    },
+    "investor": null,
+    "crowdfund": null,
+    "sideJob": "none",
+    "noDoorSeasons": 0,
+    "story": {
+      "driverId": "player",
+      "seen": [
+        {
+          "key": "chuva-na-previsao#1",
+          "season": 1,
+          "round": 1
+        },
+        {
+          "key": "visao-e-reflexos#0",
+          "season": 1,
+          "round": 2
+        },
+        {
+          "key": "chefe-cobra-resultado#0",
+          "season": 1,
+          "round": 2
+        },
+        {
+          "key": "birth-move#0",
+          "season": 1,
+          "round": 2
+        },
+        {
+          "key": "estreia-na-categoria#0",
+          "season": 1,
+          "round": 3
+        }
+      ],
+      "flags": [],
+      "people": [],
+      "chains": []
+    },
+    "transition": null,
+    "retiredSeason": null,
+    "milestones": [],
+    "shop": {
+      "cashPacks": [],
+      "adRewards": {
+        "season": 1,
+        "sponsorOffers": 0,
+        "recoveries": 0
+      },
+      "momentRetryTokens": 0
+    },
+    "gameMode": {
+      "kind": "challenge",
+      "challengeId": "topo-antes-dos-22",
+      "status": "active",
+      "endedSeason": null
+    },
+    "inbox": [
+      {
+        "id": "s1-r3-estreia-na-categoria-outcome",
+        "date": "2027-04-19",
+        "category": "media",
+        "title": "Primeiras corridas no Campeonato Regional de Kart",
+        "body": "Você escolheu: Ouvir o conselho do mecânico com atenção. O conselho é simples: menos pressa, mais quilometragem. Você aprende rápido, mesmo com a sensação de estar sempre um passo atrás."
+      },
+      {
+        "id": "s1-r3-training",
+        "date": "2027-04-19",
+        "category": "training",
+        "title": "Relatório de evolução (Equilibrado)",
+        "body": "Evolução após a etapa: Experiência +1,3, Consistência +0,3, Velocidade +0,3, Concentração +0,3, Ultrapassagem +0,2, Defesa +0,2, Inteligência de corrida +0,2, Gestão de pneus +0,2, Chuva +0,2."
+      },
+      {
+        "id": "s1-r3-team",
+        "date": "2027-04-19",
+        "category": "team",
+        "title": "Garagem Nova Kart: avaliação da etapa",
+        "body": "A equipe esperava mais. A meta é terminar a temporada entre os 16 primeiros. Confiança da equipe em você: 50/100."
+      },
+      {
+        "id": "s1-r3-race",
+        "date": "2027-04-19",
+        "category": "race",
+        "title": "Etapa 3: Kartódromo Cerrado Paulista",
+        "body": "Você terminou em 20º, largando de 19º, e somou 0 pontos. Vencedor: Rafael Monteiro. No campeonato, você é o 17º, com 0 pontos."
+      },
+      {
+        "id": "s1-r2-birth-move-outcome",
+        "date": "2027-03-29",
+        "category": "media",
+        "title": "Mudança para São Paulo",
+        "body": "Você escolheu: Mudar com a família. A família aluga uma casa pequena na capital. O começo é difícil, mas vocês estão juntos."
+      },
+      {
+        "id": "s1-r2-chefe-cobra-resultado-outcome",
+        "date": "2027-03-29",
+        "category": "media",
+        "title": "Portas fechadas no escritório do chefe",
+        "body": "Você escolheu: Pedir mais algumas etapas para virar o jogo. O chefe concede o prazo, mas o tom da conversa acompanha você até em casa."
+      },
+      {
+        "id": "s1-r2-visao-e-reflexos-outcome",
+        "date": "2027-03-29",
+        "category": "media",
+        "title": "As placas de freada ficaram borradas",
+        "body": "Você escolheu: Fazer o exame de vista e encomendar lentes de contato. As lentes custam caro e coçam na primeira semana, mas as placas voltam a aparecer nítidas e cedo."
+      },
+      {
+        "id": "s1-r2-training",
+        "date": "2027-03-29",
+        "category": "training",
+        "title": "Relatório de evolução (Equilibrado)",
+        "body": "Evolução após a etapa: Experiência +1,3, Defesa +0,3, Consistência +0,3, Chuva +0,2, Concentração +0,2, Inteligência de corrida +0,2, Velocidade +0,2, Ultrapassagem +0,2, Gestão de pneus +0,2."
+      },
+      {
+        "id": "s1-r2-team",
+        "date": "2027-03-29",
+        "category": "team",
+        "title": "Garagem Nova Kart: avaliação da etapa",
+        "body": "A equipe esperava mais. A meta é terminar a temporada entre os 16 primeiros. Confiança da equipe em você: 52/100."
+      },
+      {
+        "id": "s1-r2-race",
+        "date": "2027-03-29",
+        "category": "race",
+        "title": "Etapa 2: Kartódromo das Represas",
+        "body": "Você terminou em 19º, largando de 16º, e somou 0 pontos. Vencedor: Lucas Andrade. No campeonato, você é o 15º, com 0 pontos."
+      },
+      {
+        "id": "s1-r1-chuva-na-previsao-outcome",
+        "date": "2027-03-08",
+        "category": "media",
+        "title": "Radar vermelho para o fim de semana",
+        "body": "Você escolheu: Alugar uma pista e treinar com o asfalto molhado. Molhar a pista alugada custa uma taxa extra, mas cada volta ensina alguma coisa."
+      },
+      {
+        "id": "s1-r1-trait-qualifyingKing",
+        "date": "2027-03-08",
+        "category": "race",
+        "title": "Talento descoberto: Voa na classificação",
+        "body": "Encontra um décimo a mais na volta lançada. Ficou claro numa classificação à frente do companheiro de equipe. A ficha do piloto já mostra."
+      },
+      {
+        "id": "s1-r1-training",
+        "date": "2027-03-08",
+        "category": "training",
+        "title": "Relatório de evolução (Equilibrado)",
+        "body": "Evolução após a etapa: Experiência +1,3, Ultrapassagem +0,3, Inteligência de corrida +0,3, Consistência +0,2, Gestão de pneus +0,2, Chuva +0,2, Defesa +0,2, Concentração +0,2, Velocidade +0,2."
+      },
+      {
+        "id": "s1-r1-team",
+        "date": "2027-03-08",
+        "category": "team",
+        "title": "Garagem Nova Kart: avaliação da etapa",
+        "body": "A equipe está empolgada: um resultado acima do que o kart costuma entregar. Confiança da equipe em você: 55/100."
+      },
+      {
+        "id": "s1-r1-race",
+        "date": "2027-03-08",
+        "category": "race",
+        "title": "Etapa 1: Kartódromo Vale do Sol",
+        "body": "Você terminou em 11º, largando de 14º, e somou 0 pontos. Vencedor: Rafael Monteiro. No campeonato, você é o 11º, com 0 pontos."
+      },
+      {
+        "id": "s1-mode",
+        "date": "2027-03-08",
+        "category": "season",
+        "title": "Desafio: No topo antes dos 22",
+        "body": "Dispute uma etapa do Grand Prix Mundial antes de completar 22 anos. A carreira começa como todas: família humilde, kart regional. Vale largar: não é preciso pontuar. O desafio é de quem começa a carreira: se você deixar as pistas antes de cumprir, perdeu. Até o fim da temporada em que você tem 21 anos."
+      },
+      {
+        "id": "s1-welcome",
+        "date": "2027-03-08",
+        "category": "team",
+        "title": "Bem-vindo à Garagem Nova Kart",
+        "body": "Você é o novo piloto da Garagem Nova Kart no Campeonato Regional de Kart de 2027. A equipe espera que você termine o campeonato entre os 16 primeiros. A vaga custa R$ 12.000 por temporada, pagos em parcelas por etapa; a família ajuda com R$ 20.000 por ano nas 3 primeiras temporadas. Morar em Presidente Prudente custa viagens a cada etapa; a mudança para São Paulo vai ser assunto em breve. Escolha o programa de treino no painel e prepare-se para a etapa de abertura."
+      }
+    ]
+  }
+}

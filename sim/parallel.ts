@@ -28,7 +28,7 @@ export function defaultJobs(): number {
 }
 
 /** O que cada trabalhador recebe ao nascer: as opções de uma carreira (a semente vem depois, uma por mensagem). */
-type WorkerOptions = Pick<SimOptions, 'seasons' | 'talent' | 'moments' | 'generations'>;
+type WorkerOptions = Pick<SimOptions, 'seasons' | 'talent' | 'moments' | 'generations' | 'origin'>;
 
 /** A resposta a uma semente: a amostra da carreira ou a mensagem do erro que a interrompeu. */
 type WorkerReply = { seed: number; sample: CareerSample } | { seed: number; error: string };
@@ -65,7 +65,13 @@ export function serveWorker(): void {
  */
 export function runParallel(options: SimOptions, jobs: number, workerFile: string, onCareer?: (done: number, total: number) => void): Promise<SimResult> {
   const total = options.seeds;
-  const setup: WorkerOptions = { seasons: options.seasons, talent: options.talent, moments: options.moments, generations: options.generations };
+  const setup: WorkerOptions = {
+    seasons: options.seasons,
+    talent: options.talent,
+    moments: options.moments,
+    generations: options.generations,
+    origin: options.origin,
+  };
   return new Promise<SimResult>((resolve, reject) => {
     const workers: Worker[] = [];
     const samples: CareerSample[] = [];

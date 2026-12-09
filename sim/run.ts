@@ -10,6 +10,7 @@
 import {
   MOMENT_KINDS,
   type AwardKind,
+  type BirthOrigin,
   type CareerState,
   type CategoryId,
   type EventChoice,
@@ -62,9 +63,29 @@ export interface SimOptions {
    * usa 2 por padrão).
    */
   generations?: 1 | 2;
+  /**
+   * A origem da família de todas as carreiras da amostra (Fase 9). Sem valor, vale 'humble', a
+   * família humilde do jogo grátis: as carreiras nascem como sempre nasceram e o relatório não muda
+   * nem ganha linha. As outras servem para calibrar `ORIGIN_RULES` contra a família humilde.
+   */
+  origin?: BirthOrigin;
 }
 
-export const DEFAULT_SIM_OPTIONS: Required<SimOptions> = { seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2 };
+export const DEFAULT_SIM_OPTIONS: Required<SimOptions> = {
+  seeds: 50,
+  seasons: 15,
+  firstSeed: 1,
+  talent: 0,
+  moments: 'style',
+  generations: 2,
+  origin: 'humble',
+};
+
+/**
+ * O país de quem "nasce em outro país" no simulador. Um só, fixo: no motor, o país só muda o símbolo
+ * da moeda, então qualquer um da lista dá a mesma carreira.
+ */
+export const SIM_ABROAD_NATIONALITY: string = 'PT';
 
 /**
  * A política simples do simulador, num lugar só: treino de acerto, classificação e corrida
@@ -316,13 +337,13 @@ export function profileForSeed(seed: number): CareerProfile {
   return { background: pick(SIM_POPULATION.backgrounds), age: pick(SIM_POPULATION.ages), teamId: pick(SIM_POPULATION.teamIds) };
 }
 
-export function createSimCareer(seed: number, talent = 0): CareerState {
+export function createSimCareer(seed: number, talent = 0, origin: BirthOrigin = DEFAULT_SIM_OPTIONS.origin): CareerState {
   const profile = profileForSeed(seed);
-  const career = engine.createCareer(
-    { firstName: 'Piloto', lastName: `Semente ${seed}`, nationality: 'BR', bonus: { pace: 4, consistency: 4 }, ...profile },
-    seed,
-    CREATED_AT,
-  );
+  const input: engine.NewCareerInput = { firstName: 'Piloto', lastName: `Semente ${seed}`, nationality: 'BR', bonus: { pace: 4, consistency: 4 }, ...profile };
+  // Sem origem escolhida, a entrada é a de sempre, sem o campo novo (Fase 9).
+  const chosen: engine.NewCareerInput =
+    origin === 'humble' ? input : { ...input, origin, nationality: origin === 'abroad' ? SIM_ABROAD_NATIONALITY : input.nationality };
+  const career = engine.createCareer(chosen, seed, CREATED_AT);
   return withTalent(career, talent);
 }
 
@@ -584,7 +605,7 @@ function revealSeasons(career: CareerState): number[] {
  */
 export function simulateCareer(
   seed: number,
-  options: Pick<SimOptions, 'seasons' | 'talent' | 'moments' | 'generations'>,
+  options: Pick<SimOptions, 'seasons' | 'talent' | 'moments' | 'generations' | 'origin'>,
   onDynastyStep?: (career: CareerState) => void,
 ): CareerSample {
   const choices: Choices = { ...SIM_CHOICES, moments: options.moments ?? DEFAULT_SIM_OPTIONS.moments };
@@ -603,7 +624,11 @@ export function simulateCareer(
 }
 
 /** As temporadas pedidas de uma carreira: a amostra e a carreira como ficou no fim dela (para a dinastia continuar). */
-function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | 'talent'>, choices: Choices): { sample: CareerSample; career: CareerState } {
+function playSampleSeasons(
+  seed: number,
+  options: Pick<SimOptions, 'seasons' | 'talent' | 'origin'>,
+  choices: Choices,
+): { sample: CareerSample; career: CareerState } {
   const profile = profileForSeed(seed);
   const seasons: SeasonSample[] = [];
   let index = 1;
@@ -611,7 +636,7 @@ function playSampleSeasons(seed: number, options: Pick<SimOptions, 'seasons' | '
   let creation: CreationSample | null = null;
   try {
     // O piloto é medido como o jogo o cria; o bônus de talento do simulador entra depois.
-    const created = createSimCareer(seed);
+    const created = createSimCareer(seed, 0, options.origin);
     creation = creationSample(created);
     let career = withTalent(created, options.talent);
     birth = birthSample(career);
