@@ -68,6 +68,8 @@ const SANDBOX_ON_DEVICE: StoreEnvironment = { mode: 'sandbox', platform: 'androi
 const LIVE_BROWSER: StoreEnvironment = { mode: 'live', platform: null };
 const LIVE_ANDROID: StoreEnvironment = { mode: 'live', platform: 'android' };
 const LIVE_IOS: StoreEnvironment = { mode: 'live', platform: 'ios' };
+/** A conferência de antes de mostrar o anúncio, quando nada mudou desde o pedido. */
+const always = (): boolean => true;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -125,8 +127,8 @@ describe('quem atende a loja', () => {
       await bridge.recovered?.();
       const adBridge = adsBridge(env, ads.load);
       await adBridge.prepare();
-      await adBridge.showRewarded();
-      await adBridge.showInterstitial();
+      await adBridge.showRewarded(always);
+      await adBridge.showInterstitial(always);
       await readAgeSignal('ask', env, age.load);
     }
     expect(purchases.calls).toEqual([]);
@@ -151,8 +153,8 @@ describe('quem atende a loja', () => {
       expect(await bridge.recovered?.()).toEqual([]);
       const adBridge = adsBridge(LIVE_BROWSER, ads.load);
       await adBridge.prepare();
-      expect(await adBridge.showRewarded()).toBe('unavailable');
-      expect(await adBridge.showInterstitial()).toBe('unavailable');
+      expect(await adBridge.showRewarded(always)).toBe('unavailable');
+      expect(await adBridge.showInterstitial(always)).toBe('unavailable');
       expect(await readAgeSignal('ask', LIVE_BROWSER, age.load)).toEqual({ status: 'unavailable' });
     } finally {
       connectSandboxPurchases(null);
@@ -173,8 +175,8 @@ describe('quem atende a loja', () => {
     await expect(bridge.restore()).rejects.toThrow();
     expect(await bridge.refunded()).toEqual([]);
     const adBridge = adsBridge(LIVE_IOS, failing);
-    expect(await adBridge.showRewarded()).toBe('unavailable');
-    expect(await adBridge.showInterstitial()).toBe('unavailable');
+    expect(await adBridge.showRewarded(always)).toBe('unavailable');
+    expect(await adBridge.showInterstitial(always)).toBe('unavailable');
     expect(await readAgeSignal('silent', LIVE_IOS, failing)).toEqual({ status: 'unavailable' });
   });
 
@@ -750,8 +752,8 @@ describe('opções dos anúncios', () => {
     const { plugin, named } = fakeAds();
     const bridge = nativeAds({ plugin, ratings: RATINGS, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() });
     await Promise.all([bridge.prepare(), bridge.prepare()]);
-    await bridge.showInterstitial();
-    await bridge.showRewarded();
+    await bridge.showInterstitial(always);
+    await bridge.showRewarded(always);
     expect(named('initialize')).toHaveLength(1);
     expect(named('requestConsentInfo')).toHaveLength(1);
   });
@@ -760,15 +762,15 @@ describe('opções dos anúncios', () => {
     const { plugin, named } = fakeAds();
     const units = AD_UNITS.test.ios;
     const bridge = nativeAds({ plugin, ratings: RATINGS, platform: 'ios', units, options: adRequestOptions() });
-    expect(await bridge.showRewarded()).toBe('earned');
-    expect(await bridge.showInterstitial()).toBe('shown');
+    expect(await bridge.showRewarded(always)).toBe('earned');
+    expect(await bridge.showInterstitial(always)).toBe('shown');
     expect(named('prepareRewardVideoAd')).toEqual([{ adId: units.rewarded, npa: true, isTesting: true }]);
     expect(named('prepareInterstitial')).toEqual([{ adId: units.interstitial, npa: true, isTesting: true }]);
     expect(units.rewarded.startsWith(GOOGLE_TEST_AD_PUBLISHER)).toBe(true);
 
     const own = fakeAds();
     const ownUnits = { appId: 'ca-app-pub-0000000000000000~1', interstitial: 'ca-app-pub-0000000000000000/2', rewarded: 'ca-app-pub-0000000000000000/3' };
-    await nativeAds({ plugin: own.plugin, ratings: RATINGS, platform: 'android', units: ownUnits, options: adRequestOptions() }).showRewarded();
+    await nativeAds({ plugin: own.plugin, ratings: RATINGS, platform: 'android', units: ownUnits, options: adRequestOptions() }).showRewarded(always);
     expect(own.named('prepareRewardVideoAd')).toEqual([{ adId: ownUnits.rewarded, npa: true, isTesting: false }]);
   });
 
@@ -777,8 +779,8 @@ describe('opções dos anúncios', () => {
       const { plugin, named } = fakeAds();
       const bridge = nativeAds({ plugin, ratings: RATINGS, platform, units: AD_UNITS.test[platform], options: adRequestOptions() });
       await bridge.prepare();
-      await bridge.showRewarded();
-      await bridge.showInterstitial();
+      await bridge.showRewarded(always);
+      await bridge.showInterstitial(always);
       expect(named('requestTrackingAuthorization'), platform).toEqual([]);
       expect(named('trackingAuthorizationStatus'), platform).toEqual([]);
     }
@@ -802,7 +804,7 @@ describe('opções dos anúncios', () => {
   it('a recompensa só existe quando o plugin diz que foi ganha; fechar antes não dá nada', async () => {
     const show = async (store: FakeAdsStore) => {
       const { plugin } = fakeAds(store);
-      return nativeAds({ plugin, ratings: RATINGS, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() }).showRewarded();
+      return nativeAds({ plugin, ratings: RATINGS, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() }).showRewarded(always);
     };
     expect(await show({})).toBe('earned');
     expect(await show({ rewarded: 'REWARDED_AD_CANCELLED' })).toBe('dismissed');
@@ -810,17 +812,46 @@ describe('opções dos anúncios', () => {
     expect(await show({ failPrepare: true })).toBe('unavailable');
   });
 
+  it('confere de novo logo antes de mostrar: o anúncio carregado que não cabe mais é descartado sem aparecer', async () => {
+    for (const kind of ['rewarded', 'interstitial'] as const) {
+      const { plugin, named } = fakeAds();
+      const bridge = nativeAds({ plugin, ratings: RATINGS, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() });
+      // A situação muda durante o download (o jogador abriu o fim de semana, por exemplo).
+      let downloaded = false;
+      const stillAllowed = () => !downloaded;
+      const prepare = kind === 'rewarded' ? 'prepareRewardVideoAd' : 'prepareInterstitial';
+      const original = plugin[prepare];
+      plugin[prepare] = async (options) => {
+        const loaded = await original(options);
+        downloaded = true;
+        return loaded;
+      };
+      const outcome = kind === 'rewarded' ? await bridge.showRewarded(stillAllowed) : await bridge.showInterstitial(stillAllowed);
+      expect(outcome, kind).toBe('cancelled');
+      expect(named(prepare), kind).toHaveLength(1);
+      expect(named('showRewardVideoAd'), kind).toEqual([]);
+      expect(named('showInterstitial'), kind).toEqual([]);
+    }
+    // Já sem lugar antes de pedir: nem baixa o anúncio.
+    const { plugin, named } = fakeAds();
+    const bridge = nativeAds({ plugin, ratings: RATINGS, platform: 'ios', units: AD_UNITS.test.ios, options: adRequestOptions() });
+    expect(await bridge.showRewarded(() => false)).toBe('cancelled');
+    expect(await bridge.showInterstitial(() => false)).toBe('cancelled');
+    expect(named('prepareRewardVideoAd')).toEqual([]);
+    expect(named('prepareInterstitial')).toEqual([]);
+  });
+
   it('sem poder pedir anúncios (consentimento) ou sem a classificação máxima, não há anúncio', async () => {
     const blocked = fakeAds({ canRequestAds: false });
     const bridge = nativeAds({ plugin: blocked.plugin, ratings: RATINGS, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() });
-    expect(await bridge.showRewarded()).toBe('unavailable');
-    expect(await bridge.showInterstitial()).toBe('unavailable');
+    expect(await bridge.showRewarded(always)).toBe('unavailable');
+    expect(await bridge.showInterstitial(always)).toBe('unavailable');
     expect(blocked.named('initialize')).toEqual([]);
     expect(blocked.named('prepareRewardVideoAd')).toEqual([]);
 
     const unrated = fakeAds();
     const noRating = nativeAds({ plugin: unrated.plugin, ratings: [], platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() });
-    expect(await noRating.showInterstitial()).toBe('unavailable');
+    expect(await noRating.showInterstitial(always)).toBe('unavailable');
     expect(unrated.calls).toEqual([]);
   });
 });
@@ -838,35 +869,43 @@ describe('anúncio de teste', () => {
   it('sem a tela registrada não há anúncio nem recompensa', async () => {
     const bridge = sandboxAds(() => null);
     await bridge.prepare();
-    expect(await bridge.showRewarded()).toBe('unavailable');
-    expect(await bridge.showInterstitial()).toBe('unavailable');
+    expect(await bridge.showRewarded(always)).toBe('unavailable');
+    expect(await bridge.showInterstitial(always)).toBe('unavailable');
   });
 
   it('a recompensa depende de ver até o fim; o anúncio entre temporadas só é mostrado', async () => {
     const seen = screen('earned');
-    expect(await sandboxAds(() => seen.presenter).showRewarded()).toBe('earned');
+    expect(await sandboxAds(() => seen.presenter).showRewarded(always)).toBe('earned');
     const closed = screen('dismissed');
     const bridge = sandboxAds(() => closed.presenter);
-    expect(await bridge.showRewarded()).toBe('dismissed');
-    expect(await bridge.showInterstitial()).toBe('shown');
+    expect(await bridge.showRewarded(always)).toBe('dismissed');
+    expect(await bridge.showInterstitial(always)).toBe('shown');
     expect(closed.shown).toEqual(['rewarded', 'interstitial']);
+  });
+
+  it('a tela de teste também confere antes de abrir: sem lugar, ela nem aparece', async () => {
+    const { shown, presenter } = screen('earned');
+    const bridge = sandboxAds(() => presenter);
+    expect(await bridge.showRewarded(() => false)).toBe('cancelled');
+    expect(await bridge.showInterstitial(() => false)).toBe('cancelled');
+    expect(shown).toEqual([]);
   });
 
   it('uma falha da tela de teste não vira recompensa', async () => {
     const bridge = sandboxAds(() => async () => {
       throw new Error('tela fechada');
     });
-    expect(await bridge.showRewarded()).toBe('unavailable');
-    expect(await bridge.showInterstitial()).toBe('unavailable');
+    expect(await bridge.showRewarded(always)).toBe('unavailable');
+    expect(await bridge.showInterstitial(always)).toBe('unavailable');
   });
 
   it('a ponte do jogo usa a tela que a interface registrou', async () => {
     const bridge = adsBridge(SANDBOX);
-    expect(await bridge.showRewarded()).toBe('unavailable');
+    expect(await bridge.showRewarded(always)).toBe('unavailable');
     const { shown, presenter } = screen('earned');
     connectSandboxAds(presenter);
     try {
-      expect(await bridge.showRewarded()).toBe('earned');
+      expect(await bridge.showRewarded(always)).toBe('earned');
       expect(shown).toEqual(['rewarded']);
     } finally {
       connectSandboxAds(null);

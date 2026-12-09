@@ -59,7 +59,12 @@ export type ShopItemId = (typeof SHOP_ITEM_IDS)[number];
 export const SHOP_PATTERNS = ['stripe', 'halves', 'flame', 'checker'] as const;
 export type ShopPattern = (typeof SHOP_PATTERNS)[number];
 
-/** Efeitos de comemoração. Com "reduzir movimento", a interface só esmaece: nada cai nem tremula. */
+/**
+ * Efeitos de comemoração. É um desenho parado ao lado do piloto, no resultado da corrida, quando o
+ * jogador sobe ao pódio (`PodiumLook`); o único movimento é a entrada comum do jogo, que esmaece. Não
+ * existe tela de comemoração animada, e a descrição de cada item diz só o que aparece de fato
+ * (`tests/shopKit.test.ts`).
+ */
 export const SHOP_CELEBRATION_EFFECTS = ['confetti', 'sparks', 'flag'] as const;
 export type ShopCelebrationEffect = (typeof SHOP_CELEBRATION_EFFECTS)[number];
 
@@ -177,21 +182,21 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     id: 'comemoracao-confete',
     kind: 'celebration',
     name: 'Chuva de confete',
-    description: 'Confete colorido caindo na tela de comemoração.',
+    description: 'Confete colorido ao lado do piloto, no resultado da corrida, quando você sobe ao pódio.',
     design: { effect: 'confetti', colors: { base: '#d63a2f', accent: '#f6c343', detail: '#eef3fb' } },
   },
   {
     id: 'comemoracao-faiscas',
     kind: 'celebration',
     name: 'Faíscas douradas',
-    description: 'Faíscas douradas subindo pela tela de comemoração.',
+    description: 'Faíscas douradas ao lado do piloto, no resultado da corrida, quando você sobe ao pódio.',
     design: { effect: 'sparks', colors: { base: '#f6c343', accent: '#f26a1b', detail: null } },
   },
   {
     id: 'comemoracao-bandeira',
     kind: 'celebration',
     name: 'Bandeira quadriculada',
-    description: 'A bandeira quadriculada tremulando na tela de comemoração.',
+    description: 'A bandeira quadriculada ao lado do piloto, no resultado da corrida, quando você sobe ao pódio.',
     design: { effect: 'flag', colors: { base: '#f3f4f6', accent: '#14171c', detail: null } },
   },
 ];
@@ -257,11 +262,15 @@ export const PREMIUM_INFO: { readonly name: string; readonly description: string
   ],
 };
 
-/** "metade do preço", "o preço" ou "2 vezes o preço": a parte da vaga que o pacote vale, por extenso. */
+/**
+ * "metade do custo", "o custo" ou "2 vezes o custo": a parte da vaga que o pacote vale, por extenso.
+ * "Custo" e não "preço": no mesmo cartão a etiqueta "Preço" é o dinheiro de verdade cobrado pela loja,
+ * e a vaga é paga em dinheiro do jogo (o resto do jogo também diz "custo da vaga").
+ */
 function seatShareText(share: number): string {
-  if (share === 1) return 'o preço';
-  if (share === 0.5) return 'metade do preço';
-  return `${String(share).replace('.', ',')} vezes o preço`;
+  if (share === 1) return 'o custo';
+  if (share === 0.5) return 'metade do custo';
+  return `${String(share).replace('.', ',')} vezes o custo`;
 }
 
 function cashPack(id: CashPackId, name: string): { name: string; description: string } {

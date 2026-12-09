@@ -29,6 +29,9 @@
  * - Anúncio com recompensa: `useRewarded(kind)` diz se o botão aparece e o que ele entrega;
  *   `watchRewarded(kind)` mostra o anúncio (ou pula, no premium, onde `AD_REWARDS` deixa) e só então
  *   entrega, com um comprovante que só esta store emite (a store do jogo recusa entregar sem ele).
+ *   As recompensas que o premium recebe sem anúncio (`AD_REWARDS.PREMIUM_WITHOUT_AD`) são parte do
+ *   premium: valem com a flag `premium` e o direito, mesmo num build sem a flag `ads`. As que pedem
+ *   anúncio (a revisão de lance, sempre) só existem com a flag `ads`.
  *   `blocked` com `no-consent`: mostre o cartão de consentimento e chame de novo. Nenhum anúncio
  *   aparece com o fim de semana aberto: o botão da ficha de revisão fica entre uma etapa e outra.
  * - Rever o lance na corrida: `useMomentRetry()` diz se o botão vale (lance que deu errado, ficha
@@ -39,7 +42,8 @@
  *   vem um anúncio.
  * - Responsáveis: `createPin`, `changePin`, `checkPin`, `setGuardianRules`, `requestPinReset`,
  *   `pinStatus`. Consentimento: `acceptAds`, `declineAds`, `withdrawAdConsent`. Denúncia: `reportAd`.
- * - Painel "Modo de teste": as ações `sandbox…` (só fazem algo com a loja simulada).
+ * - Painel "Modo de teste": as ações `sandbox…` (só fazem algo com a loja simulada), inclusive
+ *   `sandboxResetAdConsent`, que volta o consentimento dos anúncios para "sem resposta".
  *
  * As duas stores se conhecem: esta chama a do jogo para mexer na carreira (creditar, estornar,
  * entregar recompensa) e a do jogo chama esta nos pontos em que a carreira abre, vira a temporada ou
@@ -67,17 +71,18 @@ import {
   cashRefundsFor,
   emptyEntitlements,
   equip as equipLoadout,
-  loadEntitlements,
   markCashApplied,
   markRefunded,
   markScoresReported,
   markSettled,
+  mergeEntitlements,
   ownedItems,
   ownedProducts,
   ownsPremium,
   pendingCashCredits,
   reconcileWithStore,
   recordPurchase,
+  readDeviceEntitlements,
   recordWeeklyScore,
   saveEntitlements,
   weeklyBest,
@@ -100,6 +105,7 @@ import {
   purchaseGate,
   readGuardian,
   requestPinReset as requestGuardianPinReset,
+  resetAdConsent,
   setAdConsent,
   setGuardianRules as applyGuardianRules,
   writeGuardian,
@@ -196,7 +202,11 @@ export interface RewardedView {
   withoutAd: boolean;
   /** O anúncio pode aparecer agora? */
   ad: AdDecision;
-  /** O botão aparece: a flag `ads` ligada, há o que receber e um caminho para receber (sem anúncio, com anúncio, ou aceitando os anúncios). */
+  /**
+   * O botão aparece: há o que receber e um caminho para receber. Sem anúncio (o premium, onde
+   * `AD_REWARDS.PREMIUM_WITHOUT_AD` deixa, mesmo sem a flag `ads`), com anúncio ou aceitando os
+   * anúncios (esses dois, só com a flag `ads`).
+   */
   visible: boolean;
   /** Só falta aceitar os anúncios neste aparelho: mostre o cartão de consentimento antes. */
   needsConsent: boolean;
@@ -324,6 +334,12 @@ export interface ShopStore {
   sandboxClearDevice(): Promise<void>;
   /** Esvazia a conta da loja simulada, como trocar de conta na loja. */
   sandboxResetAccount(): Promise<void>;
+  /**
+   * Volta o consentimento dos anúncios para "sem resposta", para ver de novo o cartão do primeiro
+   * anúncio. Só com a loja simulada: o jogo de verdade nunca apaga uma resposta (quem respondeu muda
+   * em Privacidade e anúncios, com `acceptAds` ou `withdrawAdConsent`).
+   */
+  sandboxResetAdConsent(): void;
 }
 
 /* ---------------- Relógio, flags e pontes ---------------- */
@@ -474,10 +490,22 @@ export function rewardedViewOf(kind: RewardedKind, offer: RewardedOffer | null, 
   // Quem ainda não respondeu ao cartão de consentimento vê o botão: o cartão vem antes do primeiro
   // anúncio. Quem recusou não vê (pode voltar atrás em "Privacidade e anúncios").
   const needsConsent = !withoutAd && ad.reason === 'no-consent' && guardian.adConsent === 'unasked';
-  // Sem a flag `ads` não há recompensa nenhuma, nem a que o premium recebe sem anúncio.
+  // Sem a flag `ads` não há anúncio, e some a recompensa que depende dele. A que o premium recebe sem
+  // anúncio continua: ela é parte do premium (o cartão do premium a promete, `PREMIUM_INFO`), e um
+  // build com o premium e sem anúncios tem de cumprir a promessa.
   const adsOn = ad.reason !== 'flag-off';
-  return { offer, withoutAd, ad, needsConsent, visible: offer !== null && adsOn && (withoutAd || ad.allowed || needsConsent) };
+  return { offer, withoutAd, ad, needsConsent, visible: offer !== null && (withoutAd || (adsOn && (ad.allowed || needsConsent))) };
 }
+
+/** A mesma recompensa? As prévias são dados simples, montados sempre do mesmo jeito pelo motor. */
+export function sameOffer(a: RewardedOffer | null, b: RewardedOffer | null): boolean {
+  return a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b);
+}
+
+const REWARD_TEXT = {
+  unavailable: 'Esta recompensa não está disponível agora.',
+  changed: 'A recompensa mudou enquanto o anúncio carregava. O anúncio não apareceu e nada foi perdido.',
+} as const;
 
 /* ---------------- Comprovante de recompensa ---------------- */
 
@@ -511,22 +539,49 @@ export function redeemAdRewardTicket(ticket: AdRewardTicket | undefined, kind: R
 /** De que armazenamento as compras em memória foram lidas (a store do jogo pode trocar o dela na abertura). */
 let loadedFrom: StorageAdapter | null = null;
 let loading: Promise<void> = Promise.resolve();
+/**
+ * As compras em memória contêm tudo o que está gravado? Só depois de uma leitura boa (ou de começar do
+ * zero no painel de teste). Enquanto for falso, a store lê de novo antes de cada ação e de cada
+ * gravação e junta o gravado à memória (`mergeEntitlements`): uma falha passageira de leitura nunca
+ * vira uma lista vazia gravada por cima da verdadeira, com o crédito de um pacote pago dentro.
+ */
+let trusted = false;
 
 export const useShopStore = create<ShopStore>((set, get) => {
   const game = () => useGameStore.getState();
   const storage = () => game().storage;
 
-  /** Lê as compras do aparelho, uma vez por armazenamento. Toda ação que mexe nelas espera por isto. */
+  /**
+   * Lê as compras do aparelho, uma vez por armazenamento, e de novo enquanto a leitura não tiver dado
+   * certo. Toda ação que mexe nelas espera por isto.
+   */
   function ensureLoaded(): Promise<void> {
     if (!monetizationOn()) return Promise.resolve();
     const target = storage();
     if (loadedFrom !== target) {
       loadedFrom = target;
-      loading = loadEntitlements(target).then((entitlements) => {
-        if (loadedFrom === target) set({ entitlements });
+      trusted = false;
+      loading = readDeviceEntitlements(target).then((read) => {
+        if (loadedFrom !== target) return;
+        set({ entitlements: read.entitlements });
+        trusted = read.status === 'ok';
       });
+    } else if (!trusted) {
+      // A última leitura não deu certo (erro do armazenamento, ou nada legível, o que no aplicativo
+      // também pode ser um erro passageiro): tenta de novo em vez de dar a lista por lida.
+      loading = loading.then(() => absorbStored(target));
     }
     return loading;
+  }
+
+  /** Lê de novo e junta à memória o que estiver gravado. Só enquanto a memória não for de confiança. */
+  async function absorbStored(target: StorageAdapter): Promise<void> {
+    if (trusted || loadedFrom !== target) return;
+    const read = await readDeviceEntitlements(target);
+    // Começar do zero (painel de teste) ou outro armazenamento durante a leitura: nada a juntar.
+    if (trusted || loadedFrom !== target || read.status !== 'ok') return;
+    set({ entitlements: mergeEntitlements(read.entitlements, get().entitlements) });
+    trusted = true;
   }
 
   /** As gravações das compras, em fila: uma de cada vez, na ordem em que foram pedidas. */
@@ -536,12 +591,26 @@ export const useShopStore = create<ShopStore>((set, get) => {
    * Passa a valer e grava, se mudou (as funções de `entitlements.ts` devolvem o mesmo objeto quando
    * nada muda). Falhar na gravação não desfaz o que a loja já confirmou: a compra continua valendo
    * nesta sessão e o erro vai para o relatório.
+   *
+   * Sem uma leitura boa, lê de novo e junta o gravado antes de gravar; e grava a memória mais recente
+   * (que já tem a junção), nunca uma versão de antes dela. Se nem assim der para ler, grava só a chave
+   * principal, e a cópia guarda o que havia. `replace` (só o painel de teste) começa do zero de
+   * propósito: não junta nada e passa a valer como leitura boa.
    */
-  function commit(next: DeviceEntitlements): Promise<void> {
+  function commit(next: DeviceEntitlements, options: { replace?: boolean } = {}): Promise<void> {
     if (next === get().entitlements) return saveQueue;
     set({ entitlements: next });
+    if (options.replace) trusted = true;
     const target = storage();
-    saveQueue = saveQueue.then(() => saveEntitlements(target, next)).catch((error: unknown) => reportError(error, { source: 'compras do aparelho' }));
+    saveQueue = saveQueue
+      .then(async () => {
+        // A primeira leitura (ou uma nova tentativa) ainda em curso termina antes: a junção parte dela.
+        await loading;
+        await absorbStored(target);
+        const current = loadedFrom === target ? get().entitlements : next;
+        await saveEntitlements(target, current, { backup: trusted });
+      })
+      .catch((error: unknown) => reportError(error, { source: 'compras do aparelho' }));
     return saveQueue;
   }
 
@@ -754,26 +823,39 @@ export const useShopStore = create<ShopStore>((set, get) => {
     },
 
     async watchRewarded(kind) {
-      // As recompensas são parte dos anúncios (a flag `ads` cobre as duas coisas): sem ela, nem o
-      // premium as recebe, e o build normal fica como era.
-      if (!isFeatureEnabled('ads')) return { status: 'blocked', reason: 'flag-off' };
+      // A recompensa que pede anúncio só existe com a flag `ads`. A que o premium recebe sem anúncio
+      // (`AD_REWARDS.PREMIUM_WITHOUT_AD`) é do premium e vale com a flag dele, mesmo sem a `ads`. Sem
+      // nenhuma das duas (o build normal), nada é lido nem entregue.
+      const premiumMayWaive = isFeatureEnabled('premium') && AD_REWARDS.PREMIUM_WITHOUT_AD[kind];
+      if (!isFeatureEnabled('ads') && !premiumMayWaive) return { status: 'blocked', reason: 'flag-off' };
       if (get().busy) return { status: 'busy' };
       await ensureLoaded();
-      const before = game();
-      const career = before.career;
-      const offer = rewardedOfferOf(kind, career, before.liveRace !== null || before.raceResume !== null);
-      if (!career || !offer) return { status: 'unavailable', message: 'Esta recompensa não está disponível agora.' };
+      const career = game().career;
+      const offer = offerNow(kind);
+      if (!career || !offer) return { status: 'unavailable', message: REWARD_TEXT.unavailable };
 
+      // O direito ao premium só é conferido depois de ler as compras do aparelho.
       const withoutAd = hasPremium() && AD_REWARDS.PREMIUM_WITHOUT_AD[kind];
       if (!withoutAd) {
+        // A flag do premium sem o direito comprado não dispensa nada: sem anúncios no build, não há caminho.
+        if (!isFeatureEnabled('ads')) return { status: 'blocked', reason: 'flag-off' };
         const decision = canShowAd(kind, adContext());
         if (!decision.allowed) return { status: 'blocked', reason: decision.reason ?? 'flag-off' };
+        // Carregar o anúncio leva segundos no aparelho, e o jogo continua respondendo. Logo antes de
+        // mostrar, a ponte pergunta de novo: a política ainda deixa, a carreira é a mesma e a
+        // recompensa é a mesma que o botão mostrou. Se o jogador abriu o fim de semana nesse
+        // meio-tempo, o anúncio é descartado sem aparecer, e ninguém assiste sem receber.
+        const stillAllowed = () => canShowAd(kind, adContext()).allowed && game().career?.id === career.id && sameOffer(offerNow(kind), offer);
         set({ busy: { kind: 'ad', ad: kind } });
         try {
           const outcome = await bridges()
             .ads()
-            .showRewarded()
+            .showRewarded(stillAllowed)
             .catch(() => 'unavailable' as const);
+          if (outcome === 'cancelled') {
+            const now = canShowAd(kind, adContext());
+            return now.allowed ? { status: 'unavailable', message: REWARD_TEXT.changed } : { status: 'blocked', reason: now.reason ?? 'flag-off' };
+          }
           if (outcome === 'dismissed') return { status: 'dismissed' };
           // Só `earned` entrega: sem anúncio visto até a recompensa, nada sai.
           if (outcome !== 'earned') return { status: 'no-ad' };
@@ -801,12 +883,20 @@ export const useShopStore = create<ShopStore>((set, get) => {
       const decision = canShowAd('interstitial', context);
       if (!decision.allowed || !context.career) return { shown: false, reason: decision.reason ?? 'no-career' };
       const mark = { careerId: context.career.id, season: context.career.season };
+      // O anúncio é da virada que acabou de acontecer: se, enquanto ele carrega, o jogador abrir o fim
+      // de semana (ou a política mudar, ou outra carreira for aberta), ele é descartado sem aparecer.
+      // Nunca cobre a abertura de uma etapa.
+      const stillAllowed = () => {
+        const now = adContext();
+        return canShowAd('interstitial', now).allowed && now.career?.id === mark.careerId && now.career.season === mark.season;
+      };
       set({ busy: { kind: 'ad', ad: 'interstitial' } });
       try {
         const outcome = await bridges()
           .ads()
-          .showInterstitial()
+          .showInterstitial(stillAllowed)
           .catch(() => 'unavailable' as const);
+        if (outcome === 'cancelled') return { shown: false, reason: canShowAd('interstitial', adContext()).reason ?? 'no-ad' };
         if (outcome !== 'shown') return { shown: false, reason: 'no-ad' };
         putAdLog(withInterstitialShown(get().adLog, mark));
         return { shown: true };
@@ -885,6 +975,7 @@ export const useShopStore = create<ShopStore>((set, get) => {
 
     async markRefundsSettled(transactionIds) {
       if (transactionIds.length === 0) return;
+      await ensureLoaded();
       await commit(markSettled(get().entitlements, transactionIds));
     },
 
@@ -925,12 +1016,20 @@ export const useShopStore = create<ShopStore>((set, get) => {
     async sandboxClearDevice() {
       if (!isSandboxStore()) return;
       await ensureLoaded();
-      await commit(emptyEntitlements());
+      // Esquecer as compras é de propósito: nada do que estava gravado volta pela junção.
+      await commit(emptyEntitlements(), { replace: true });
     },
 
     async sandboxResetAccount() {
       if (!isSandboxStore()) return;
       await resetSandboxStore(storage());
+    },
+
+    sandboxResetAdConsent() {
+      // Pelo mesmo caminho de toda mudança dos responsáveis (`putGuardian`): grava a anotação e a
+      // store passa a valer o estado novo. Nenhuma tela grava os responsáveis por conta própria.
+      if (!isSandboxStore()) return;
+      putGuardian(resetAdConsent(get().guardian));
     },
   };
 });
@@ -1013,6 +1112,12 @@ export function usePurchaseCheck(productId: string): PurchaseCheck {
   );
 }
 
+/** O que a recompensa entrega agora, na carreira aberta (a corrida aberta ou à espera de retomada conta). */
+function offerNow(kind: RewardedKind): RewardedOffer | null {
+  const { career, liveRace, raceResume } = useGameStore.getState();
+  return rewardedOfferOf(kind, career, liveRace !== null || raceResume !== null);
+}
+
 /** Os fatos de agora para a política de anúncios (das duas stores). */
 export function adContext(): AdContext {
   const { career, liveRace, raceResume } = useGameStore.getState();
@@ -1062,9 +1167,7 @@ export function useInterstitialNotice(): boolean {
 
 /** O retrato de uma recompensa de anúncio para o botão dela: o que entrega e se aparece. */
 export function rewardedView(kind: RewardedKind): RewardedView {
-  const { career, liveRace, raceResume } = useGameStore.getState();
-  const offer = rewardedOfferOf(kind, career, liveRace !== null || raceResume !== null);
-  return rewardedViewOf(kind, offer, hasPremium(), adDecision(kind), useShopStore.getState().guardian);
+  return rewardedViewOf(kind, offerNow(kind), hasPremium(), adDecision(kind), useShopStore.getState().guardian);
 }
 
 export function useRewarded(kind: RewardedKind): RewardedView {
@@ -1108,6 +1211,7 @@ export function cashPackOffers(career: CareerState): { packs: Array<{ packId: Ca
 export function resetShopStore(): void {
   loadedFrom = null;
   loading = Promise.resolve();
+  trusted = false;
   useShopStore.setState({
     ready: false,
     entitlements: emptyEntitlements(),

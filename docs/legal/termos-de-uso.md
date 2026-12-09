@@ -201,14 +201,14 @@ Cada item é uma compra única. Ele fica no aparelho, vale para todas as carreir
 **O que é.** São três pacotes: Investimento, Investimento grande e Patrocinador da família. Cada um
 põe uma quantia de **dinheiro do jogo** no caixa da carreira que está aberta.
 
-**Quanto vale.** O valor depende da categoria em que a carreira está. É uma parte do preço da vaga
-mais cara dessa categoria:
+**Quanto vale.** O valor depende da categoria em que a carreira está. É uma parte do custo da vaga
+mais cara dessa categoria (o custo, em dinheiro do jogo, que a equipe cobra pela vaga):
 
 | Pacote | Quanto dinheiro do jogo entrega |
 |---|---|
-| Investimento | Metade do preço da vaga mais cara da categoria |
-| Investimento grande | O preço da vaga mais cara da categoria |
-| Patrocinador da família | 2 vezes o preço da vaga mais cara da categoria |
+| Investimento | Metade do custo da vaga mais cara da categoria |
+| Investimento grande | O custo da vaga mais cara da categoria |
+| Patrocinador da família | 2 vezes o custo da vaga mais cara da categoria |
 
 A conta não tem sorteio e tem um valor mínimo. A Loja mostra o valor exato, para a sua carreira, antes
 de você comprar.

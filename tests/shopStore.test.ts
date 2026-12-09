@@ -13,6 +13,7 @@ import type { FeatureFlag } from '@/config/featureFlags';
 import { AD_UNITS, PREMIUM_PRODUCT_ID } from '@/config/store';
 import type { CareerState } from '@/domain/schemas';
 import { emptyEntitlements, ownedItems, pendingCashCredits, recordPurchase, weeklyBest } from '@/persistence/entitlements';
+import { readGuardian } from '@/persistence/guardian';
 import { loadRaceResume } from '@/persistence/raceResume';
 import { exportCareer, importCareer, listSaves, loadCareer } from '@/persistence/saveService';
 import { MemoryStorage } from '@/persistence/storage';
@@ -442,6 +443,133 @@ describe('anúncios', () => {
     useShopStore.setState({ maybeShowInterstitial: original });
   });
 
+  it('as outras viradas também chamam o anúncio: temporada de dirigente, equipe fundada e herdeiro piloto', async () => {
+    const triggers: string[] = [];
+    const original = shop().maybeShowInterstitial;
+    useShopStore.setState({
+      maybeShowInterstitial: (trigger) => {
+        triggers.push(trigger);
+        return original(trigger);
+      },
+    });
+    const fixture = (name: string): CareerState => importCareer(readFileSync(join(__dirname, 'fixtures/v13', `${name}.json`), 'utf8'));
+    /** Roda a ação na carreira aberta e devolve os pedidos de anúncio entre temporadas que ela fez. */
+    async function turn(career: CareerState, act: () => void): Promise<string[]> {
+      triggers.length = 0;
+      open(career);
+      act();
+      expect(game().notice).toBeNull();
+      // O pedido sai depois de a gravação automática do ano novo terminar: espera a gravação e mais uma volta.
+      await game().refreshSlots();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [...triggers];
+    }
+    await start('ads');
+    const closing = fixture('dirigente-fechamento-com-patrimonio');
+
+    // Dirigente que continua no comando da equipe na temporada seguinte (`startExecutiveSeason`).
+    expect(await turn(closing, () => game().startExecutiveSeason({ kind: 'continue' }))).toEqual(['season-start']);
+    expect(game().career?.season).toBe(closing.season + 1);
+    // Ex-piloto sem equipe, no primeiro fechamento: funda uma (`foundTeam`, pelo mesmo plano do motor).
+    const retired = fixture('fechamento-com-ano-de-transicao');
+    expect(await turn(retired, () => game().foundTeam('f4', 'Equipe Raiz', '#335577'))).toEqual(['season-start']);
+    expect(game().career?.season).toBe(retired.season + 1);
+
+    // Herdeiro piloto: a sucessão começa a temporada seguinte (`resolveSuccession`).
+    const succession = fixture('sucessao-pendente');
+    expect(await turn(succession, () => game().resolveSuccession('relative-driver', 'driver'))).toEqual(['season-start']);
+    expect(game().career?.season).toBe(succession.season + 1);
+    // Herdeiro dirigente: fica no mesmo ano, e aí não há virada nem anúncio.
+    expect(await turn(succession, () => game().resolveSuccession('relative-adult', 'executive'))).toEqual([]);
+    expect(game().career?.season).toBe(succession.season);
+    useShopStore.setState({ maybeShowInterstitial: original });
+  });
+
+  it('o anúncio que ainda carrega quando o fim de semana abre é descartado: não aparece e nada se perde', async () => {
+    // Um plugin cujo download do anúncio espera: no aparelho isso leva segundos, e o jogo continua respondendo.
+    const calls: string[] = [];
+    let release: () => void = () => {};
+    const download = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    const plugin: NativeAdsApi = {
+      initialize: async () => void calls.push('initialize'),
+      requestConsentInfo: async () => ({
+        status: 'NOT_REQUIRED' as Awaited<ReturnType<NativeAdsApi['requestConsentInfo']>>['status'],
+        canRequestAds: true,
+        privacyOptionsRequirementStatus: 'NOT_REQUIRED' as Awaited<ReturnType<NativeAdsApi['requestConsentInfo']>>['privacyOptionsRequirementStatus'],
+      }),
+      trackingAuthorizationStatus: async () => ({ status: 'notDetermined' }),
+      requestTrackingAuthorization: async () => {},
+      prepareRewardVideoAd: async (options) => {
+        calls.push('prepareRewardVideoAd');
+        await download();
+        return { adUnitId: options.adId };
+      },
+      showRewardVideoAd: async () => {
+        calls.push('showRewardVideoAd');
+        return { type: 'recompensa', amount: 1 };
+      },
+      prepareInterstitial: async (options) => {
+        calls.push('prepareInterstitial');
+        await download();
+        return { adUnitId: options.adId };
+      },
+      showInterstitial: async () => void calls.push('showInterstitial'),
+    };
+    const ratings = ['General', 'ParentalGuidance', 'Teen', 'MatureAudience'] as MaxAdContentRating[];
+    const bridge = nativeAds({ plugin, ratings, platform: 'android', units: AD_UNITS.test.android, options: adRequestOptions() });
+    setShopBridges({ ...sandboxBridges(), ads: () => bridge });
+    await start('ads');
+    shop().acceptAds();
+
+    // Anúncio entre temporadas: a virada pediu, e o jogador abre o fim de semana durante o download.
+    open(withSeason(rookie(42), 3));
+    const interstitial = shop().maybeShowInterstitial('season-start');
+    await vi.waitFor(() => expect(calls).toContain('prepareInterstitial'));
+    game().startWeekend();
+    expect(game().career?.weekend).not.toBeNull();
+    release();
+    expect(await interstitial).toEqual({ shown: false, reason: 'weekend-open' });
+    expect(calls).not.toContain('showInterstitial');
+    // Não conta como mostrado: a próxima virada pode ter o seu anúncio.
+    expect(shop().adLog.lastInterstitial).toBeNull();
+    expect(shop().busy).toBeNull();
+
+    // Anúncio com recompensa: o jogador pede a proposta a mais e, enquanto carrega, abre o fim de semana.
+    open(rookie(42));
+    expect(rewardedView('sponsorOffer').visible).toBe(true);
+    const pendingBefore = game().career?.pendingEvents.length;
+    const rewarded = shop().watchRewarded('sponsorOffer');
+    await vi.waitFor(() => expect(calls).toContain('prepareRewardVideoAd'));
+    game().startWeekend();
+    release();
+    // Ninguém assiste a um anúncio cuja recompensa já não pode ser entregue.
+    expect(await rewarded).toEqual({ status: 'blocked', reason: 'weekend-open' });
+    expect(calls).not.toContain('showRewardVideoAd');
+    expect(game().career?.shop.adRewards.sponsorOffers ?? 0).toBe(0);
+    expect(game().career?.pendingEvents.length).toBe(pendingBefore);
+
+    // Retirar o consentimento durante o download também descarta o anúncio.
+    open(rookie(42));
+    const withdrawn = shop().watchRewarded('sponsorOffer');
+    await vi.waitFor(() => expect(calls.filter((call) => call === 'prepareRewardVideoAd')).toHaveLength(2));
+    shop().withdrawAdConsent();
+    release();
+    expect(await withdrawn).toEqual({ status: 'blocked', reason: 'no-consent' });
+    expect(calls).not.toContain('showRewardVideoAd');
+
+    // Com nada mudado no meio, o anúncio aparece e a recompensa sai, como sempre.
+    shop().acceptAds();
+    open(rookie(42));
+    const unchanged = shop().watchRewarded('sponsorOffer');
+    await vi.waitFor(() => expect(calls.filter((call) => call === 'prepareRewardVideoAd')).toHaveLength(3));
+    release();
+    expect(await unchanged).toEqual({ status: 'granted', kind: 'sponsorOffer', withAd: true });
+    expect(calls.filter((call) => call === 'showRewardVideoAd')).toHaveLength(1);
+  });
+
   it('o anúncio nunca pede rastreamento: nem ao preparar, nem ao mostrar, no iPhone', async () => {
     const calls: string[] = [];
     const named = (name: string) => calls.filter((call) => call === name).length;
@@ -505,6 +633,30 @@ describe('anúncios', () => {
     open(rookie());
     expect(await shop().watchRewarded('momentRetry')).toMatchObject({ status: 'granted' });
     expect(tokens()).toBe(1);
+  });
+
+  it('o painel de teste zera o consentimento pela store: o cartão volta antes do próximo anúncio', async () => {
+    await start('ads');
+    open(rookie());
+    shop().acceptAds();
+    expect(adDecision('momentRetry').allowed).toBe(true);
+    shop().sandboxResetAdConsent();
+    expect(shop().guardian.adConsent).toBe('unasked');
+    // Gravado no aparelho pelo caminho de sempre: reabrir o jogo não traz o aceite de volta.
+    expect(readGuardian().adConsent).toBe('unasked');
+    expect(adDecision('momentRetry').reason).toBe('no-consent');
+    expect(rewardedView('momentRetry')).toMatchObject({ visible: true, needsConsent: true });
+    // A recusa também volta a "sem resposta"; repetir não muda nada.
+    shop().declineAds();
+    shop().sandboxResetAdConsent();
+    const reset = shop().guardian;
+    shop().sandboxResetAdConsent();
+    expect(shop().guardian).toBe(reset);
+    expect(reset.adConsent).toBe('unasked');
+    // Nenhuma tela grava os responsáveis por conta própria: tudo passa pelas ações da store.
+    const settings = readFileSync(join(__dirname, '..', 'src/ui/screens/settings/SandboxPanel.tsx'), 'utf8');
+    expect(settings).not.toMatch(/writeGuardian|useShopStore\.setState/);
+    expect(settings).toContain('sandboxResetAdConsent');
   });
 
   it('ninguém entrega uma recompensa sem o comprovante do anúncio, nem reaproveita um comprovante', async () => {
@@ -634,6 +786,58 @@ describe('revisão de lance', () => {
     // Um lance revisto por corrida, e a ficha já foi gasta.
     const after = momentRetryStatus(game());
     expect(after?.allowed ?? false).toBe(false);
+  });
+});
+
+/* ---------------- Recompensas do premium sem anúncio ---------------- */
+
+const SERIOUS_INJURY = { description: 'Fratura no punho', severity: 'serious', roundsRemaining: 3 } as const;
+const injured = (career: CareerState): CareerState => ({
+  ...career,
+  drivers: career.drivers.map((driver) => (driver.id === career.playerDriverId ? { ...driver, injury: { ...SERIOUS_INJURY } } : driver)),
+});
+
+describe('recompensas que o premium recebe sem anúncio', () => {
+  it('valem num build com o premium e sem anúncios: o cartão do premium promete, e nenhum anúncio aparece', async () => {
+    await start('premium', 'shop');
+    await buyOk(PREMIUM_PRODUCT_ID);
+    // A proposta a mais: o botão aparece sem anúncio e entrega sem abrir tela de anúncio nenhuma.
+    open(rookie(42));
+    expect(rewardedView('sponsorOffer')).toMatchObject({ withoutAd: true, visible: true, needsConsent: false });
+    expect(await shop().watchRewarded('sponsorOffer')).toEqual({ status: 'granted', kind: 'sponsorOffer', withAd: false });
+    expect(game().career?.shop.adRewards.sponsorOffers).toBe(1);
+    // A recuperação mais rápida da lesão, do mesmo jeito.
+    open(injured(rookie(42)));
+    expect(rewardedView('recovery')).toMatchObject({ withoutAd: true, visible: true });
+    expect(await shop().watchRewarded('recovery')).toEqual({ status: 'granted', kind: 'recovery', withAd: false });
+    expect(game().career?.drivers.find((driver) => driver.id === game().career?.playerDriverId)?.injury?.roundsRemaining).toBeLessThan(
+      SERIOUS_INJURY.roundsRemaining,
+    );
+    // A revisão de lance continua só por anúncio: sem a flag `ads`, ela não existe.
+    expect(rewardedView('momentRetry')).toMatchObject({ withoutAd: false, visible: false });
+    expect(await shop().watchRewarded('momentRetry')).toEqual({ status: 'blocked', reason: 'flag-off' });
+    expect(adScreen.shown).toEqual([]);
+    expect(bridgeCalls.ads).toBe(0);
+  });
+
+  it('a flag do premium sem o direito comprado não dispensa nada: sem anúncios no build, nenhuma recompensa', async () => {
+    await start('premium', 'shop');
+    open(injured(rookie(42)));
+    for (const kind of REWARDED_KINDS) {
+      expect(rewardedView(kind).visible, kind).toBe(false);
+      expect(await shop().watchRewarded(kind), kind).toEqual({ status: 'blocked', reason: 'flag-off' });
+    }
+    expect(game().career?.shop.adRewards).toMatchObject({ sponsorOffers: 0, recoveries: 0 });
+  });
+
+  it('sem fim de semana aberto: a recompensa do premium segue a regra do motor, só entre etapas', async () => {
+    await start('premium', 'shop');
+    await buyOk(PREMIUM_PRODUCT_ID);
+    open(startWeekend(injured(rookie(42))));
+    for (const kind of ['sponsorOffer', 'recovery'] as const) {
+      expect(rewardedView(kind).visible, kind).toBe(false);
+      expect((await shop().watchRewarded(kind)).status, kind).toBe('unavailable');
+    }
   });
 });
 

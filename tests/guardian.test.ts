@@ -23,6 +23,7 @@ import {
   purchaseGate,
   readGuardian,
   requestPinReset,
+  resetAdConsent,
   setAdConsent,
   setGuardianRules,
   writeGuardian,
@@ -349,6 +350,16 @@ describe('anúncios e consentimento', () => {
     // Só o consentimento mudou.
     expect(withdrawn).toEqual({ ...locked, adConsent: 'denied' });
     expect(setAdConsent(withdrawn, 'denied')).toBe(withdrawn);
+  });
+
+  it('zerar a resposta (só o painel de teste) volta a "sem resposta" e não mexe em mais nada', () => {
+    for (const consent of ['granted', 'denied'] as const) {
+      const answered = setAdConsent(withPin(), consent);
+      const reset = resetAdConsent(answered);
+      expect(reset).toEqual({ ...answered, adConsent: 'unasked' });
+      expect(adsGate(reset)).toBe('no-consent');
+      expect(resetAdConsent(reset)).toBe(reset);
+    }
   });
 
   it('nada aqui depende das compras: o consentimento não muda o que a compra pede, e vice-versa', () => {

@@ -57,7 +57,7 @@ export function dataLeaving({ ranking }: { ranking: boolean }): readonly { title
     {
       title: 'Compras',
       detail:
-        'Quando você compra ou toca em "Restaurar compras", o pedido vai para a loja de aplicativos, que cuida do pagamento. Ao abrir o jogo e ao voltar para ele, o jogo pergunta à loja se alguma compra foi estornada. O jogo não vê cartão, nome nem e-mail.',
+        'Quando você compra ou toca em "Restaurar compras", o pedido vai para a loja de aplicativos, que cuida do pagamento. Ao abrir o jogo, ele pergunta à loja os preços. Ao abrir e toda vez que você volta para ele, pergunta se alguma compra foi concluída ou estornada, mesmo que nada tenha sido comprado. O jogo não vê cartão, nome nem e-mail.',
     },
     {
       title: 'Anúncios',
@@ -84,7 +84,7 @@ export const DELETE_STEPS: readonly string[] = [
 export const AD_CONSENT_TEXT = {
   what: 'Os anúncios do jogo são não personalizados e iguais para todo mundo: sem identificador de publicidade, sem perfil e com conteúdo livre para todas as idades.',
   without:
-    'Sem o aceite, nenhum anúncio aparece, e as recompensas de anúncio (mais uma proposta de patrocínio, recuperar antes de uma lesão, rever um lance) também não. Nada que é pago depende disso.',
+    'Sem o aceite, nenhum anúncio aparece, e as recompensas de anúncio (mais uma proposta de patrocínio, recuperar mais rápido de uma lesão, rever um lance) também não. Nada que é pago depende disso.',
   noPrize: 'Aceitar não dá prêmio e recusar não tira nada: a escolha é sua.',
   change: 'Dá para mudar quando quiser, com um toque, em Ajustes > Privacidade e anúncios.',
 } as const;

@@ -280,3 +280,12 @@ export function adsGate(state: GuardianState): 'blocked' | 'no-consent' | 'allow
 export function setAdConsent(state: GuardianState, consent: Exclude<AdConsent, 'unasked'>): GuardianState {
   return state.adConsent === consent ? state : { ...state, adConsent: consent };
 }
+
+/**
+ * Esquece a resposta ao cartão de consentimento (volta a "sem resposta"). Só o painel do modo de
+ * teste usa, pela store da loja (`sandboxResetAdConsent`): no jogo de verdade a resposta só muda de
+ * um lado para o outro (`setAdConsent`), nunca some.
+ */
+export function resetAdConsent(state: GuardianState): GuardianState {
+  return state.adConsent === 'unasked' ? state : { ...state, adConsent: 'unasked' };
+}

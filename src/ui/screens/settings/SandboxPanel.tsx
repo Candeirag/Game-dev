@@ -7,7 +7,7 @@
  */
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { isProductId, productName } from '@/config/store';
-import { writeGuardian, type AgeBand } from '@/persistence/guardian';
+import type { AgeBand } from '@/persistence/guardian';
 import type { AgeSignal } from '@/platform/ageSignal';
 import type { SandboxReceipt } from '@/platform/purchases';
 import { useShopStore } from '@/store/shopStore';
@@ -31,18 +31,6 @@ const RECEIPT_STATE: Record<SandboxReceipt['state'], string> = {
   pending: 'Pagamento pendente',
   refunded: 'Estornado',
 };
-
-/**
- * Volta o consentimento dos anúncios para "sem resposta", para ver de novo o cartão do primeiro
- * anúncio. O jogo de verdade nunca faz isso (quem respondeu muda em Privacidade e anúncios); por ser
- * só do painel de teste, a anotação é regravada aqui mesmo, pelo caminho da persistência, e a store
- * recebe o estado novo.
- */
-function resetAdConsentForTesting(): void {
-  const next = { ...useShopStore.getState().guardian, adConsent: 'unasked' as const };
-  writeGuardian(next);
-  useShopStore.setState({ guardian: next });
-}
 
 function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -68,6 +56,7 @@ function SandboxPanelBody() {
   const sandboxApprovePending = useShopStore((s) => s.sandboxApprovePending);
   const sandboxSetAgeSignal = useShopStore((s) => s.sandboxSetAgeSignal);
   const sandboxClearDevice = useShopStore((s) => s.sandboxClearDevice);
+  const sandboxResetAdConsent = useShopStore((s) => s.sandboxResetAdConsent);
   const [receipts, setReceipts] = useState<SandboxReceipt[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -170,7 +159,7 @@ function SandboxPanelBody() {
         <Section title="Consentimento dos anúncios" hint={'Volta para "sem resposta": o cartão de consentimento aparece de novo antes do próximo anúncio.'}>
           <Button
             onClick={() => {
-              resetAdConsentForTesting();
+              sandboxResetAdConsent();
               setMessage('O consentimento dos anúncios voltou para "sem resposta".');
             }}
           >

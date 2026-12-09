@@ -318,13 +318,16 @@ describe('catálogo de visual', () => {
   });
 
   it('o texto dos pacotes de dinheiro sai da tabela de equilíbrio', () => {
-    expect(CASH_PACK_INFO.investimento.description).toContain('metade do preço da vaga mais cara');
-    expect(CASH_PACK_INFO['investimento-grande'].description).toContain('o preço da vaga mais cara');
+    expect(CASH_PACK_INFO.investimento.description).toContain('metade do custo da vaga mais cara');
+    expect(CASH_PACK_INFO['investimento-grande'].description).toContain('o custo da vaga mais cara');
     expect(CASH_PACK_INFO['patrocinador-da-familia'].description).toContain(
-      `${CASH_PACKS.SEAT_SHARE['patrocinador-da-familia']} vezes o preço da vaga mais cara`,
+      `${CASH_PACKS.SEAT_SHARE['patrocinador-da-familia']} vezes o custo da vaga mais cara`,
     );
     // O que se recebe é dinheiro do jogo, dito com todas as letras: não se confunde com o preço em reais.
     for (const id of CASH_PACK_IDS) expect(CASH_PACK_INFO[id].description, id).toMatch(/^Dinheiro do jogo: /);
+    // "Preço" é só o dinheiro de verdade (a etiqueta da loja, no mesmo cartão): a vaga paga em dinheiro
+    // do jogo tem "custo", como no resto do jogo (exigência do Google de separar as duas moedas).
+    for (const id of CASH_PACK_IDS) expect(CASH_PACK_INFO[id].description, id).not.toMatch(/preço/i);
   });
 });
 

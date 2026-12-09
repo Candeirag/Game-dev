@@ -1526,6 +1526,8 @@ export const AD_REWARDS = {
   // O premium recebe a recompensa sem assistir ao anúncio? Só as de resultado certo (a proposta
   // mostrada e a etapa a menos). A revisão de lance é uma nova tentativa, com sorteio: nunca vem de
   // item pago (regra 1 da Fase 9), então o premium também assiste ao anúncio para ganhar a ficha.
+  // As que o premium recebe sem anúncio valem com a flag `premium`, mesmo num build sem a `ads`
+  // (`shopStore.watchRewarded`): o cartão do premium as promete (`PREMIUM_INFO`).
   PREMIUM_WITHOUT_AD: { sponsorOffer: true, recovery: true, momentRetry: false },
 } as const;
 

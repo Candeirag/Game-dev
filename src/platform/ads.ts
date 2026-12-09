@@ -18,22 +18,37 @@
  *
  * A recompensa só existe quando o plugin diz que ela foi ganha (a promessa de mostrar o anúncio
  * resolve); fechar antes é `dismissed`, e qualquer falha é `unavailable`: sem anúncio, sem prêmio.
+ *
+ * Entre o pedido e a exibição passam segundos (o plugin é carregado, o consentimento consultado, o
+ * anúncio baixado pela rede), e o jogo continua respondendo nesse meio-tempo. Por isso quem pede passa
+ * `stillAllowed`, que a ponte confere logo antes de mostrar: se o jogador abriu o fim de semana,
+ * retirou o consentimento ou a recompensa deixou de caber, o anúncio carregado é descartado sem
+ * aparecer (`cancelled`). Assim nenhum anúncio cobre a abertura de uma etapa, e ninguém assiste a um
+ * anúncio cuja recompensa já não pode ser entregue.
  */
 import type { AdMobPlugin, MaxAdContentRating } from '@capacitor-community/admob';
 import { AD_PRIVACY, type AdUnitIds, GOOGLE_TEST_AD_PUBLISHER, adUnits } from '@/config/store';
 import type { NativePlatform } from './native';
 import { type StoreEnvironment, storeBackend, storeEnvironment } from './storeBackend';
 
-export type RewardedOutcome = 'earned' | 'dismissed' | 'unavailable';
-export type InterstitialOutcome = 'shown' | 'unavailable';
+/** `cancelled`: carregado, mas descartado sem aparecer, porque `stillAllowed` respondeu falso. */
+export type RewardedOutcome = 'earned' | 'dismissed' | 'unavailable' | 'cancelled';
+export type InterstitialOutcome = 'shown' | 'unavailable' | 'cancelled';
+
+/**
+ * O anúncio ainda pode aparecer? A ponte pergunta logo antes de mostrar (depois de carregar) e, se a
+ * resposta for não, descarta o anúncio. Quem pede (a store da loja) confere de novo a política e o que
+ * mudou desde o toque.
+ */
+export type StillAllowed = () => boolean;
 
 export interface AdsBridge {
   /** Prepara os anúncios (consentimento e inicialização). Pode ser chamado mais de uma vez. */
   prepare(): Promise<void>;
   /** Anúncio com recompensa, pedido pelo jogador. `earned` só quando a recompensa foi ganha. */
-  showRewarded(): Promise<RewardedOutcome>;
+  showRewarded(stillAllowed: StillAllowed): Promise<RewardedOutcome>;
   /** Anúncio entre temporadas. */
-  showInterstitial(): Promise<InterstitialOutcome>;
+  showInterstitial(stillAllowed: StillAllowed): Promise<InterstitialOutcome>;
 }
 
 /* ---------------- Opções de privacidade ---------------- */
@@ -98,18 +113,22 @@ export function sandboxAds(presenterOf: () => SandboxAdPresenter | null = () => 
     async prepare() {
       // Nada a preparar: o anúncio de teste é uma tela do jogo.
     },
-    async showRewarded() {
+    async showRewarded(stillAllowed) {
       const present = presenterOf();
       if (!present) return 'unavailable';
+      // O anúncio de teste abre na hora, mas a conferência é a mesma do plugin: o build de teste
+      // passa pelo mesmo caminho que o aparelho.
+      if (!stillAllowed()) return 'cancelled';
       try {
         return (await present('rewarded')) === 'earned' ? 'earned' : 'dismissed';
       } catch {
         return 'unavailable';
       }
     },
-    async showInterstitial() {
+    async showInterstitial(stillAllowed) {
       const present = presenterOf();
       if (!present) return 'unavailable';
+      if (!stillAllowed()) return 'cancelled';
       try {
         await present('interstitial');
         return 'shown';
@@ -198,13 +217,18 @@ export function nativeAds({ plugin, ratings, platform, units, options }: NativeA
       await ready();
     },
 
-    async showRewarded() {
+    async showRewarded(stillAllowed) {
       if (!(await ready())) return 'unavailable';
+      // O consentimento e a inicialização podem ter levado segundos: nem baixa o anúncio se não cabe mais.
+      if (!stillAllowed()) return 'cancelled';
       try {
         await plugin.prepareRewardVideoAd(request(units.rewarded));
       } catch {
         return 'unavailable';
       }
+      // O download leva tempo e o jogo continua respondendo: confere de novo logo antes de mostrar. O
+      // anúncio carregado e não mostrado fica para trás (o próximo pedido carrega outro).
+      if (!stillAllowed()) return 'cancelled';
       try {
         // A promessa só resolve com a recompensa ganha; é o único lugar em que ela é concedida.
         await plugin.showRewardVideoAd({ adId: units.rewarded });
@@ -214,10 +238,17 @@ export function nativeAds({ plugin, ratings, platform, units, options }: NativeA
       }
     },
 
-    async showInterstitial() {
+    async showInterstitial(stillAllowed) {
       if (!(await ready())) return 'unavailable';
+      if (!stillAllowed()) return 'cancelled';
       try {
         await plugin.prepareInterstitial(request(units.interstitial));
+      } catch {
+        return 'unavailable';
+      }
+      // Entre temporadas e nunca com o fim de semana aberto: abrir a etapa durante o download descarta o anúncio.
+      if (!stillAllowed()) return 'cancelled';
+      try {
         await plugin.showInterstitial({ adId: units.interstitial });
         return 'shown';
       } catch {
@@ -254,8 +285,8 @@ function lazyNativeAds(platform: NativePlatform, load: NativeAdsLoader): AdsBrid
   const bridge = (): Promise<AdsBridge> => load(platform).catch(() => fallback);
   return {
     prepare: async () => (await bridge()).prepare(),
-    showRewarded: async () => (await bridge()).showRewarded(),
-    showInterstitial: async () => (await bridge()).showInterstitial(),
+    showRewarded: async (stillAllowed) => (await bridge()).showRewarded(stillAllowed),
+    showInterstitial: async (stillAllowed) => (await bridge()).showInterstitial(stillAllowed),
   };
 }
 

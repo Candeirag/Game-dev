@@ -61,7 +61,7 @@ jogadores, localização por GPS, acesso a contatos, fotos, câmera ou microfone
 
 | Recurso | Quem recebe | Quando | Flag |
 | --- | --- | --- | --- |
-| Compras (premium, visual, pacotes de dinheiro do jogo) | A loja de aplicativos (App Store ou Google Play). O jogo não vê cartão, nome nem e-mail. | Quando o jogador compra, restaura ou a loja informa um estorno. | `premium`, `shop` |
+| Compras (premium, visual, pacotes de dinheiro do jogo) | A loja de aplicativos (App Store ou Google Play). O jogo não vê cartão, nome nem e-mail. | Quando o jogador compra ou restaura; toda vez que o jogo abre (consulta os preços e as compras concluídas ou estornadas) e toda vez que volta a ficar visível (consulta as compras), em todo aparelho, com ou sem compra anterior. | `premium`, `shop` |
 | Anúncios | O provedor de anúncios (SDK do Google). Sempre em modo não personalizado, com tratamento de público infantojuvenil, sem identificador de publicidade e sem pedido de rastreamento. | Quando um anúncio é preparado ou mostrado. Ver o alerta logo abaixo. | `ads` |
 | Conquistas e ranking do desafio semanal | O serviço de jogos da loja (Game Center ou Play Jogos). | Quando o jogador entra no serviço e uma conquista ou pontuação é enviada. | `storeAchievements` |
 | Sinal de idade | Ninguém. O jogo só **recebe** a faixa da loja e a usa no aparelho, para proteger. | Na abertura (sem abrir tela nenhuma) e, no iPhone, quando o jogador toca no botão da tela Responsáveis. | (sem flag; só com `STORE_MODE = 'live'`) |

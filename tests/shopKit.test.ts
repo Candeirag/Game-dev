@@ -281,8 +281,20 @@ describe('piloto e pinturas desenhados', () => {
       const out = html(createElement(CelebrationPreview, { celebration: item.design, label: item.name }));
       expect(out, item.id).toContain(`fill:${item.design.colors.base}`);
       expect(out, item.id).not.toMatch(external);
-      // A prévia é parada: o movimento fica para a tela de comemoração.
+      // A comemoração é um desenho parado, na loja e no pódio (`PodiumLook`): não há animação nenhuma.
       expect(out, item.id).not.toMatch(/<animate|animation|transition/);
+    }
+  });
+
+  it('a descrição de cada comemoração diz o que a compra entrega: um desenho ao lado do piloto, no pódio', () => {
+    const celebrations = SHOP_ITEMS.filter((item) => item.kind === 'celebration');
+    expect(celebrations.length).toBe(3);
+    for (const item of celebrations) {
+      // Não existe tela de comemoração nem efeito animado: a descrição não pode prometer movimento
+      // (regra 1 da loja: mostrar antes exatamente o que a compra entrega).
+      expect(item.description, item.id).not.toMatch(/tela de comemoração|caindo|subindo|tremulando|anima/i);
+      expect(item.description, item.id).toContain('pódio');
+      expect(item.description, item.id).toContain('resultado da corrida');
     }
   });
 

@@ -86,6 +86,22 @@ describe('textos de privacidade e termos dentro do jogo', () => {
     expect(AD_CONSENT_TEXT.noPrize).toContain('Aceitar não dá prêmio');
     expect(AD_CONSENT_TEXT.without).toContain('Nada que é pago depende disso');
     expect(AD_CONSENT_TEXT.change).toContain('Ajustes > Privacidade e anúncios');
+    // A recompensa encurta a volta de uma lesão que já aconteceu: "antes de uma lesão" daria a
+    // entender que o anúncio previne lesões. O termo é o dos termos de uso e do botão da recompensa.
+    expect(AD_CONSENT_TEXT.without).not.toContain('antes de uma lesão');
+    expect(AD_CONSENT_TEXT.without).toContain('recuperar mais rápido de uma lesão');
+  });
+
+  it('o que sai do aparelho diz quando a loja é consultada: na abertura e em toda volta ao jogo, com ou sem compra', () => {
+    // A store da loja pergunta os preços na abertura (`refreshProducts`) e, na abertura e a cada volta
+    // ao jogo, as compras concluídas e estornadas (`syncRefunds`), para todo aparelho: o texto não
+    // pode dizer que isso só acontece com quem já comprou.
+    const purchases = dataLeaving({ ranking: false }).find((item) => item.title === 'Compras')?.detail ?? '';
+    expect(purchases).toContain('Ao abrir o jogo, ele pergunta à loja os preços');
+    expect(purchases).toContain('toda vez que você volta para ele');
+    expect(purchases).toContain('concluída ou estornada');
+    expect(purchases).toContain('mesmo que nada tenha sido comprado');
+    expect(purchases).not.toMatch(/se você já comprou/);
   });
 
   it('os contatos vêm de SUPPORT (pela interface) e mostram a marca [PREENCHER] enquanto o dono não preencher', () => {

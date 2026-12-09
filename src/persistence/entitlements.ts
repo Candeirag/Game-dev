@@ -24,6 +24,13 @@ import type { StorageAdapter } from './storage';
 
 /** Chave das compras no armazenamento. Não começa com o nome de nenhum slot nem se parece com uma cópia de save. */
 export const ENTITLEMENTS_KEY = 'compras-do-aparelho';
+/**
+ * Cópia das compras, gravada junto com a principal sempre que o que está em memória reflete o que
+ * estava gravado. Um arquivo principal ilegível (truncado, editado) cai nela, e uma gravação feita sem
+ * conseguir ler o arquivo nunca a apaga (`saveEntitlements` com `backup: false`). Também não se parece
+ * com cópia de save (`.backup`, `.original-v…`): a lista de saves e a das cópias não a veem.
+ */
+export const ENTITLEMENTS_BACKUP_KEY = 'compras-do-aparelho.anterior';
 
 const PurchaseSchema = z.object({
   /** Id da transação na loja (ou na loja simulada). Único: a mesma transação nunca entra duas vezes. */
@@ -109,18 +116,139 @@ export function parseEntitlements(raw: unknown): DeviceEntitlements {
   });
 }
 
-/** Lê as compras do aparelho. Nunca trava o jogo: o que não der para ler vira vazio. */
-export async function loadEntitlements(storage: StorageAdapter): Promise<DeviceEntitlements> {
-  try {
-    return parseEntitlements(await storage.get(ENTITLEMENTS_KEY));
-  } catch {
-    return emptyEntitlements();
-  }
+/**
+ * O que foi lido do aparelho e se a leitura deu certo. `ok`: havia compras legíveis (na chave principal,
+ * na cópia ou nas duas, juntas). `absent`: nada legível, sem erro do armazenamento (aparelho novo, ou o
+ * arquivo do aplicativo que não abriu: a leitura de arquivos do aparelho não distingue os dois casos).
+ * `failed`: o armazenamento deu erro. Nos dois últimos, as compras vêm vazias e quem lê não pode tomar
+ * a lista como completa: gravar por cima apagaria o que não foi lido.
+ */
+export interface EntitlementsRead {
+  entitlements: DeviceEntitlements;
+  status: 'ok' | 'absent' | 'failed';
 }
 
-/** Grava as compras. Chame só quando o objeto mudou (as funções daqui devolvem o mesmo quando nada muda). */
-export async function saveEntitlements(storage: StorageAdapter, entitlements: DeviceEntitlements): Promise<void> {
-  await storage.setMany({ [ENTITLEMENTS_KEY]: entitlements });
+/** As compras guardadas neste valor, ou null se ele não é uma lista de compras deste formato. */
+function readEntitlementsValue(raw: unknown): DeviceEntitlements | null {
+  return RootSchema.safeParse(raw).success ? parseEntitlements(raw) : null;
+}
+
+/**
+ * Lê as compras do aparelho, da chave principal e da cópia. Com as duas legíveis, junta as duas
+ * (`mergeEntitlements`): normalmente são iguais, e quando a principal foi gravada sem conseguir ler o
+ * arquivo, a cópia devolve o que ficou de fora. Nunca trava o jogo.
+ */
+export async function readDeviceEntitlements(storage: StorageAdapter): Promise<EntitlementsRead> {
+  let failed = false;
+  const read = async (key: string): Promise<DeviceEntitlements | null> => {
+    try {
+      return readEntitlementsValue(await storage.get(key));
+    } catch {
+      failed = true;
+      return null;
+    }
+  };
+  const primary = await read(ENTITLEMENTS_KEY);
+  const backup = await read(ENTITLEMENTS_BACKUP_KEY);
+  if (primary && backup) return { entitlements: mergeEntitlements(backup, primary), status: 'ok' };
+  const found = primary ?? backup;
+  if (found) return { entitlements: found, status: 'ok' };
+  return { entitlements: emptyEntitlements(), status: failed ? 'failed' : 'absent' };
+}
+
+/** Lê as compras do aparelho, sem dizer se a leitura deu certo. O que não der para ler vira vazio. */
+export async function loadEntitlements(storage: StorageAdapter): Promise<DeviceEntitlements> {
+  return (await readDeviceEntitlements(storage)).entitlements;
+}
+
+/**
+ * Grava as compras. Chame só quando o objeto mudou (as funções daqui devolvem o mesmo quando nada
+ * muda). `backup: false` grava só a chave principal: é o que a store faz quando não conseguiu ler o
+ * arquivo, para a cópia guardar o que havia antes.
+ */
+export async function saveEntitlements(storage: StorageAdapter, entitlements: DeviceEntitlements, options: { backup?: boolean } = {}): Promise<void> {
+  const entries: Record<string, unknown> = { [ENTITLEMENTS_KEY]: entitlements };
+  if (options.backup ?? true) entries[ENTITLEMENTS_BACKUP_KEY] = entitlements;
+  await storage.setMany(entries);
+}
+
+/**
+ * Junta o que está gravado (`stored`) ao que está em memória (`current`), quando a memória não saiu
+ * de uma leitura boa: uma falha passageira do armazenamento deixou a lista vazia, e a sessão seguiu
+ * comprando, recebendo compras recuperadas ou marcando estornos. Nada do que estava gravado se perde,
+ * e nada do que a sessão fez é desfeito:
+ *
+ * - compra que só um dos lados conhece entra (as da memória primeiro, na ordem delas);
+ * - produto que não se gasta (premium, visual): vale a memória, que já passou pela loja (restauração e
+ *   estornos mandam nele, e a loja os informa de novo a cada consulta);
+ * - pacote de dinheiro (e produto que este build não conhece): as marcas só andam para a frente. O
+ *   estornado não volta a ativo (voltaria a ser crédito), a carreira que recebeu o valor não se perde,
+ *   e o estorno já descontado dessa carreira continua descontado;
+ * - visual: a escolha da memória, e o gravado onde a memória está no padrão;
+ * - desafio semanal: a melhor pontuação de cada semana, dos dois lados, e as pontuações por enviar.
+ *
+ * Devolve `current` (o mesmo objeto) quando o gravado não acrescenta nada.
+ */
+export function mergeEntitlements(stored: DeviceEntitlements, current: DeviceEntitlements): DeviceEntitlements {
+  let changed = false;
+  const storedById = new Map(stored.purchases.map((purchase) => [purchase.transactionId, purchase]));
+  const purchases = current.purchases.map((purchase) => {
+    const old = storedById.get(purchase.transactionId);
+    const combined = old ? combinePurchase(old, purchase) : purchase;
+    if (combined !== purchase) changed = true;
+    return combined;
+  });
+  const known = new Set(current.purchases.map((purchase) => purchase.transactionId));
+  for (const purchase of stored.purchases) {
+    if (known.has(purchase.transactionId)) continue;
+    purchases.push(purchase);
+    changed = true;
+  }
+
+  const loadout = { ...current.loadout };
+  for (const slot of LOADOUT_SLOTS) {
+    if (loadout[slot] !== null || stored.loadout[slot] === null) continue;
+    loadout[slot] = stored.loadout[slot];
+    changed = true;
+  }
+  if (loadout.number === null && stored.loadout.number !== null) {
+    loadout.number = stored.loadout.number;
+    changed = true;
+  }
+
+  const best = { ...current.weekly.best };
+  for (const [week, score] of Object.entries(stored.weekly.best)) {
+    const mine = best[week];
+    if (mine !== undefined && mine >= score) continue;
+    best[week] = score;
+    changed = true;
+  }
+  const pendingScores = [...current.weekly.pendingScores];
+  for (const score of stored.weekly.pendingScores) {
+    const index = pendingScores.findIndex((pending) => pending.week === score.week);
+    const mine = index >= 0 ? pendingScores[index] : undefined;
+    if (mine && mine.score >= score.score) continue;
+    if (index >= 0) pendingScores.splice(index, 1, score);
+    else pendingScores.push(score);
+    changed = true;
+  }
+
+  return changed ? sanitizeLoadout({ ...current, purchases, loadout, weekly: { best, pendingScores } }) : current;
+}
+
+/** A mesma transação vista dos dois lados (o gravado e a memória): ver `mergeEntitlements`. */
+function combinePurchase(stored: DevicePurchase, current: DevicePurchase): DevicePurchase {
+  if (isNonConsumable(current)) return current;
+  const status = stored.status === 'refunded' || current.status === 'refunded' ? 'refunded' : 'active';
+  const careerId = current.careerId ?? stored.careerId;
+  // Estornado sem carreira: nada a descontar. Com carreira, descontado só se um dos lados já tinha
+  // descontado o estorno sabendo de que carreira ele sai.
+  const settled =
+    status === 'active'
+      ? false
+      : careerId === null || [stored, current].some((side) => side.status === 'refunded' && side.settled && side.careerId === careerId);
+  if (status === current.status && careerId === current.careerId && settled === current.settled) return current;
+  return { ...current, status, careerId, settled };
 }
 
 /* ---------------- O que cada compra concede ---------------- */
