@@ -180,5 +180,66 @@ for (const formato of TELAS) {
       await conferirTela(page, 'loja-piloto', formato.nome);
       expect(erros).toEqual([]);
     });
+
+    test('nascimento premium, modos de jogo, o desafio no Painel e os saves a mais', async ({ page }) => {
+      const erros = vigiarErros(page);
+      // Sem o Dinastia: as origens e os modos bloqueados, com a Loja e a família humilde.
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Nova carreira' }).click();
+      await expect(page.getByRole('button', { name: 'Seguir com a família humilde' })).toBeVisible();
+      await conferirTela(page, 'loja-nascimento-bloqueado', formato.nome);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Modos de jogo' }).click();
+      await expect(page.getByRole('main')).toContainText('Os desafios e o desafio semanal fazem parte do Dinastia.');
+      await conferirTela(page, 'loja-modos-bloqueados', formato.nome);
+
+      // Com o Dinastia: os modos, o nascimento com a origem e o país, o de um desafio e o da semana.
+      await gravarCompraDeTeste(page, 'premium-dinastia');
+      await page.getByRole('button', { name: 'Modos de jogo' }).click();
+      await expect(page.getByRole('button', { name: 'Começar o desafio semanal' })).toBeVisible();
+      await conferirTela(page, 'loja-modos', formato.nome);
+      await page.getByRole('button', { name: 'Começar o desafio semanal' }).click();
+      await expect(page.getByRole('heading', { name: 'Nascimento', level: 1 })).toBeVisible();
+      await conferirTela(page, 'loja-nascimento-semanal', formato.nome);
+      await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Começar o desafio' }).first()).toBeVisible();
+      await conferirTela(page, 'loja-piloto-semanal', formato.nome);
+      await page.goto('/#/new?desafio=campeao-de-equipe-pequena');
+      await expect(page.getByRole('banner').first()).toContainText('Desafio:');
+      await conferirTela(page, 'loja-nascimento-desafio', formato.nome);
+      await page.goto('/#/new?origem=abroad&pais=PT');
+      await expect(page.getByRole('group', { name: 'Origem da família' })).toBeVisible();
+      await conferirTela(page, 'loja-nascimento-premium', formato.nome);
+
+      // Dentro da carreira: o cartão do desafio, o resultado da semana e os slots a mais.
+      await abrirSave(page, 'e2e/loja/saves/desafio-em-andamento.json');
+      await expect(page.locator('#desafio')).toContainText('Em andamento');
+      await conferirTela(page, 'loja-painel-desafio', formato.nome);
+      await abrirSave(page, 'e2e/loja/saves/desafio-semanal-fechado.json');
+      await expect(page.locator('#desafio').getByRole('heading', { name: 'Resultado da semana' })).toBeVisible();
+      await conferirTela(page, 'loja-painel-semanal-fechado', formato.nome);
+      await irPara(page, 'Saves');
+      await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Slot 6' })).toHaveCount(1);
+      await conferirTela(page, 'loja-saves-premium', formato.nome);
+      expect(erros).toEqual([]);
+    });
+
+    test('recompensas de anúncio entre etapas e o aviso do anúncio entre temporadas', async ({ page }) => {
+      const erros = vigiarErros(page);
+      await semearResponsaveis(page, { adConsent: 'granted' });
+      // Kart entre etapas, sem decisão pendente: a ficha de revisão e a proposta de patrocínio a mais.
+      await abrirSave(page, 'tests/fixtures/v2/kart-pending-events.json');
+      await irPara(page, 'Fim de semana');
+      const principal = page.getByRole('main');
+      await expect(principal.getByRole('button', { name: 'Assistir a um anúncio: receber 1 ficha de revisão', exact: true })).toBeVisible();
+      await expect(principal.getByRole('button', { name: /^Assistir a um anúncio: receber a proposta de / })).toBeVisible();
+      await conferirTela(page, 'loja-recompensas-entre-etapas', formato.nome);
+      // No fechamento, perto de "Assinar": o anúncio entre temporadas nunca chega de surpresa.
+      await abrirSaveDoFechamento(page);
+      await irPara(page, 'Carreira');
+      await expect(page.getByRole('main')).toContainText('Antes da próxima temporada aparece um anúncio curto.');
+      await conferirTela(page, 'loja-aviso-entre-temporadas', formato.nome);
+      expect(erros).toEqual([]);
+    });
   });
 }

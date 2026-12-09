@@ -66,7 +66,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { useChrome, useMediaQuery } from '../layout/chrome';
 import { prefersReducedMotion } from '../motion';
 import { MomentBar, useStageAboveMoment } from './MomentBar';
-import { MomentRetryOffer } from './MomentRetryOffer';
+import { MomentRetryOffer, useMomentRetryOffer } from './MomentRetryOffer';
 import { EVENT_TONE, HeaderButton, Mark } from './raceBits';
 import { RaceCanvas } from './RaceCanvas';
 import { displayCarNumber } from './liveries';
@@ -215,6 +215,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
   // Deitado, a pista e a torre encolhem para caber inteiras acima da tarja: nada fica atrás dela e o
   // carro do jogador continua no centro da imagem. Em pé a página rola, e a tarja fica sobre o pé dela.
   const { stage, height: stageHeight, onHeight: setMomentBarHeight } = useStageAboveMoment<HTMLDivElement>(momentDue && wide);
+  // Fase 9: depois de um lance que deu errado já mostrado, quem tem a ficha de revisão pode rever (sem anúncio).
+  const retryOffer = useMomentRetryOffer(!spectator && !momentDue && timeline ? latestMoment(timeline, time) : null);
 
   if (!race || !timeline || !circuit) return null;
 
@@ -411,17 +413,6 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
           {info.flag === 'sc' ? 'Safety car na pista' : 'Safety car virtual'}: ultrapassagens proibidas
           {rules.pitStops ? '; parar agora custa menos tempo.' : '.'}
         </div>
-      )}
-      {/* Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio). */}
-      {!spectator && !momentDue && (
-        <MomentRetryOffer
-          shown={latestMoment(timeline, time)}
-          onRetried={() => {
-            // A corrida refeita para no lance: a imagem volta ao ponto da pergunta.
-            playback.goLive();
-            useGameStore.getState().clearRaceSeek();
-          }}
-        />
       )}
       {timeline.finished && playback.phase !== 'finished' && (
         <div className="overlay flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-xs text-ink-100">
@@ -738,7 +729,20 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
   );
   // Faixa passageira no pé da pista: o desfecho de um lance vem antes do rádio, e o rádio antes dos eventos.
   const outcome = momentDue ? null : banners.outcome;
-  const radio = momentDue || outcome ? null : banners.radio;
+  // A oferta de rever o lance entra depois da faixa do desfecho, no lugar do rádio (e, como as faixas, tira os eventos e o cartão).
+  const offer =
+    !momentDue && !outcome && retryOffer ? (
+      <MomentRetryOffer
+        offer={retryOffer}
+        onRetried={() => {
+          // A corrida refeita para no lance: a imagem volta ao ponto da pergunta.
+          playback.goLive();
+          useGameStore.getState().clearRaceSeek();
+        }}
+        className="pointer-events-auto"
+      />
+    ) : null;
+  const radio = momentDue || outcome || offer ? null : banners.radio;
   const banner = outcome ? (
     <LowerThird
       kicker={`Lance · ${MOMENT_KIND_LABELS[outcome.kind]}`}
@@ -754,6 +758,8 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
       }
       wrap
     />
+  ) : offer ? (
+    offer
   ) : radio ? (
     <LowerThird kicker="Rádio · engenheiro" title={radio.message} icon={<Headset size={18} aria-hidden className="shrink-0 text-ink-200" />} compact />
   ) : null;

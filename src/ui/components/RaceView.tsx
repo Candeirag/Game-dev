@@ -22,7 +22,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
 import { useChrome } from '../layout/chrome';
 import { MomentBar, useStageAboveMoment } from '../race/MomentBar';
-import { MomentRetryOffer } from '../race/MomentRetryOffer';
+import { MomentRetryOffer, useMomentRetryOffer } from '../race/MomentRetryOffer';
 import { PitStrategyCard, TeamOrderDialog } from '../race/RaceCommands';
 import { RaceControlBar } from '../race/RaceControlBar';
 import { EVENT_TONE, HeaderButton, Mark } from '../race/raceBits';
@@ -185,6 +185,8 @@ export function RaceView({ onBroadcastView }: { onBroadcastView?: () => void }) 
   const profile = useMemo(() => playerRaceProfile(career), [career]);
   // Deitado, a tabela encolhe para caber inteira acima da tarja do lance.
   const { stage, height: stageHeight, onHeight } = useStageAboveMoment<HTMLDivElement>(awaitingMoment && wide);
+  // Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio).
+  const retryOffer = useMomentRetryOffer(race && !awaitingMoment ? (race.moments.at(-1) ?? null) : null);
 
   const result = useMemo(() => (race && finished ? finalizeRace(race, category) : null), [race, finished, category]);
 
@@ -364,9 +366,9 @@ export function RaceView({ onBroadcastView }: { onBroadcastView?: () => void }) 
         ) : null}
       </div>
       {/* Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio). */}
-      {!awaitingMoment && (
+      {retryOffer && (
         <MomentRetryOffer
-          shown={lastMoment ?? null}
+          offer={retryOffer}
           onRetried={() => {
             // A corrida refeita para no lance: a tarja da pergunta volta, e a reprodução espera a resposta.
             setPlaying(false);

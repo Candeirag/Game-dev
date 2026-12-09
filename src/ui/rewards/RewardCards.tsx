@@ -33,7 +33,8 @@ import { notNowKey, useNotNow, useRewardRequest } from './useRewardRequest';
 
 /**
  * As recompensas de antes do fim de semana: a ficha de revisão e a proposta a mais. Só entre etapas e
- * sem decisão pendente: as decisões (algumas de aperto de dinheiro) vêm antes, sozinhas.
+ * sem decisão pendente: as decisões (algumas de aperto de dinheiro) vêm antes, sozinhas. Com uma
+ * decisão na mesa (a proposta extra chega assim), fica só a linha do resultado do último pedido.
  */
 export function BetweenRoundsRewards() {
   if (!monetizationUi().ads) return null;
@@ -42,13 +43,14 @@ export function BetweenRoundsRewards() {
 
 function BetweenRounds() {
   const career = useGameStore((state) => state.career);
-  if (!career || career.weekend !== null || career.pendingEvents.length > 0) return null;
+  if (!career || career.weekend !== null) return null;
   const round = getNextEvent(career)?.round;
   if (round === undefined) return null;
+  const quiet = career.pendingEvents.length > 0;
   return (
-    <div className="grid items-start gap-4 empty:hidden md:grid-cols-2">
-      <MomentRetryTokenCard careerId={career.id} season={career.season} round={round} tokens={career.shop.momentRetryTokens} />
-      <SponsorOfferCard careerId={career.id} season={career.season} round={round} />
+    <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
+      <MomentRetryTokenCard careerId={career.id} season={career.season} round={round} quiet={quiet} tokens={career.shop.momentRetryTokens} />
+      <SponsorOfferCard careerId={career.id} season={career.season} round={round} quiet={quiet} />
     </div>
   );
 }
@@ -57,13 +59,16 @@ interface RoundKey {
   careerId: string;
   season: number;
   round: number;
+  /** Há decisão pendente: nenhum pedido, só o resultado do último. */
+  quiet: boolean;
 }
 
 /** Ficha de revisão: um anúncio agora, uma nova tentativa de um lance que der errado na corrida. */
-function MomentRetryTokenCard({ careerId, season, round, tokens }: RoundKey & { tokens: number }) {
+function MomentRetryTokenCard({ careerId, season, round, quiet, tokens }: RoundKey & { tokens: number }) {
   const view = useRewarded('momentRetry');
   const reward = useRewardRequest('momentRetry');
   const [hidden, dismiss] = useNotNow(notNowKey('momentRetry', careerId, season, round));
+  if (quiet) return reward.message ? <ResultLine>{reward.message}</ResultLine> : null;
   // Com a ficha guardada, só a lembrança (sem anúncio nenhum).
   if (tokens > 0) {
     return (
@@ -94,10 +99,11 @@ function MomentRetryTokenCard({ careerId, season, round, tokens }: RoundKey & { 
 }
 
 /** Mais uma proposta de patrocínio: o patrocinador e o valor escritos no botão, como vão chegar. */
-function SponsorOfferCard({ careerId, season, round }: RoundKey) {
+function SponsorOfferCard({ careerId, season, round, quiet }: RoundKey) {
   const view = useRewarded('sponsorOffer');
   const reward = useRewardRequest('sponsorOffer');
   const [hidden, dismiss] = useNotNow(notNowKey('sponsorOffer', careerId, season, round));
+  if (quiet) return reward.message ? <ResultLine>{reward.message}</ResultLine> : null;
   const offer = view.offer?.kind === 'sponsorOffer' ? view.offer.offer : null;
   if (!offer || !view.visible || hidden) return reward.message ? <ResultLine>{reward.message}</ResultLine> : null;
   return (
@@ -186,7 +192,7 @@ function RewardPrompt({
   );
 }
 
-/** Os dois botões do mesmo peso: o mesmo tipo e a mesma altura, lado a lado. */
+/** Os dois botões do mesmo peso: o mesmo tipo, a mesma largura e a mesma altura, lado a lado. */
 function RewardButtons({
   watchLabel,
   pending,
@@ -201,8 +207,8 @@ function RewardButtons({
   className?: string;
 }) {
   return (
-    <div className={cx('flex flex-wrap items-stretch gap-2', className)}>
-      <Button onClick={onWatch} disabled={pending} className="text-left">
+    <div className={cx('grid grid-cols-2 items-stretch gap-2', className)}>
+      <Button onClick={onWatch} disabled={pending}>
         {watchLabel}
       </Button>
       <Button onClick={onNotNow} disabled={pending}>
