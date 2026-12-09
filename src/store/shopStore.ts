@@ -49,7 +49,7 @@ import { isFeatureEnabled, type FeatureFlag } from '@/config/featureFlags';
 import { PRODUCTS, PRODUCT_IDS, isProductId, isSandboxStore, type ProductId } from '@/config/store';
 import type { CosmeticId } from '@/data/cosmetics';
 import { shopItem, type CelebrationShopItem, type PaintedShopItem, type ShopItemId } from '@/data/shop';
-import type { CareerState, CashPackId } from '@/domain/schemas';
+import { CASH_PACK_IDS, type CareerState, type CashPackId } from '@/domain/schemas';
 import * as engine from '@/engine';
 import type { ExtraSponsorOffer, NewCareerInput } from '@/engine';
 import { reportError } from '@/monitoring/crashReporting';
@@ -82,6 +82,7 @@ import {
   type PinOutcome,
   type PinResetStatus,
   type PurchaseRule,
+  adsGate,
   ageBandOf,
   changePin as changeGuardianPin,
   checkPin as checkGuardianPin,
@@ -121,7 +122,7 @@ import {
   canShowAd,
   interstitialExpectedNextSeason,
 } from './adPolicy';
-import { useGameStore } from './gameStore';
+import { type GameStore, useGameStore } from './gameStore';
 
 /* ---------------- Tipos que as telas recebem ---------------- */
 
@@ -466,15 +467,42 @@ export function rewardedViewOf(kind: RewardedKind, offer: RewardedOffer | null, 
   return { offer, withoutAd, ad, needsConsent, visible: offer !== null && (withoutAd || ad.allowed || needsConsent) };
 }
 
+/* ---------------- Comprovante de recompensa ---------------- */
+
+/**
+ * Comprovante de uma recompensa de anúncio. Só esta store emite um, logo depois do evento de
+ * recompensa do anúncio (ou, no premium, onde `AD_REWARDS.PREMIUM_WITHOUT_AD` dispensa o anúncio), e a
+ * store do jogo só entrega a recompensa contra ele, uma vez. Assim nenhuma tela entrega uma recompensa
+ * pulando o anúncio, e a revisão de lance nunca sai sem anúncio, nem no premium (regra 1 da Fase 9).
+ */
+export interface AdRewardTicket {
+  readonly kind: RewardedKind;
+}
+
+const issuedTickets = new WeakSet<AdRewardTicket>();
+
+function issueTicket(kind: RewardedKind): AdRewardTicket {
+  const ticket: AdRewardTicket = Object.freeze({ kind });
+  issuedTickets.add(ticket);
+  return ticket;
+}
+
+/** A store do jogo confere e gasta o comprovante antes de entregar. Falso: não foi emitido aqui, é de outra recompensa ou já foi usado. */
+export function redeemAdRewardTicket(ticket: AdRewardTicket | undefined, kind: RewardedKind): boolean {
+  if (!ticket || ticket.kind !== kind || !issuedTickets.has(ticket)) return false;
+  issuedTickets.delete(ticket);
+  return true;
+}
+
 /* ---------------- A store ---------------- */
+
+/** De que armazenamento as compras em memória foram lidas (a store do jogo pode trocar o dela na abertura). */
+let loadedFrom: StorageAdapter | null = null;
+let loading: Promise<void> = Promise.resolve();
 
 export const useShopStore = create<ShopStore>((set, get) => {
   const game = () => useGameStore.getState();
   const storage = () => game().storage;
-
-  /** De que armazenamento as compras em memória foram lidas (a store do jogo pode trocar o dela na abertura). */
-  let loadedFrom: StorageAdapter | null = null;
-  let loading: Promise<void> = Promise.resolve();
 
   /** Lê as compras do aparelho, uma vez por armazenamento. Toda ação que mexe nelas espera por isto. */
   function ensureLoaded(): Promise<void> {
@@ -521,20 +549,6 @@ export const useShopStore = create<ShopStore>((set, get) => {
     attemptsLeft: result.attemptsLeft,
     lockedUntil: result.lockedUntil,
   });
-
-  /** Os fatos de agora para a política de anúncios, das duas stores. */
-  function adContext(): AdContext {
-    const { career, liveRace, raceResume } = game();
-    return {
-      adsEnabled: isFeatureEnabled('ads'),
-      guardian: get().guardian,
-      premium: isFeatureEnabled('premium') && ownsPremium(get().entitlements),
-      career: career ? adCareerFacts(career) : null,
-      liveRace: liveRace !== null,
-      raceResume: raceResume !== null,
-      lastInterstitial: get().adLog.lastInterstitial,
-    };
-  }
 
   /** As compras concluídas pela loja fora do fluxo de compra (pagamento aprovado depois, jogo fechado no meio). */
   async function deliverRecovered(bridge: PurchasesBridge): Promise<string[]> {
@@ -598,9 +612,7 @@ export const useShopStore = create<ShopStore>((set, get) => {
         await Promise.all([get().refreshProducts(), get().syncRefunds()]);
         await flushScores();
         // O serviço de anúncios só é preparado depois do aceite: sem consentimento, nada dele é carregado.
-        if (canShowAd('interstitial', { ...adContext(), premium: false, career: null }).reason !== 'no-consent' && isFeatureEnabled('ads')) {
-          if (get().guardian.adConsent === 'granted' && get().guardian.ads === 'allowed') void bridges().ads().prepare();
-        }
+        if (isFeatureEnabled('ads') && adsGate(get().guardian) === 'allowed') void bridges().ads().prepare();
         listenForReturn();
       } catch (error) {
         // A loja nunca impede o jogo de abrir.
@@ -642,6 +654,8 @@ export const useShopStore = create<ShopStore>((set, get) => {
         if (checked.outcome !== 'ok') return { status: 'pin-wrong', attemptsLeft: checked.attemptsLeft };
       }
 
+      // A conferência acima esperou as compras do aparelho: outra compra pode ter começado nesse meio-tempo.
+      if (get().busy) return blocked('busy', PURCHASE_TEXT.busy);
       const careerId = game().career?.id ?? null;
       set({ busy: { kind: 'purchase', productId } });
       try {
@@ -735,8 +749,7 @@ export const useShopStore = create<ShopStore>((set, get) => {
       const offer = rewardedOfferOf(kind, career, before.liveRace !== null || before.raceResume !== null);
       if (!career || !offer) return { status: 'unavailable', message: 'Esta recompensa não está disponível agora.' };
 
-      const premium = isFeatureEnabled('premium') && ownsPremium(get().entitlements);
-      const withoutAd = premium && AD_REWARDS.PREMIUM_WITHOUT_AD[kind];
+      const withoutAd = hasPremium() && AD_REWARDS.PREMIUM_WITHOUT_AD[kind];
       if (!withoutAd) {
         const decision = canShowAd(kind, adContext());
         if (!decision.allowed) return { status: 'blocked', reason: decision.reason ?? 'flag-off' };
@@ -754,10 +767,16 @@ export const useShopStore = create<ShopStore>((set, get) => {
         }
       }
 
-      // A recompensa é entregue uma vez, agora, à carreira para a qual foi mostrada.
+      // A recompensa é entregue uma vez, agora, à carreira para a qual foi mostrada, contra o comprovante.
       if (game().career?.id !== career.id) return { status: 'failed', message: 'A carreira mudou antes de a recompensa ser entregue.' };
-      const claim = kind === 'sponsorOffer' ? game().claimExtraSponsorOffer : kind === 'recovery' ? game().claimFasterRecovery : game().grantMomentRetryToken;
-      if (!claim()) return { status: 'failed', message: game().notice ?? 'Não foi possível entregar a recompensa.' };
+      const ticket = issueTicket(kind);
+      const delivered =
+        kind === 'sponsorOffer'
+          ? game().claimExtraSponsorOffer(ticket)
+          : kind === 'recovery'
+            ? game().claimFasterRecovery(ticket)
+            : game().grantMomentRetryToken(ticket);
+      if (!delivered) return { status: 'failed', message: game().notice ?? 'Não foi possível entregar a recompensa.' };
       return { status: 'granted', kind, withAd: !withoutAd };
     },
 
@@ -828,7 +847,7 @@ export const useShopStore = create<ShopStore>((set, get) => {
 
     acceptAds() {
       putGuardian(setAdConsent(get().guardian, 'granted'));
-      if (isFeatureEnabled('ads') && get().guardian.ads === 'allowed') void bridges().ads().prepare();
+      if (isFeatureEnabled('ads') && adsGate(get().guardian) === 'allowed') void bridges().ads().prepare();
     },
 
     declineAds() {
@@ -857,7 +876,10 @@ export const useShopStore = create<ShopStore>((set, get) => {
     async recordWeeklyResult(week, score) {
       if (!isFeatureEnabled('premium')) return;
       await ensureLoaded();
-      await commit(recordWeeklyScore(get().entitlements, week, score));
+      const next = recordWeeklyScore(get().entitlements, week, score);
+      // Uma pontuação que não supera a melhor da semana não muda nada nem vai ao ranking.
+      if (next === get().entitlements) return;
+      await commit(next);
       await flushScores();
     },
 
@@ -1039,10 +1061,28 @@ export function useRewarded(kind: RewardedKind): RewardedView {
   return useMemo(() => rewardedViewOf(kind, rewardedOfferOf(kind, career, raceOpen), premium, ad, guardian), [kind, career, raceOpen, premium, ad, guardian]);
 }
 
+/**
+ * "Rever o lance" durante a corrida: pode agora? Só com a corrida aberta, depois de um lance que deu
+ * errado, com a ficha guardada e dentro do limite por corrida (`momentRetryCheck`, do motor). null sem
+ * corrida aberta ou com uma revisão já em aberto (a decisão reaberta espera a resposta).
+ */
+export function momentRetryStatus(state: Pick<GameStore, 'career' | 'liveRace' | 'raceSteps' | 'pendingMomentRetry'>): engine.MomentRetryCheck | null {
+  if (!state.career || !state.liveRace || state.pendingMomentRetry !== null) return null;
+  return engine.momentRetryCheck(state.career, state.liveRace, state.raceSteps);
+}
+
+export function useMomentRetry(): engine.MomentRetryCheck | null {
+  const career = useGameStore((state) => state.career);
+  const liveRace = useGameStore((state) => state.liveRace);
+  const raceSteps = useGameStore((state) => state.raceSteps);
+  const pendingMomentRetry = useGameStore((state) => state.pendingMomentRetry);
+  return useMemo(() => momentRetryStatus({ career, liveRace, raceSteps, pendingMomentRetry }), [career, liveRace, raceSteps, pendingMomentRetry]);
+}
+
 /** Quanto cada pacote de dinheiro vale na carreira aberta (dinheiro do jogo) e quantos ainda cabem no save. */
 export function cashPackOffers(career: CareerState): { packs: Array<{ packId: CashPackId; amount: number }>; left: number; reason: string | null } {
   const availability = engine.cashPackAvailability(career);
-  const packs = (['investimento', 'investimento-grande', 'patrocinador-da-familia'] as const).map((packId) => ({
+  const packs = CASH_PACK_IDS.map((packId) => ({
     packId,
     amount: engine.cashPackAmount(career, packId),
   }));
@@ -1051,5 +1091,7 @@ export function cashPackOffers(career: CareerState): { packs: Array<{ packId: Ca
 
 /** Só para os testes: volta a store ao estado de um aparelho novo. */
 export function resetShopStore(): void {
+  loadedFrom = null;
+  loading = Promise.resolve();
   useShopStore.setState({ ready: false, entitlements: emptyEntitlements(), guardian: defaultGuardian(), ageBand: 'unknown', products: {}, busy: null, adLog: emptyAdLog() });
 }

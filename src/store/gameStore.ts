@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import type {
   CareerState,
+  CashPackId,
   CategoryId,
   DevArea,
   DevValues,
@@ -51,6 +52,7 @@ import {
 import type { AchievementId } from '@/data/achievements';
 import type { CosmeticId } from '@/data/cosmetics';
 import { isFeatureEnabled } from '@/config/featureFlags';
+import { BIRTH } from '@/config/balance';
 import { connectedGameServices, reportToStore, storePlatform } from '@/platform/gameServices';
 import { clearRaceResume, loadRaceResume, raceResumeKey, saveRaceResume, type RaceResume } from '@/persistence/raceResume';
 import { reportError } from '@/monitoring/crashReporting';
@@ -66,6 +68,7 @@ import {
   exportCareer,
   exportOriginalCopy,
   importCareer,
+  isPremiumSlot,
   listOriginalCopies,
   listSaves,
   loadCareer,
@@ -73,6 +76,8 @@ import {
   type SaveSlotId,
   type SlotInfo,
 } from '@/persistence/saveService';
+import type { RewardedKind } from './adPolicy';
+import { type AdRewardTicket, allowedBirthRerolls, currentWeek, hasPremium, premiumRequirement, redeemAdRewardTicket, useShopStore } from './shopStore';
 
 export type SaveStatus =
   | { kind: 'idle' }
@@ -260,6 +265,36 @@ export interface GameStore {
   setHelmet(helmet: CosmeticId): void;
   dismissAchievementToasts(): void;
   dismissHallOfFameToasts(): void;
+
+  /*
+   * Loja (Fase 9). As telas usam a store da loja (`shopStore.ts`); estas ações são o lado da carreira,
+   * chamado por ela depois de conferir a compra ou o anúncio.
+   */
+  /**
+   * Revisão de lance em aberto: a corrida foi refeita até a decisão do lance e a resposta ainda não
+   * veio. É o número que essa resposta leva (`PlayerRaceInput.momentRetry`). Fora do save, como a
+   * corrida ao vivo; sobrevive a uma recarga pela corrida interrompida (`raceResume.pendingRetry`).
+   */
+  pendingMomentRetry: number | null;
+  /**
+   * Escolhe qual nascimento da semente vale. Com o premium de verdade, qualquer um até o último que
+   * ele mostra; sem ele, só a volta a um dos gratuitos quando o rascunho ficou além deles (premium
+   * estornado no meio do nascimento), para ninguém ficar preso num nascimento que não pode usar.
+   */
+  chooseBirthAttempt(attempt: number): void;
+  /** Desconta da carreira aberta os pacotes de dinheiro que a loja estornou, e grava. */
+  settleStoreRefunds(): Promise<void>;
+  /** Põe na carreira aberta um pacote de dinheiro já confirmado pela loja e grava. Devolve o id da carreira que recebeu, ou null. */
+  creditCashPack(purchase: { transactionId: string; packId: CashPackId }): Promise<string | null>;
+  /** Entregam a recompensa de um anúncio, contra o comprovante que só a store da loja emite. Verdadeiro se entregou. */
+  claimExtraSponsorOffer(ticket: AdRewardTicket): boolean;
+  claimFasterRecovery(ticket: AdRewardTicket): boolean;
+  grantMomentRetryToken(ticket: AdRewardTicket): boolean;
+  /**
+   * "Rever o lance": gasta a ficha, grava, refaz a corrida (como `resumeRace`) até a volta do último
+   * lance, que deu errado, e reabre a decisão. A resposta (`answerMoment`) sai do sorteio da revisão.
+   */
+  retryMoment(): void;
 }
 
 const now = () => new Date().toISOString();
@@ -414,9 +449,74 @@ export const useGameStore = create<GameStore>((set, get) => {
       const next = transition(career);
       set(options.keepNotice ? { career: next } : { career: next, notice: null });
       if (options.save) void autosave(next);
+      noteWeeklyFinish(career, next);
     } catch (error) {
       set({ notice: errorMessage(error) });
     }
+  }
+
+  /**
+   * O desafio semanal acabou de fechar (Fase 9): a pontuação vai para as compras do aparelho e para a
+   * fila do ranking da loja. Só na passagem para encerrado, nesta sessão: abrir ou importar um
+   * semanal já encerrado não manda nada de novo.
+   */
+  function noteWeeklyFinish(before: CareerState, after: CareerState): void {
+    const mode = after.gameMode;
+    if (mode.kind !== 'weekly' || mode.status !== 'finished' || mode.score === null) return;
+    if (before.gameMode.kind === 'weekly' && before.gameMode.status === 'finished') return;
+    void useShopStore
+      .getState()
+      .recordWeeklyResult(mode.week, mode.score)
+      .catch((error: unknown) => reportError(error, { source: 'pontuação do desafio semanal' }));
+  }
+
+  /**
+   * Depois da virada para uma temporada nova (Fase 9): o anúncio entre temporadas, se a política
+   * deixar (`adPolicy.ts`), e só depois de o ano novo estar gravado. `before` é a carreira de antes do
+   * passo; trocar de carreira (abrir outro save) não é virada.
+   */
+  function afterSeasonStart(before: CareerState | null): void {
+    const after = get().career;
+    if (!isFeatureEnabled('ads') || !before || !after || get().notice) return;
+    if (after.id !== before.id || after.season !== before.season + 1) return;
+    void (autosaving ?? Promise.resolve())
+      .then(() => useShopStore.getState().maybeShowInterstitial('season-start'))
+      .catch((error: unknown) => reportError(error, { source: 'anúncio entre temporadas' }));
+  }
+
+  /**
+   * Pacotes de dinheiro que a loja estornou e que esta carreira recebeu (Fase 9): saem do caixa
+   * (`refundCashPacks`, que ignora o que esta cópia do save já devolveu). Volta a carreira acertada e
+   * os ids a marcar como descontados. Nunca impede a carreira de abrir.
+   */
+  async function withStoreRefunds(career: CareerState): Promise<{ career: CareerState; settled: string[] }> {
+    try {
+      const ids = await useShopStore.getState().cashRefundsFor(career.id);
+      return ids.length > 0 ? { career: engine.refundCashPacks(career, ids), settled: ids } : { career, settled: [] };
+    } catch (error) {
+      reportError(error, { source: 'estornos da loja' });
+      return { career, settled: [] };
+    }
+  }
+
+  function markRefundsSettled(settled: readonly string[]): Promise<void> {
+    if (settled.length === 0) return Promise.resolve();
+    return useShopStore
+      .getState()
+      .markRefundsSettled(settled)
+      .catch((error: unknown) => reportError(error, { source: 'estornos da loja' }));
+  }
+
+  /** Entrega a recompensa de um anúncio, só contra o comprovante emitido pela store da loja (gasto aqui). */
+  function claimAdReward(kind: RewardedKind, ticket: AdRewardTicket, transition: (career: CareerState) => CareerState): boolean {
+    const before = get().career;
+    if (!before) return false;
+    if (!redeemAdRewardTicket(ticket, kind)) {
+      set({ notice: 'A recompensa só é entregue depois do anúncio.' });
+      return false;
+    }
+    apply(transition, { save: true });
+    return get().career !== before && !get().notice;
   }
 
   /** Ação simples: chama uma função do motor com os argumentos dados e salva. */
@@ -438,13 +538,15 @@ export const useGameStore = create<GameStore>((set, get) => {
     raceResume: null,
     raceSeekLap: null,
     raceSeekTime: null,
+    pendingMomentRetry: null,
   };
 
   /** Guarda no navegador os comandos da corrida em andamento, para ela sobreviver a uma recarga. */
   function rememberRace(): void {
-    const { career, liveRace, raceSteps, racePlan, raceMode, autoEngineer, raceShownLap, raceShownTime } = get();
+    const { career, liveRace, raceSteps, racePlan, raceMode, autoEngineer, raceShownLap, raceShownTime, pendingMomentRetry } = get();
     const key = career ? raceResumeKey(career) : null;
-    if (!key || !liveRace || raceSteps.length === 0) return;
+    // Sem volta nenhuma só há o que guardar com a revisão do lance da largada em aberto.
+    if (!key || !liveRace || (raceSteps.length === 0 && pendingMomentRetry === null)) return;
     saveRaceResume({
       key,
       plan: racePlan,
@@ -454,6 +556,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       shownLap: Math.min(raceShownLap, raceSteps.length),
       shownTime: raceShownTime,
       totalLaps: liveRace.totalLaps,
+      pendingRetry: pendingMomentRetry,
     });
   }
 
@@ -464,11 +567,13 @@ export const useGameStore = create<GameStore>((set, get) => {
    * mesma corrida.
    */
   function advanceLap(teamOrder: 'obey' | 'ignore' | undefined, moment: MomentChoice | null | undefined): void {
-    const { career, liveRace, raceTimeline, raceMode, pitRequest, skipPlannedStop, autoEngineer } = get();
+    const { career, liveRace, raceTimeline, raceMode, pitRequest, skipPlannedStop, autoEngineer, pendingMomentRetry } = get();
     if (!career || !liveRace || engine.isRaceFinished(liveRace)) return;
     // Uma ordem de equipe pendente exige resposta antes da próxima volta.
     if (liveRace.pendingTeamOrder && !teamOrder) return;
     const context = engine.buildRaceContext(career);
+    // A resposta ao lance reaberto por uma revisão leva o número dela: sai do sorteio da revisão.
+    const retry = moment !== undefined ? pendingMomentRetry : null;
     const input: PlayerRaceInput = {
       mode: raceMode,
       pit: pitRequest,
@@ -476,6 +581,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       auto: autoEngineer,
       ...(teamOrder ? { teamOrder } : {}),
       ...(moment !== undefined ? { moment } : {}),
+      ...(retry !== null ? { momentRetry: retry } : {}),
     };
     const next = engine.stepRaceLap(liveRace, context, input);
     set({
@@ -484,6 +590,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       pitRequest: null,
       skipPlannedStop: false,
       raceSteps: [...get().raceSteps, input],
+      ...(retry !== null ? { pendingMomentRetry: null } : {}),
     });
     rememberRace();
   }
