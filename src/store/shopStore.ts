@@ -579,9 +579,12 @@ export const useShopStore = create<ShopStore>((set, get) => {
     if (trusted || loadedFrom !== target) return;
     const read = await readDeviceEntitlements(target);
     // Começar do zero (painel de teste) ou outro armazenamento durante a leitura: nada a juntar.
-    if (trusted || loadedFrom !== target || read.status !== 'ok') return;
-    set({ entitlements: mergeEntitlements(read.entitlements, get().entitlements) });
-    trusted = true;
+    if (trusted || loadedFrom !== target) return;
+    // O que deu para ler entra mesmo numa leitura pela metade (uma das chaves com erro): juntar só
+    // acrescenta. A memória só passa a valer como completa quando as duas chaves foram lidas.
+    const merged = mergeEntitlements(read.entitlements, get().entitlements);
+    if (merged !== get().entitlements) set({ entitlements: merged });
+    trusted = read.status === 'ok';
   }
 
   /** As gravações das compras, em fila: uma de cada vez, na ordem em que foram pedidas. */

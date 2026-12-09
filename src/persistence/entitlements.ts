@@ -117,11 +117,14 @@ export function parseEntitlements(raw: unknown): DeviceEntitlements {
 }
 
 /**
- * O que foi lido do aparelho e se a leitura deu certo. `ok`: havia compras legíveis (na chave principal,
- * na cópia ou nas duas, juntas). `absent`: nada legível, sem erro do armazenamento (aparelho novo, ou o
- * arquivo do aplicativo que não abriu: a leitura de arquivos do aparelho não distingue os dois casos).
- * `failed`: o armazenamento deu erro. Nos dois últimos, as compras vêm vazias e quem lê não pode tomar
- * a lista como completa: gravar por cima apagaria o que não foi lido.
+ * O que foi lido do aparelho e se a leitura deu certo. `ok`: as duas chaves foram lidas sem erro e havia
+ * compras legíveis (na principal, na cópia ou nas duas, juntas). `absent`: nada legível, sem erro do
+ * armazenamento (aparelho novo, ou o arquivo do aplicativo que não abriu: a leitura de arquivos do
+ * aparelho não distingue os dois casos). `failed`: o armazenamento deu erro em pelo menos uma das
+ * chaves; as compras trazem o que deu para ler da outra (talvez nada). Só `ok` é a lista completa: nos
+ * outros, gravar por cima apagaria o que não foi lido. Uma principal que deu erro pode guardar o que a
+ * cópia não tem (uma gravação feita sem conseguir ler, ver `saveEntitlements`), por isso a cópia
+ * sozinha não basta para dar a leitura por boa.
  */
 export interface EntitlementsRead {
   entitlements: DeviceEntitlements;
@@ -150,10 +153,9 @@ export async function readDeviceEntitlements(storage: StorageAdapter): Promise<E
   };
   const primary = await read(ENTITLEMENTS_KEY);
   const backup = await read(ENTITLEMENTS_BACKUP_KEY);
-  if (primary && backup) return { entitlements: mergeEntitlements(backup, primary), status: 'ok' };
-  const found = primary ?? backup;
-  if (found) return { entitlements: found, status: 'ok' };
-  return { entitlements: emptyEntitlements(), status: failed ? 'failed' : 'absent' };
+  const found = primary && backup ? mergeEntitlements(backup, primary) : (primary ?? backup);
+  if (failed) return { entitlements: found ?? emptyEntitlements(), status: 'failed' };
+  return found ? { entitlements: found, status: 'ok' } : { entitlements: emptyEntitlements(), status: 'absent' };
 }
 
 /** Lê as compras do aparelho, sem dizer se a leitura deu certo. O que não der para ler vira vazio. */
