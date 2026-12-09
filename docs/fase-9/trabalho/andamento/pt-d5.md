@@ -10,20 +10,25 @@ desafio), `src/ui/birth/` (origem, país, nascimentos já vistos), `src/ui/scree
 
 ## Pronto e testado
 
-- (compila com `npx tsc -b --noEmit`; testes ainda por escrever)
+- Nascimento premium (`/new`): `src/ui/birth/PremiumBirth.tsx` (origem, país, nascimentos já vistos, desafio e
+  semanal), `src/ui/birth/birthSeen.ts`, roteador e `FreeBirth` em `src/ui/screens/BirthScreen.tsx` (origens
+  bloqueadas com "Faz parte do Dinastia", Loja e família humilde com o mesmo peso; flag desligada: como antes),
+  plano na URL (`src/ui/modes/modeRoutes.ts`), formulário do piloto com plano, desafio e semanal
+  (`src/ui/screens/NewCareerScreen.tsx`), moeda do país na ficha (`BirthSheet.tsx`), `LockedCard.note` (`kit/Secret.tsx`).
+- Modos de jogo (`/modos`): `src/ui/screens/ModesScreen.tsx`, rota em `App.tsx`, botão no menu principal.
+- Dentro do desafio: `src/ui/modes/ModeCards.tsx` (cartão do Painel, semanal em andamento, resultado da semana,
+  aviso de fim), `src/ui/modes/modeOutcome.ts`, `DashboardScreen.tsx`, passo "Resultado da semana" em `layout/chrome.tsx`.
+- Saves: `SavesScreen.tsx` lê `usePremium()`; slot a mais com carreira sempre aparece (carregar, exportar, apagar).
+- Testes: `tests/modes.test.ts` (15), `e2e/loja/premium.spec.ts` (8), teste novo em `e2e/loja/telas.spec.ts`
+  (4 formatos), saves `e2e/loja/saves/*.json`. `npm run check:fast` verde; projeto `loja` inteiro verde (59);
+  projeto `jogo` com 126 aprovados e 1 instável (corrida em 1180×820, passou ao repetir).
 
 ## Pela metade
 
-- Nascimento premium: `src/ui/birth/PremiumBirth.tsx`, `src/ui/birth/birthSeen.ts`, `src/ui/screens/BirthScreen.tsx`
-  (roteador + `FreeBirth` com origens bloqueadas quando a flag está ligada), `src/ui/screens/NewCareerScreen.tsx`
-  (plano na URL, desafio e semanal), `src/ui/modes/modeRoutes.ts`, `src/ui/modes/modeTexts.ts`. Falta testar.
-- Modos de jogo: `src/ui/screens/ModesScreen.tsx`, rota `/modos` em `App.tsx`, botão no menu principal. Falta testar.
-- Cartões do Painel, resultado da semana e aviso de fim: `src/ui/modes/ModeCards.tsx`, `DashboardScreen.tsx`,
-  `layout/chrome.tsx` (passo "Resultado da semana"), `App.tsx` (`ModeOutcomeHost`). Falta testar.
-- Saves: `SavesScreen.tsx` lê `usePremium()`. Falta testar.
+- (nada)
 
 ## Falta
 
-- `tests/modes.test.ts` (Vitest).
-- `e2e/loja/premium.spec.ts` e as telas novas em `e2e/loja/telas.spec.ts`.
-- Rodar biome, `check:fast` e os e2e dos dois projetos.
+- Fora do pacote (telas de outro pacote): a tela Carreira no fechamento do semanal ainda oferece "Assinar" (o
+  motor recusa com "O desafio semanal dura uma temporada."), e o Fim de semana diz "Ver propostas" com o
+  semanal fechado.

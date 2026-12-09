@@ -29,6 +29,7 @@ export const BIRTH_PREMIUM_TEXTS = {
   seeMore: (left: number) => `Ver mais um (${left})`,
   seeMoreLabel: (left: number) => `Ver mais um nascimento: ${counted(left, 'restante', 'restantes')}`,
   allSeen: 'Você já viu todos os nascimentos desta carreira.',
+  allSeenShort: 'Todos vistos',
   chosen: (attempt: number, seen: number) => `${attempt + 1}º de ${seen + 1} já vistos. Depois de começar, o nascimento não muda.`,
   /** A linha de quem não tem o premium (com a flag ligada), no cartão das outras origens. */
   lockedChip: 'Dinastia',

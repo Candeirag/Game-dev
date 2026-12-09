@@ -221,7 +221,7 @@ export function PremiumBirth({ plan }: { plan: Extract<BirthPlan, { kind: 'caree
   const more = (
     <Button variant="secondary" onClick={() => chooseBirthAttempt(seen + 1)} disabled={left === 0} aria-label={T.seeMoreLabel(left)}>
       <Eye size={18} aria-hidden />
-      {left > 0 ? T.seeMore(left) : 'Todos vistos'}
+      {left > 0 ? T.seeMore(left) : T.allSeenShort}
     </Button>
   );
   const proceed = (
