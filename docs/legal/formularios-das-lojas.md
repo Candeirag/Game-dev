@@ -2,8 +2,9 @@
 
 > **Aviso.** Este texto é um rascunho de trabalho. Não é aconselhamento jurídico. Precisa de revisão
 > por advogado antes de qualquer resposta ser enviada às lojas. A pesquisa que o sustenta foi feita
-> em 05/12/2026, nas páginas oficiais da Apple, do Google e do governo brasileiro. As lojas mudam os
-> formulários com frequência: confira cada tela no dia de preencher.
+> em 05/12/2026, nas páginas oficiais da Apple, do Google e do governo brasileiro. O estado do código
+> foi conferido em 09/12/2026. As lojas mudam os formulários com frequência: confira cada tela no dia
+> de preencher.
 
 Este documento traz as respostas sugeridas para quatro formulários:
 
@@ -32,19 +33,26 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/` (`apple.txt`, `google.txt`,
 
 ## 0. O ponto de partida: o que o jogo faz com dados
 
-Tudo o que está abaixo vem do `CLAUDE.md`, da especificação da Fase 9 e de `src/config/store.ts`.
+Tudo o que está abaixo vem do guia de trabalho do repositório, da especificação da Fase 9 e do
+código (`src/config/store.ts`, `src/platform`, `src/persistence` e `src/store`).
 
 **Fica só no aparelho (não é coleta, em nenhuma das duas lojas):**
 
-- os saves das carreiras, com o nome do piloto que o jogador inventou;
+- os saves das carreiras, com o nome do piloto que o jogador inventou. O save também guarda o código
+  da transação de cada pacote de dinheiro do jogo aplicado naquela carreira (vai junto se o jogador
+  exportar a carreira para um arquivo, o que é escolha dele);
 - conquistas, capacete escolhido e Hall da Fama;
 - o registro das compras (ids de transação, itens, visual equipado, pontuações do desafio semanal);
 - o controle dos responsáveis (o PIN, guardado embaralhado, e as escolhas de compras e de anúncios);
 - a resposta ao cartão de consentimento de anúncios;
-- a faixa de idade recebida da loja (criança, adolescente ou adulto), quando a integração existir;
 - os ajustes (texto, daltonismo, movimento, vibração, volumes);
-- as denúncias de anúncio feitas dentro do jogo (ficam registradas no aparelho, com o contato para envio);
+- as denúncias de anúncio feitas dentro do jogo (um registro de quando e de que tipo de anúncio, sem
+  nada sobre o anúncio nem sobre quem joga; a tela mostra o contato para o jogador enviar);
 - os avisos locais (o jogo não usa notificação enviada por servidor).
+
+**Nem fica guardado:** a faixa de idade que a loja informar (criança, adolescente ou adulto). O jogo
+lê a faixa quando precisa e a usa na hora, só para decidir se a compra pede o PIN. Ela não vai para o
+save, para os anúncios nem para análise (`src/platform/ageSignal.ts`).
 
 **O jogo não tem:** conta, login próprio, servidor próprio, chat, conteúdo criado por outros
 jogadores, localização por GPS, acesso a contatos, fotos, câmera ou microfone.
@@ -56,12 +64,20 @@ jogadores, localização por GPS, acesso a contatos, fotos, câmera ou microfone
 | Compras (premium, visual, pacotes de dinheiro do jogo) | A loja de aplicativos (App Store ou Google Play). O jogo não vê cartão, nome nem e-mail. | Quando o jogador compra, restaura ou a loja informa um estorno. | `premium`, `shop` |
 | Anúncios | O provedor de anúncios (SDK do Google). Sempre em modo não personalizado, com tratamento de público infantojuvenil, sem identificador de publicidade e sem pedido de rastreamento. | Quando um anúncio é preparado ou mostrado. Ver o alerta logo abaixo. | `ads` |
 | Conquistas e ranking do desafio semanal | O serviço de jogos da loja (Game Center ou Play Jogos). | Quando o jogador entra no serviço e uma conquista ou pontuação é enviada. | `storeAchievements` |
-| Sinal de idade | Ninguém. O jogo só **recebe** a faixa da loja e a usa no aparelho, para proteger. | Na abertura, quando a integração existir. | (sem flag) |
+| Sinal de idade | Ninguém. O jogo só **recebe** a faixa da loja e a usa no aparelho, para proteger. | Na abertura (sem abrir tela nenhuma) e, no iPhone, quando o jogador toca no botão da tela Responsáveis. | (sem flag; só com `STORE_MODE = 'live'`) |
 | Relatório de travamentos | O serviço de relatório, se um dia for ligado. | Hoje, nunca. | (desligado) |
 
-**Estado em 05/12/2026.** Todas as flags estão desligadas e `STORE_MODE` é `'sandbox'`: nada é
-cobrado e nenhum anúncio de verdade aparece. Nada foi compilado para Android nem para iPhone nesta
-fase. As respostas abaixo descrevem o jogo como ele ficará quando as flags forem ligadas.
+**Estado em 09/12/2026.**
+
+- Todas as flags estão desligadas e `STORE_MODE` é `'sandbox'`: nada é cobrado e nenhum anúncio de
+  verdade aparece. Nenhum plugin de loja é carregado, nem dentro do aplicativo.
+- Os três plugins (compras, anúncios e sinal de idade) já estão nos projetos nativos, com versão fixa
+  (`docs/fase-9/plataforma.md`). Nada foi compilado para Android nem para iPhone nesta fase.
+- A store da loja e as telas da Loja, dos Responsáveis e de Privacidade e anúncios ainda estão em
+  construção (seções 12 e 13 da especificação da fase). Onde este texto fala dessas telas, ele segue
+  a especificação.
+- As respostas abaixo descrevem o jogo como ele ficará quando as flags forem ligadas. Confira cada uma
+  no build que for para a loja.
 
 > **Alerta: o formulário segue o que está dentro do aplicativo, não a flag.** Nas duas lojas,
 > "coletar" inclui o que os SDKs embutidos transmitem (Pesquisa Apple, item "Formulário App
@@ -70,6 +86,12 @@ fase. As respostas abaixo descrevem o jogo como ele ficará quando as flags fore
 > desligada. Então: se o aplicativo for publicado com o SDK de anúncios dentro, declare o que o SDK
 > coleta, mesmo que a flag `ads` esteja desligada. Só responda "não coleta" se o SDK não estiver no
 > aplicativo publicado ou se um teste de rede mostrar que ele não transmite nada. **[CONFERIR]**
+>
+> O código do jogo só prepara os anúncios depois do aceite no cartão de consentimento e com os
+> anúncios liberados pelos responsáveis. Os projetos nativos também pedem ao SDK que só comece a medir
+> depois de iniciado (`DELAY_APP_MEASUREMENT_INIT` no Android, `GADDelayAppMeasurementInit` no
+> iPhone). Essas duas linhas não vieram da pesquisa: só o teste de rede diz se elas bastam para o SDK
+> ficar calado antes do aceite.
 
 > **Ponto de atenção no Android.** O arquivo `android/app/src/main/AndroidManifest.xml` tem
 > `android:allowBackup="true"`. Com isso, o backup do próprio Android pode copiar os dados do
@@ -97,45 +119,36 @@ fase. As respostas abaixo descrevem o jogo como ele ficará quando as flags fore
 | Situação do aplicativo publicado | Resposta sugerida |
 | --- | --- |
 | Sem SDK de anúncios dentro e sem relatório de travamentos | **Não.** O rótulo fica "Dados não coletados". |
-| Com SDK de anúncios **[ANÚNCIOS]** | **Sim.** Preencha a tabela 1.2. |
-| Com relatório de travamentos **[TRAVAMENTOS]** | **Sim.** Acrescente a linha de diagnóstico da tabela 1.2. |
+| Só com compras e Game Center **[SERVIÇOS DE JOGOS]** | **Não**, com as condições de 1.2.2 e 1.2.3. **[CONFERIR]** no relatório do Xcode. |
+| Com SDK de anúncios **[ANÚNCIOS]** | **Sim.** Preencha a tabela 1.2.1. |
+| Com relatório de travamentos **[TRAVAMENTOS]** | **Sim.** Acrescente a linha de 1.2.4. |
 
 ### 1.2 Tipo de dado por tipo de dado
 
-A lista de tipos é a do formulário em 05/12/2026 (os nomes em português na tela podem variar).
+A lista de tipos é a do formulário em 05/12/2026 (os nomes em português na tela podem variar). As
+respostas vêm separadas por quem coleta: o SDK de anúncios, as compras, o serviço de jogos e o
+relatório de travamentos. Para cada tipo marcado "sim", o formulário faz mais três perguntas: a
+finalidade, se o dado é vinculado à identidade do usuário (ver 1.3) e se é usado para rastrear (ver
+1.4).
 
-| Tipo de dado (nome no formulário) | Coletado? | De onde vem | Finalidade a marcar |
-| --- | --- | --- | --- |
-| **Contact Info** (nome, e-mail, telefone, endereço) | Não | O jogo não pede nenhum. O nome do piloto é inventado e fica no save. | (nenhuma) |
-| **Health & Fitness** | Não | | |
-| **Financial Info > Payment Info** | Não | O pagamento é feito na folha da loja. O jogo nunca vê os dados. | |
-| **Financial Info > Credit Info / Other** | Não | | |
-| **Location > Precise Location** | Não | O jogo não pede localização. | |
-| **Location > Coarse Location** | **Sim [ANÚNCIOS]** | SDK de anúncios (inclui a localização aproximada tirada do endereço IP). | Third-Party Advertising; Analytics |
-| **Sensitive Info** | Não | | |
-| **Contacts** | Não | | |
-| **User Content > Gameplay Content** | Não | Saves e conquistas ficam no aparelho. Ver a nota sobre serviços de jogos. | |
-| **User Content > Customer Support** | Não | O contato com o suporte é por e-mail, fora do aplicativo. **[CONFERIR]** | |
-| **User Content** (fotos, áudio, mensagens, outros) | Não | | |
-| **Browsing History** | Não | | |
-| **Search History** | Não | | |
-| **Identifiers > User ID** | Não | O jogo não tem conta. Ver a nota sobre serviços de jogos. | |
-| **Identifiers > Device ID** | **Sim [ANÚNCIOS]** | SDK de anúncios. | Third-Party Advertising; Analytics |
-| **Purchases > Purchase History** | Não | O jogo só lê as compras no aparelho, pelo sistema da loja, e não manda nada a servidor. | |
-| **Usage Data > Product Interaction** | **Sim [ANÚNCIOS]** | SDK de anúncios (abertura do aplicativo, toques e visualizações ligados aos anúncios). | Third-Party Advertising; Analytics |
-| **Usage Data > Advertising Data** | **Sim [ANÚNCIOS]** | SDK de anúncios (quais anúncios o jogador viu). | Third-Party Advertising; Analytics |
-| **Usage Data > Other Usage Data** | Não | | |
-| **Diagnostics > Crash Data** | **Sim [ANÚNCIOS]**; também **[TRAVAMENTOS]** | SDK de anúncios. Se o relatório de travamentos for ligado, ele também. | Anúncios: Third-Party Advertising; Analytics. Travamentos: ver a nota. |
-| **Diagnostics > Performance Data** | **Sim [ANÚNCIOS]** | SDK de anúncios. | Third-Party Advertising; Analytics |
-| **Diagnostics > Other Diagnostic Data** | Não **[CONFERIR]** | | |
-| **Surroundings**, **Body** | Não | | |
-| **Other Data** | Não | | |
+#### 1.2.1 SDK de anúncios [ANÚNCIOS]
+
+| Tipo de dado (nome no formulário) | Coletado? | Finalidades a marcar | Vinculado ao usuário? | Usado para rastrear? |
+| --- | --- | --- | --- | --- |
+| **Location > Coarse Location** | Sim (inclui a localização aproximada tirada do endereço IP) | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]** |
+| **Identifiers > Device ID** | Sim | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]**. É o ponto mais delicado (ver 1.4). |
+| **Usage Data > Product Interaction** | Sim | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]** |
+| **Usage Data > Advertising Data** | Sim | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]** |
+| **Diagnostics > Crash Data** | Sim | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]** |
+| **Diagnostics > Performance Data** | Sim | Third-Party Advertising; Analytics | Não **[CONFERIR]** | Não **[CONFERIR]** |
+| **Diagnostics > Other Diagnostic Data** | Não **[CONFERIR]** | | | |
 
 **De onde vêm as linhas marcadas "Sim".** Da página de divulgação de dados do SDK de anúncios do
 Google para iOS, lida na versão 13.12.0 (Pesquisa Apple, item "Formulário App Privacy"). A página
 diz que o SDK pode coletar dados de travamento, dados de desempenho, Device ID, dados de
 publicidade, localização aproximada e outras interações com o produto, para publicidade de
-terceiros e análise.
+terceiros e análise. As colunas "vinculado" e "rastrear" não vêm dessa página: são a meta do jogo,
+que só vale se o relatório do Xcode confirmar (1.3 e 1.4).
 
 **O que conferir de novo [CONFERIR]:**
 
@@ -143,37 +156,76 @@ terceiros e análise.
    anúncios da linha 8 fixa o SDK do iOS na versão 13.11.0 (Pesquisa técnica, alertas). A página
    lida era a da 13.12.0.
 2. No Xcode, gere o relatório de privacidade (Product > Archive > Generate Privacy Report) com o
-   SDK de verdade. Copie dele os tipos de dado. A Apple diz que esse relatório é organizado como o
-   rótulo e serve de base para ele.
+   SDK de verdade e copie dele os tipos de dado. É o caminho que a pesquisa recomenda para fechar o
+   rótulo, porque o relatório junta o que o manifesto de cada SDK declara.
 3. Se o SDK subir para a 13.12.0 ou mais nova, desligue a coleta de localização aproximada (vem
    ligada por padrão a partir dessa versão). Mesmo desligada, a localização tirada do IP pode
    continuar valendo: só tire a linha "Coarse Location" se a página do SDK confirmar.
 4. Repita a conferência a cada atualização do SDK.
 
-**Nota sobre compras.** Premium, itens de visual e pacotes de dinheiro do jogo passam só pelo
-sistema de compras da loja. O jogo guarda no aparelho o id de cada transação, para não entregar a
-mesma compra duas vezes e para tratar estornos. Nada disso sai do aparelho por ação do jogo. Por
-isso: Payment Info "não" e Purchase History "não" (Pesquisa Apple, item "Formulário App Privacy",
-pontos 2 e 4). **[CONFERIR]** no relatório do Xcode que o plugin de compras
-(`@capgo/native-purchases`) não declara coleta própria.
+#### 1.2.2 Compras (premium, visual e pacotes de dinheiro do jogo)
 
-**Nota sobre serviços de jogos [SERVIÇOS DE JOGOS].** Com a flag ligada, o jogo envia ao Game
-Center a pontuação do desafio semanal e o desbloqueio das conquistas. Quem coleta é a Apple, e o
-desenvolvedor não declara o que a Apple coleta. A resposta continua "não" para Gameplay Content e
-User ID, **desde que** o jogo não leia o identificador do jogador nem mande nada a outro lugar. A
-pesquisa não abriu a documentação da Apple específica do Game Center: a conclusão vem da regra
-geral da página do formulário. **[CONFERIR]** também o plugin de terceiros que fizer a ponte.
+Ligar ou desligar as flags `premium` e `shop` não muda o rótulo.
+
+| Tipo de dado | Coletado? | Por quê |
+| --- | --- | --- |
+| **Financial Info > Payment Info** | Não | O pagamento é feito na folha da loja. O jogo nunca vê os dados. |
+| **Purchases > Purchase History** | Não | O jogo lê as compras no aparelho, pelo sistema de compras da loja. Guarda o id de cada transação só no aparelho (e no save, para o pacote de dinheiro), para não entregar a mesma compra duas vezes e para tratar estornos. Nada disso sai do aparelho por ação do jogo. |
+| **Identifiers > User ID** | Não | O jogo não tem conta. |
+
+- **De onde vem:** Pesquisa Apple, item "Formulário App Privacy": o que a própria Apple coleta nas
+  compras não é declarado pelo desenvolvedor, e dado de pagamento que o aplicativo nunca acessa não
+  é coleta. Purchase History só entra se o jogo mandar o histórico para fora do aparelho.
+- **[CONFERIR]** no relatório do Xcode que o plugin de compras (`@capgo/native-purchases`) não
+  declara coleta própria.
+
+#### 1.2.3 Serviço de jogos (Game Center) [SERVIÇOS DE JOGOS]
+
+| Tipo de dado | Coletado? | Por quê |
+| --- | --- | --- |
+| **User Content > Gameplay Content** | Não, com a condição abaixo | Com a flag ligada, o jogo envia ao Game Center a pontuação do desafio semanal e o desbloqueio das conquistas. Quem coleta é a Apple. |
+| **Identifiers > User ID** | Não, com a condição abaixo | O jogo não guarda nem envia o identificador do jogador. |
+
+- **Condição:** a resposta só é "não" se o jogo não ler o identificador do jogador do Game Center
+  nem mandar nada dele para outro lugar.
+- **De onde vem:** a regra geral da página do formulário (o que a Apple coleta não é declarado pelo
+  desenvolvedor). A pesquisa **não abriu** a documentação da Apple específica do Game Center.
+- **[CONFERIR]** o plugin de terceiros que fizer a ponte (ainda não escolhido) no relatório do Xcode.
+
+#### 1.2.4 Relatório de travamentos [TRAVAMENTOS]
+
+Hoje está desligado e não há SDK instalado. Se for ligado:
+
+| Tipo de dado | Coletado? | Finalidade sugerida | Vinculado ao usuário? | Usado para rastrear? |
+| --- | --- | --- | --- | --- |
+| **Diagnostics > Crash Data** | Sim | App Functionality (corrigir falhas do jogo) **[CONFERIR]** | Não **[CONFERIR]** | Não |
+
+- A pesquisa diz apenas "com a finalidade correspondente". **[CONFERIR]** a definição de cada
+  finalidade na página do formulário e o que o SDK escolhido declara: ele pode coletar também dados
+  de desempenho e identificador do aparelho.
+- O código do jogo já limita o contexto enviado à versão, à tela e ao ponto da carreira, sem o save
+  e sem o nome do piloto (`src/monitoring/crashReporting.ts`).
+- Se o aplicativo também tiver o SDK de anúncios, o Crash Data fica com as finalidades dos dois.
+
+#### 1.2.5 O que o jogo não coleta em nenhuma situação
+
+| Tipo de dado | Por quê |
+| --- | --- |
+| **Contact Info** (nome, e-mail, telefone, endereço) | O jogo não pede nenhum. O nome do piloto é inventado e fica no save. |
+| **Health & Fitness** | O jogo não acessa. |
+| **Financial Info > Credit Info / Other** | O jogo não acessa. |
+| **Location > Precise Location** | O jogo não pede localização. |
+| **Sensitive Info** | O jogo não pede. |
+| **Contacts** | O jogo não acessa. |
+| **User Content > Customer Support** | O contato com o suporte é por e-mail, fora do aplicativo. **[CONFERIR]** se a tela de contato vai abrir o aplicativo de e-mail (continua fora) ou ter formulário próprio (aí muda). |
+| **User Content** (fotos, vídeos, áudio, mensagens, outros) | O jogo não tem chat nem conteúdo de outros jogadores. |
+| **Browsing History**, **Search History** | O jogo não acessa. |
+| **Usage Data > Other Usage Data** | O jogo não tem análise própria. |
+| **Surroundings**, **Body**, **Other Data** | O jogo não acessa. |
 
 **Nota sobre o sinal de idade.** A faixa de idade que a loja informar é lida e usada só no
-aparelho, para proteger (compras restritas, padrões). Não vai para o save, para anúncios nem para
-análise. Não é coleta.
-
-**Nota sobre travamentos [TRAVAMENTOS].** Se o relatório for ligado, marque Diagnostics > Crash
-Data. A pesquisa diz apenas "com a finalidade correspondente". Sugestão: App Functionality
-(corrigir falhas do jogo). **[CONFERIR]** a definição de cada finalidade na página do formulário e
-o que o SDK escolhido declara (ele pode coletar também dados de desempenho e identificador do
-aparelho). O código do jogo já limita o contexto enviado à versão, à tela e ao ponto da carreira,
-sem o save e sem o nome do piloto (`src/monitoring/crashReporting.ts`).
+aparelho, para proteger (as compras pedem o PIN de um responsável enquanto a faixa não for de
+adulto). Não é guardada e não vai para o save, para os anúncios nem para análise. Não é coleta.
 
 ### 1.3 "Este dado é vinculado à identidade do usuário?"
 
@@ -215,6 +267,7 @@ sem o save e sem o nome do piloto (`src/monitoring/crashReporting.ts`).
 | Situação | Rótulo esperado |
 | --- | --- |
 | Sem anúncios e sem travamentos | "Dados não coletados" |
+| Só com compras e **[SERVIÇOS DE JOGOS]** | "Dados não coletados" **[CONFERIR]** |
 | **[ANÚNCIOS]** | "Dados não vinculados a você": Localização (aproximada), Identificadores, Dados de uso, Diagnóstico. Nenhum "Dados usados para rastrear você". **[CONFERIR]** |
 | **[ANÚNCIOS]** + **[TRAVAMENTOS]** | O mesmo, com a finalidade do relatório de travamentos somada em Diagnóstico. |
 
@@ -239,9 +292,16 @@ Tire a frase dos anúncios se o aplicativo for publicado sem eles.
 > Ajustes, sem login. O dinheiro do jogo comprado não expira. Não há caixas de recompensa: nenhum
 > produto tem resultado aleatório. Anúncios: não personalizados para todos os jogadores, com
 > tratamento de público infantil e classificação máxima de conteúdo livre. O aplicativo não pede
-> permissão de rastreamento porque não rastreia. Todo anúncio é marcado como "Anúncio", tem botão
-> de fechar visível e a opção "Denunciar anúncio". Anúncio com recompensa só começa por escolha do
-> jogador. Controle dos responsáveis: Ajustes > Responsáveis (PIN que bloqueia compras e anúncios).
+> permissão de rastreamento porque não rastreia. Nenhum anúncio aparece antes de o jogador aceitar
+> num cartão próprio. O anúncio com recompensa só começa por escolha do jogador, com a recompensa
+> escrita antes. O anúncio entre temporadas aparece depois do resumo do ano, nunca ao abrir o jogo
+> nem durante a corrida, e não aparece para quem tem a versão completa. "Denunciar anúncio" fica em
+> [PREENCHER: onde a opção fica no build final]. Controle dos responsáveis: Ajustes > Responsáveis
+> (PIN que bloqueia compras e anúncios).
+
+Antes de colar, confira cada frase no build que vai para a revisão: as telas citadas ainda estão em
+construção (ver o estado na seção 0). O anúncio de verdade vem no formato da rede de anúncios; o
+jogo não desenha a peça nem o botão de fechar dela.
 
 ---
 
@@ -263,7 +323,7 @@ Tire a frase dos anúncios se o aplicativo for publicado sem eles.
 | Pergunta | Resposta sugerida | De onde vem / o que conferir |
 | --- | --- | --- |
 | O aplicativo coleta ou compartilha algum dos tipos de dado exigidos? | **Sim [ANÚNCIOS]** ou **[SERVIÇOS DE JOGOS]**. **Não**, se o aplicativo for publicado sem os dois e sem relatório de travamentos. | Ver o alerta da seção 0. |
-| Os dados são criptografados em trânsito? | **Sim.** | A página de divulgação do SDK de anúncios (versão 25.5.0) informa criptografia em trânsito. O jogo em si não transmite nada. **[CONFERIR]** na versão usada (a linha 8 do plugin fixa a 25.4.x). |
+| Os dados são criptografados em trânsito? | **Sim.** | A página de divulgação do SDK de anúncios (versão 25.5.0) informa criptografia em trânsito. O jogo em si não transmite nada. **[CONFERIR]** na versão usada (a linha 8 do plugin fixa a 25.4.x). A pesquisa não leu essa informação na página do serviço de jogos: **[CONFERIR]** lá também, se **[SERVIÇOS DE JOGOS]** estiver ligado. |
 | O aplicativo permite criar conta? | **Não.** | O jogo não tem conta. A regra de exclusão de conta só vale para quem permite criar conta dentro do aplicativo. A entrada no Play Jogos é conta do Google, não conta criada no jogo (leitura da pesquisa). |
 | Como o usuário pede a exclusão dos dados? | O jogo não guarda dados em servidor. O jogador apaga os saves dentro do jogo e apaga todo o resto limpando os dados do aplicativo ou desinstalando. Os dados dos SDKs são tratados pelo Google. | Pesquisa Google, item "Data safety". **[CONFERIR]** a redação da pergunta na tela e se ela pede um endereço. Se pedir, use o da política de privacidade, com a explicação de como apagar. |
 | Compromisso com a política de Famílias | **Marcar**, se uma faixa infantil for declarada no público-alvo (seção 4). | Pesquisa Google, item "Data safety". |
@@ -296,7 +356,22 @@ Os nomes abaixo são os que a pesquisa usou. Confira o nome exato de cada caixa 
   mostrar que, com o consentimento recusado, o SDK não transmite nada. Até lá, "obrigatório" é a
   resposta que não promete mais do que o jogo entrega.
 
-**Serviço de jogos [SERVIÇOS DE JOGOS]**
+**Compras (premium, visual e pacotes de dinheiro do jogo)**
+
+Ligar ou desligar as flags `premium` e `shop` não muda este formulário.
+
+| Tipo de dado | Coletado | Compartilhado | Por quê |
+| --- | --- | --- | --- |
+| Informações financeiras: dados de pagamento | Não | Não | A cobrança é do Google Play, que coleta direto do usuário. O jogo nunca vê. |
+| Informações financeiras: histórico de compras | Não | Não | O jogo consulta as compras no aparelho, pela biblioteca de cobrança, e guarda os ids de transação só no aparelho (e no save, para o pacote de dinheiro). Não envia a lugar nenhum. |
+
+- **De onde vem:** Pesquisa Google, item "Data safety": dado de pagamento tratado pelo sistema de
+  cobrança do Google Play não precisa ser declarado se o aplicativo nunca o acessa; o histórico de
+  compras só entra se o jogo o enviar para fora do aparelho, o que não acontece.
+- **[CONFERIR]** se o plugin de compras (`@capgo/native-purchases`) transmite algo por conta própria.
+  O mesmo vale para o plugin do sinal de idade (`@capawesome/capacitor-age-signals`).
+
+**Serviço de jogos (Play Jogos) [SERVIÇOS DE JOGOS]**
 
 | Tipo de dado | Coletado | Compartilhado | Finalidade | Opcional ou obrigatório |
 | --- | --- | --- | --- | --- |
@@ -318,12 +393,12 @@ Os nomes abaixo são os que a pesquisa usou. Confira o nome exato de cada caixa 
 | Tipo de dado | Por quê |
 | --- | --- |
 | Nome, e-mail, endereço, telefone, outros dados pessoais | O jogo não pede. O nome do piloto é inventado e fica no save. |
-| Dados de pagamento | A cobrança é do Google Play. O jogo nunca vê. |
-| Histórico de compras | O jogo guarda os ids de transação só no aparelho. Não envia a lugar nenhum. |
+| Dados de pagamento e histórico de compras | Ver a tabela de compras acima. |
 | Localização precisa | O jogo não pede a permissão. |
 | Mensagens, fotos, vídeos, áudio, arquivos, agenda, contatos | O jogo não acessa. |
 | Saúde, navegação na web, apps instalados | O jogo não acessa. |
-| Faixa de idade vinda da loja | Fica só no aparelho e só serve para proteger. Os termos da API do Google proíbem usar o sinal para publicidade, marketing, perfil ou análise. |
+| Faixa de idade vinda da loja | É lida no aparelho, usada na hora para proteger e não é guardada. Os termos da API do Google proíbem usar o sinal para publicidade, marketing, perfil ou análise. |
+| Denúncias de anúncio, PIN, escolhas dos responsáveis, aceite de anúncios, saves | Ficam só no aparelho. Nada disso é transmitido. |
 
 ### 2.3 Outras declarações do Play Console ligadas a este tema
 
@@ -331,7 +406,7 @@ Os nomes abaixo são os que a pesquisa usou. Confira o nome exato de cada caixa 
 | --- | --- | --- |
 | ID de publicidade | **O aplicativo não usa.** | Pesquisa Google, item "AD_ID"; Pesquisa técnica, item B.6. **[CONFERIR]** no manifesto final gerado pelo build que a permissão `AD_ID` sumiu. A resposta tem de bater com o manifesto. |
 | O aplicativo contém anúncios? | **Sim [ANÚNCIOS].** | A pesquisa não leu a tela dessa declaração. **[CONFERIR]** no Console. |
-| Sinal de idade (API do Google Play) | O jogo recebe a faixa e a usa só para adequar a experiência. | Pesquisa Google, item "Sinal de idade". Hoje a leitura devolve "indisponível" no aparelho: falta instalar o plugin (ver `docs/fase-9/pendencias.md`). |
+| Sinal de idade (API do Google Play) | O jogo recebe a faixa e a usa só para adequar a experiência (as compras pedem o PIN enquanto a faixa não for de adulto). | Pesquisa Google, item "Sinal de idade". O plugin já está no projeto, mas só é chamado com `STORE_MODE = 'live'`. A biblioteca do Google ainda é beta (0.0.6) e a pesquisa não confirmou que ela já responde para contas do Brasil. **[CONFERIR]** se o Console pede alguma declaração sobre o uso da API (a pesquisa não leu essa tela). Ver `docs/fase-9/pendencias.md`. |
 
 **O que conferir de novo no Android [CONFERIR]:**
 
@@ -359,7 +434,7 @@ bloqueados para quem não é adulto confirmado (Pesquisa Apple, item 8b; Pesquis
 | Anúncios | **Sim [ANÚNCIOS]** | Anúncio com recompensa (por escolha do jogador) e um anúncio curto entre temporadas para quem não tem o premium. | Especificação, regras 10 e 11. | **Sim.** Com `ads` desligada e sem o SDK no aplicativo: "não". |
 | Caixas de recompensa (loot boxes), itens aleatórios pagos | **Não** | O jogo não tem caixas de recompensa nem item pago com resultado aleatório. Tudo o que se compra mostra antes exatamente o que entrega. `tests/storeConfig.test.ts` falha se um produto com sorteio aparecer. | Especificação, regra 1; Lei 15.211/2025, art. 20 e art. 2º, IV. | Não. Ver os dois pontos em aberto logo abaixo. |
 | Controles dos responsáveis | **Sim** | Ajustes > Responsáveis: PIN, bloqueio de compras, bloqueio de anúncios. As compras nascem restritas enquanto a idade não for de adulto. | Especificação, regra 3 e seção 10. | Não. **[CONFERIR]** a definição de "Parental Controls" na página de valores e definições de classificação da Apple: a pesquisa só confirmou que a pergunta existe. |
-| Verificação de idade ("Age Assurance") | **Não, por enquanto. [CONFERIR]** | O jogo não verifica idade por conta própria (sem documento, sem data de nascimento). Ele está preparado para **receber** a faixa de idade da loja, mas a integração ainda não está instalada. | Pesquisa Apple, item "Sinal de idade", ponto 7: responder "de acordo com o que for implementado". | **Sim, quando a integração do sinal de idade entrar.** Aí reveja a resposta com a definição da Apple em mãos. **[ADVOGADO: receber a faixa declarada pela loja conta como "verificação de idade" para o questionário?]** |
+| Verificação de idade ("Age Assurance") | **Não, por enquanto. [CONFERIR]** | O jogo não verifica idade por conta própria (sem documento, sem data de nascimento, sem autodeclaração). Ele **recebe** a faixa de idade da loja: o plugin já está no projeto, mas no iPhone ainda falta a permissão especial da Apple, e o recurso só existe do iOS 26 em diante. | Pesquisa Apple, item "Sinal de idade", ponto 7: responder "de acordo com o que for implementado". | **Pode mudar quando o sinal de idade funcionar de verdade** (permissão da Apple concedida e testada). Aí reveja a resposta com a definição da Apple em mãos. **[ADVOGADO: receber a faixa declarada pela loja conta como "verificação de idade" para o questionário?]** |
 
 **Dois pontos em aberto sobre a resposta "não há caixas de recompensa" [ADVOGADO]:**
 
@@ -433,7 +508,7 @@ pergunta: leia a redação na tela. Os anúncios são declarados no Play Console
   on-line** e **publicidade**. Na tabela brasileira da Apple, publicidade já põe o aplicativo em
   A12. São tendências: a faixa final sai do questionário. O jogo provavelmente **não sai como livre**.
 - **O que evita os 16 anos:** nada de aviso insistente, oferta por tempo limitado ou prêmio por
-  abrir o jogo. O jogo já segue isso (regras da fase e `CLAUDE.md`).
+  abrir o jogo. O jogo já segue isso (regras da fase e do projeto).
   **[ADVOGADO: o desafio semanal e os avisos locais podem ser lidos como "mecanismo de engajamento contínuo"?]**
 - **Depois que a faixa sair:**
   - gravar a faixa em `SUPPORT.ageRating` (`src/config/store.ts`), hoje vazia;
@@ -525,10 +600,10 @@ declarar que o jogo é "para adultos" não afasta a lei.
 | Flag ou recurso | Rótulo da App Store | Segurança dos dados (Google Play) | Classificação etária |
 | --- | --- | --- | --- |
 | `premium`, `shop` | Nada muda (a compra é da loja). | Nada muda. | "Compras dentro do jogo": sim. Descritor de compras on-line no Brasil. |
-| `ads` (SDK de anúncios no aplicativo) | Passa de "Dados não coletados" para a tabela 1.2. Pergunta de rastreamento em aberto. | Tabela 2.2 de anúncios. Declaração "contém anúncios". | "Anúncios": sim. A12 na tabela brasileira da Apple; tendência de 12 anos. |
-| `storeAchievements` | Nada a declarar, se o jogo não tirar o identificador do jogador do aparelho. **[CONFERIR]** | Identificadores do jogador e ações no jogo, finalidade "Funcionalidade do app". | Nada muda. |
-| Relatório de travamentos | Diagnostics > Crash Data. | Registros de falhas. | Nada muda. |
-| Sinal de idade (quando o plugin entrar) | Nada a declarar (fica no aparelho). | Nada a declarar. | Rever a pergunta "Age Assurance". |
+| `ads` (SDK de anúncios no aplicativo) | Passa de "Dados não coletados" para a tabela 1.2.1. Pergunta de rastreamento em aberto. | Tabela 2.2 de anúncios. Declaração "contém anúncios". | "Anúncios": sim. A12 na tabela brasileira da Apple; tendência de 12 anos. |
+| `storeAchievements` (conquistas e ranking da loja) | Nada a declarar, se o jogo não tirar o identificador do jogador do aparelho (1.2.3). **[CONFERIR]** | Identificadores do jogador e ações no jogo, finalidade "Funcionalidade do app". | Nada muda. |
+| Relatório de travamentos | Diagnostics > Crash Data (1.2.4). | Registros de falhas. | Nada muda. |
+| Sinal de idade (quando a permissão da Apple sair e a biblioteca do Google responder) | Nada a declarar (é usado no aparelho e não é guardado). | Nada a declarar. **[CONFERIR]** se o Console pede declaração do uso da API. | Rever a pergunta "Age Assurance". |
 
 Regra prática: **toda vez que uma flag mudar ou um SDK entrar, sair ou subir de versão, refaça os
 dois formulários de privacidade e releia o questionário de classificação.**
@@ -547,8 +622,13 @@ dois formulários de privacidade e releia o questionário de classificação.**
 7. Teste de rede: o que sai do aparelho com as flags desligadas, com o consentimento recusado, com
    os anúncios bloqueados pelos responsáveis e com o premium.
 8. Anúncio com recompensa de verdade: dá para fechar depois de 5 segundos?
-9. Plugin de compras e plugin dos serviços de jogos: algum deles declara coleta própria?
+9. Plugin de compras, plugin do sinal de idade e plugin dos serviços de jogos (quando for
+   escolhido): algum deles declara coleta própria?
 10. Classificação calculada pelas duas lojas para o Brasil, depois dos questionários.
+11. As linhas que atrasam a medição do SDK de anúncios (`DELAY_APP_MEASUREMENT_INIT` e
+    `GADDelayAppMeasurementInit`): o SDK fica calado até o jogo iniciá-lo? Elas não vieram da pesquisa.
+12. As telas da Loja, dos Responsáveis e de Privacidade e anúncios, quando estiverem prontas: cada
+    frase das notas para a revisão da Apple (1.6) e do resumo de privacidade bate com elas?
 
 ## 7. Onde a pesquisa não sustentou uma resposta
 
@@ -561,6 +641,11 @@ dois formulários de privacidade e releia o questionário de classificação.**
 - Se "opcional" pode ser marcado para os dados do SDK de anúncios no Google Play.
 - Como os formulários tratam o backup do sistema Android (`allowBackup`).
 - O formato da pergunta de exclusão de dados no Google Play.
+- Se o SDK de anúncios transmite algo antes de o jogo iniciá-lo, já que no Android ele começa junto
+  com o aplicativo.
+- O que o plugin do sinal de idade e o plugin de compras transmitem por conta própria.
+- Se o Play Console pede declaração sobre o uso da API de sinal de idade.
+- Se a criptografia em trânsito vale também para o serviço de jogos do Google.
 
 ## 8. Fontes principais (lidas em 05/12/2026)
 
@@ -578,6 +663,9 @@ dois formulários de privacidade e releia o questionário de classificação.**
 - Google Play, público-alvo: `https://support.google.com/googleplay/android-developer/answer/9285070?hl=en`
 - Google Play, requisitos do Brasil e classificação: `https://support.google.com/googleplay/android-developer/answer/6223646?hl=pt-BR`
 - Google, dados coletados pelo serviço de jogos: `https://developer.android.com/games/pgs/data-collection`
+- Google, sinal de idade e proteções regionais: `https://developer.android.com/google/play/age-signals/overview` e `https://developer.android.com/distribute/age-appropriate-experiences/regional-protections`
+- Apple, garantia de idade e Declared Age Range: `https://developer.apple.com/support/age-assurance/` e `https://developer.apple.com/documentation/declaredagerange`
+- Google, opções de público infantil do SDK de anúncios: `https://developers.google.com/admob/ios/targeting`
 - Lei 15.211/2025 (ECA Digital): `https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm`
 - Decreto 12.880/2026: `https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/Decreto/D12880.htm`
 - Guia Prático de Classificação Indicativa (MJSP): `https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-2025-vs-10-nova-faixa.pdf`

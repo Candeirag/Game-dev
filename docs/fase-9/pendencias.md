@@ -2,8 +2,8 @@
 
 > **Aviso.** Este texto é um rascunho de trabalho. Não é aconselhamento jurídico nem contábil.
 > Precisa de revisão por advogado antes de qualquer publicação. A pesquisa que o sustenta foi feita
-> em 05/12/2026, nas páginas oficiais do governo brasileiro, da Apple e do Google. As regras e os
-> prazos mudam: confira cada item no dia de fazer.
+> em 05/12/2026, nas páginas oficiais do governo brasileiro, da Apple e do Google. O estado do código
+> foi conferido em 09/12/2026. As regras e os prazos mudam: confira cada item no dia de fazer.
 
 Esta lista diz o que ainda falta para o jogo poder cobrar de verdade e mostrar anúncios de verdade.
 Tem três partes e um calendário no fim:
@@ -39,6 +39,11 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/`. Os outros documentos da fa
 - **Nada foi compilado nesta fase.** A máquina de trabalho não tinha o SDK do Android nem o Xcode.
   Os projetos `android/` e `ios/` foram editados e sincronizados, mas nenhum dos dois aplicativos foi
   compilado nem aberto num aparelho com os plugins novos.
+- **A store e as telas da loja ainda estão em construção** (09/12/2026). O motor, as compras do
+  aparelho, o controle dos responsáveis e as pontes de plataforma estão prontos e testados. Faltam a
+  ligação da store com a carreira e as telas da Loja, dos Modos de jogo, dos Responsáveis e de
+  Privacidade e anúncios (seções 12 e 13 da especificação). Os documentos de `docs/legal/` seguem a
+  especificação nesses pontos e precisam ser conferidos de novo quando as telas existirem.
 - **Faltam 15 dados do dono no código.** `pendingStoreFields()` lista: 6 ids de anúncio
   (`AD_UNITS.live`), 2 ids de ranking (`LEADERBOARDS`) e 7 dados de contato (`SUPPORT`: nome, CPF ou
   CNPJ, endereço, e-mail, endereço da política, endereço dos termos, classificação indicativa).
@@ -72,6 +77,7 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/`. Os outros documentos da fa
 | --- | --- | --- |
 | Conferir se a conta de desenvolvedor aceitou o contrato atualizado da Apple. | A Apple pediu o aceite até 06/07/2026, por causa das mudanças no Brasil (Pesquisa Apple, alertas). | Já venceu: conferir agora. |
 | Aceitar o contrato de aplicativos pagos e preencher os dados bancários e fiscais. | Sem isso a loja não vende nem repassa o dinheiro. **[CONFERIR]** na conta: a pesquisa não leu essa tela. Ver a parte 3. | Antes de criar os produtos. |
+| Decidir com o contador se a conta entra no programa da Apple para pequenos desenvolvedores. | No Brasil, a comissão é de 10% para quem está no programa (e casos listados pela Apple) e de 21% para os outros, mais 5% de processamento (parte 3). **[CONFERIR]** as condições de entrada: a pesquisa não leu a página do programa. | Antes de definir os preços. |
 | Criar o aplicativo com o id definitivo. | Ver 1.1. | Antes de tudo o que vem abaixo. |
 | Cadastrar os **21 produtos** com os ids de `PRODUCTS[...].appleId` (o id do jogo com sublinhado, por exemplo `premium_dinastia`): 18 não consumíveis (o premium, 15 itens de visual, 2 coleções) e 3 consumíveis (os pacotes de dinheiro). Nome e descrição em português. | O jogo mostra o nome e o preço que a loja devolve. Só o pacote de dinheiro pode ser comprado mais de uma vez. | Antes de testar com produtos reais. |
 | Ligar a capacidade **In-App Purchase** no alvo App (Signing & Capabilities). | Sem ela as compras não funcionam no aparelho (`plataforma.md`, "O que não foi compilado", item 7). | Na primeira compilação. |
@@ -129,7 +135,7 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/`. Os outros documentos da fa
 | Pôr a identificação do fornecedor na página da loja, nos termos e na política: nome, CPF ou CNPJ, endereço e e-mail. | Decreto 7.962/2013, art. 2º. | Antes de publicar. |
 | Criar o e-mail de contato e de denúncia, com resposta automática de recebimento. Preencher `SUPPORT.email`. | O contato aparece em "Denunciar anúncio" e em "Privacidade e anúncios". O Decreto 7.962/2013 (art. 5º) manda confirmar de imediato o recebimento do pedido de arrependimento. Ver o item 2.6. | Antes de publicar. |
 | Depois dos questionários, gravar a classificação indicativa em `SUPPORT.ageRating` e usá-la nos termos e na página da loja. | Ver o item 2.8. | Depois dos questionários. |
-| Fechar todos os `[PREENCHER]` e `[ADVOGADO]` dos dois rascunhos de `docs/legal/` (40 e 14 na política; 43 e 14 nos termos, na contagem de hoje). | Nenhum dos dois textos pode ser publicado como está. | Antes de publicar. |
+| Fechar todos os `[PREENCHER]` e `[ADVOGADO]` dos dois rascunhos de `docs/legal/` (39 e 13 na política; 42 e 13 nos termos, sem contar a legenda, na contagem de 09/12/2026). | Nenhum dos dois textos pode ser publicado como está. | Antes de publicar. |
 | Incluir os avisos de licença dos plugins numa tela de créditos ou de licenças. | As licenças MIT, MPL-2.0 e Apache-2.0 pedem o aviso de autoria (`plataforma.md`, "Licenças de terceiros"). | Antes de publicar. |
 | Guardar as evidências: respostas dos questionários, configuração dos anúncios, telas da área dos responsáveis, relatórios de teste. | A Pesquisa Brasil (regra 7f) recomenda guardar para apresentar se a ANPD pedir. | A partir de agora. |
 
@@ -153,6 +159,7 @@ Nada disto foi feito na fase. A lista completa está em `docs/fase-9/plataforma.
 
 | O que fazer | Por quê | Prazo |
 | --- | --- | --- |
+| Concluir a store e as telas da fase e conferir de novo `docs/legal/` e esta lista contra elas. | Os documentos e os formulários têm de bater com o que o jogo faz de fato. Hoje, nos pontos de tela, eles seguem a especificação. | Antes da troca. |
 | Deixar `pendingStoreFields()` vazio. | É a trava do código: com dado faltando, o teste não deixa a loja ser de verdade. | Antes da troca. |
 | Trocar `STORE_MODE` para `'live'` em `src/config/store.ts`. | Passa da loja simulada para os plugins das lojas. `tests/device.test.ts` passa a exigir os ids reais e a recusar os de demonstração. | Só depois de tudo o que está acima. |
 | Ligar as flags que forem entrar (`premium`, `shop`, `ads`, `storeAchievements`) em `src/config/featureFlags.ts` e atualizar `tests/featureFlags.test.ts` de propósito. | Cada flag muda formulários e classificação (`formularios-das-lojas.md`, seção 5). | Uma de cada vez, se o dono preferir. |
@@ -335,16 +342,25 @@ Digital a partir de janeiro de 2027.
   (jogo eletrônico tem presunção de acesso provável por menores, segundo o guia da ANPD de
   28/10/2026).
 
-### 2.13 Regras do estorno
+### 2.13 Regras do estorno e o crédito guardado no aparelho
 
 - **Hoje:** o estorno de um pacote de dinheiro tira o valor do caixa da carreira, que pode ficar
   negativo (vira dívida comum do jogo, com juros). A compra estornada continua contando no limite de
   3 pacotes por save. No Android, sem servidor, o estorno de pacote já entregue não chega ao jogo.
+  O premium e o visual estornados saem nas duas lojas, e o visual equipado volta ao padrão. Em todos
+  os casos o save continua funcionando.
+- **Crédito no aparelho:** o pacote comprado e ainda não aplicado a uma carreira fica guardado no
+  aparelho e não expira. Mas, sem servidor, ele se perde se o jogador apagar os dados do aplicativo
+  ou reinstalar o jogo: a loja não devolve consumível em "Restaurar compras". O mesmo vale para o PIN.
 - **Pergunta:** `[ADVOGADO: deixar o caixa negativo e manter a compra estornada no limite de 3 podem
   ser vistos como punição a quem exerce o arrependimento (CDC, arts. 49 e 51)? A diferença entre
-  iPhone e Android no estorno do pacote traz algum risco?]`
-- **Por quê:** o objetivo das duas regras é só desfazer o que a compra deu e evitar compra e estorno
-  repetidos, mas isso precisa de validação.
+  iPhone e Android no estorno do pacote traz algum risco? A perda do crédito não aplicado ao apagar os
+  dados do aplicativo conflita com a regra de que o dinheiro do jogo comprado não expira (diretriz
+  3.1.1 da Apple)? Basta avisar na tela de compra que o crédito fica guardado só no aparelho?]`
+- **Por quê:** o objetivo das duas regras do estorno é só desfazer o que a compra deu e evitar compra
+  e estorno repetidos, mas isso precisa de validação. A Pesquisa Apple (regra 8) recomenda avisar na
+  tela de compra que o saldo fica no aparelho quando não há sincronização; isso é recomendação de
+  quem pesquisou, não texto da Apple.
 
 ### 2.14 Privacidade: pontos da LGPD
 
@@ -361,6 +377,12 @@ Digital a partir de janeiro de 2027.
   - `[ADVOGADO: o backup do próprio Android (allowBackup) e os arquivos que o jogador exporta
     precisam aparecer na política e nos formulários das lojas?]`
   - `[ADVOGADO: que prazo de resposta prometer aos pedidos dos titulares?]`
+  - `[ADVOGADO: revisar a tabela de bases legais da política. Os artigos da LGPD citados nela
+    (arts. 7º, 18, 33 e 41) não foram reabertos na pesquisa.]`
+  - `[ADVOGADO: por quanto tempo guardar pedidos de consumidores, pedidos de titulares, denúncias e o
+    registro de como foram tratados?]`
+  - `[ADVOGADO: como comunicar um incidente de segurança a titulares que o jogo não consegue
+    identificar, já que não há conta nem e-mail?]`
 - **Por quê:** a política de privacidade precisa responder a cada um desses pontos, e a pesquisa
   não os fechou.
 
@@ -393,11 +415,18 @@ Digital a partir de janeiro de 2027.
 ### 2.18 Textos finais da política e dos termos
 
 - **Hoje:** os dois rascunhos estão em `docs/legal/`, com as perguntas marcadas no próprio texto
-  (14 em cada um, na contagem de hoje).
+  (13 em cada um, na contagem de 09/12/2026). As da política estão nos itens 2.4, 2.7 e 2.14 (a dos
+  registros a guardar também na parte 3); as dos termos, nos itens 2.1, 2.9, 2.13 e nesta lista.
 - **Pergunta:** `[ADVOGADO: revisar e fechar os dois textos, em especial: forma de aceite sem conta
-  e por menores, licença de uso, limitação de responsabilidade dentro do CDC, foro, aviso de
-  mudança dos termos, o que garantir a quem comprou se o jogo sair das lojas, e o que o dono pode
-  fazer em caso de fraude no ranking.]`
+  (basta mostrar os termos na loja e dentro do jogo, ou é preciso aceite na primeira abertura?);
+  aceite e autorização de compras por crianças e adolescentes (as regras do Código Civil não foram
+  conferidas na pesquisa); licença de uso e quando ela pode acabar sem tirar do consumidor o que ele
+  pagou; limitação de responsabilidade dentro do CDC, inclusive por falhas da loja, do provedor de
+  anúncios e do serviço de jogos; prazos e regras de reclamação por defeito do CDC; foro, sem tirar
+  do consumidor o foro do próprio domicílio; como avisar mudança dos termos e que versão vale para
+  compras antigas; que aviso e que garantias dar a quem comprou se o jogo sair das lojas ou deixar
+  de ser atualizado; e o que o dono pode fazer em caso de fraude no ranking sem ferir direitos do
+  consumidor.]`
 - **Por quê:** nenhum dos dois pode ser publicado sem revisão.
 
 ---
@@ -426,7 +455,7 @@ abaixo é pergunta para o contador, não resposta.
 
 | Quando | O que acontece | O que fazer |
 | --- | --- | --- |
-| **Já venceu** | 06/07/2026: aceite do contrato atualizado da Apple. 31/08/2026: alvo na API 36 do Android (o projeto já está). 30/09/2026: registro no Play Console ligado à verificação de desenvolvedores. | Conferir nas duas contas. |
+| **Já venceu** | 06/07/2026: aceite do contrato atualizado da Apple. 31/08/2026: alvo na API 36 do Android (o projeto já está). 30/09/2026: registro no Play Console ligado à verificação de desenvolvedores. 01/11/2026: fim da extensão da versão 7 da biblioteca de cobrança do Google (o plugin usa a 9.1.0). | Conferir nas duas contas. |
 | **Até 11/12/2026** | A versão 0.0.6 da API de sinal de idade do Google passa a responder para todos os usuários. | Testar no Android com uma conta do Brasil. |
 | **Janeiro de 2027** | A ANPD prevê começar as ações de fiscalização do ECA Digital. O Google Play passa a devolver o sinal de idade de forma obrigatória no Brasil. | Lançar já com o sinal de idade funcionando e com as respostas do advogado. Reler as páginas da ANPD e das lojas. |
 | **30/06/2027** | A biblioteca clássica de anúncios do Google para Android (linha 25.x) é descontinuada. | Planejar a subida para o Capacitor 9 e a biblioteca nova, depois de confirmar que ela está na lista de Famílias. |
