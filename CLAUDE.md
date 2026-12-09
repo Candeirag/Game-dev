@@ -74,22 +74,22 @@ Se você precisar contrariar uma delas, pare e pergunte antes.
 
 ## Comandos
 
-| Comando              | O que faz                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`        | Servidor de desenvolvimento.                                                                |
-| `npm run build`      | Tipos e build de produção (`dist/`).                                                        |
-| `npm run check`      | **Verificação completa:** lint (Biome), tipos, testes (Vitest) e navegador (Playwright).    |
-| `npm run check:fast` | O mesmo, sem o Playwright.                                                                  |
-| `npm run format`     | Aplica a formatação e as correções seguras do Biome.                                        |
-| `npm run test:e2e`   | Só os testes no navegador (`e2e/`).                                                         |
-| `npm run sim`        | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
-| `npm run calibrate`  | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
-| `npm run perf`       | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
-| `npm run app:sync`   | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
-| `npm run app:icons`  | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
-| `npm run app:images` | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
-| `npm run build:teste` | Build de teste: o jogo com loja, premium e anúncios ligados e a loja simulada (nada cobra). |
-| `npm run app:sync:teste` | O mesmo que `app:sync`, com o build de teste.                                            |
+| Comando                  | O que faz                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `npm run dev`            | Servidor de desenvolvimento.                                                                |
+| `npm run build`          | Tipos e build de produção (`dist/`).                                                        |
+| `npm run check`          | **Verificação completa:** lint (Biome), tipos, testes (Vitest) e navegador (Playwright).    |
+| `npm run check:fast`     | O mesmo, sem o Playwright.                                                                  |
+| `npm run format`         | Aplica a formatação e as correções seguras do Biome.                                        |
+| `npm run test:e2e`       | Só os testes no navegador (`e2e/`).                                                         |
+| `npm run sim`            | **Simulador sem interface:** joga carreiras com o robô e compara o equilíbrio com as metas. |
+| `npm run calibrate`      | Relatórios de balanceamento detalhados (não fazem parte da verificação).                    |
+| `npm run perf`           | Medição de desempenho no navegador com a CPU estrangulada; não faz parte da verificação.    |
+| `npm run app:sync`       | Build e cópia para os projetos do aplicativo (`android/`, `ios/`).                          |
+| `npm run app:icons`      | Regenera o ícone e a tela de abertura provisórios do aplicativo.                            |
+| `npm run app:images`     | Converte as imagens de `assets/higgsfield/` (carros e retratos) para WebP, dentro do jogo.  |
+| `npm run build:teste`    | Build de teste: o jogo com loja, premium e anúncios ligados e a loja simulada (nada cobra). |
+| `npm run app:sync:teste` | O mesmo que `app:sync`, com o build de teste.                                               |
 
 O Playwright usa o Chromium. Em uma máquina nova: `npx playwright install chromium`.
 Para depurar um teste do navegador: `npx playwright test <arquivo> --trace on`.

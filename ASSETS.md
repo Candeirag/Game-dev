@@ -60,14 +60,14 @@ redimensionar a partir deles (ou use `npx @capacitor/assets generate`), depois r
 
 ### Para a loja (obrigatório para publicar)
 
-| Arte                             | Tamanho e formato                                                                  | Observação                                                            |
-| -------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Capturas de tela, celular        | PNG ou JPG, deitadas: 2796×1290 (iPhone 6,7") e 2400×1080 (Android); 4 a 8 imagens | Podem sair dos prints do teste visual (`test-results/telas/deitado`). |
-| Capturas de tela, tablet         | PNG ou JPG, deitadas: 2732×2048 (iPad 12,9") e 2560×1600 (Android)                 | Só se o aplicativo for oferecido para tablet.                         |
-| Imagem de destaque (Google Play) | PNG ou JPG 1024×500, sem transparência                                             | Aparece no topo da página da loja.                                    |
-| Ícone da loja (Google Play)      | PNG 512×512                                                                        | O mesmo desenho do ícone do aplicativo.                               |
-| Captura de cada compra (App Store) | PNG ou JPG, uma por produto do aplicativo (premium, cada item, coleção, pacote)  | A Apple pede para a revisão de cada compra; podem sair dos prints `loja-*` do projeto `loja` (Fase 9). |
-| Imagem promocional de compra (App Store) | PNG ou JPG 1024×1024, opcional                                               | Só se uma compra for destacada na página da loja.                     |
+| Arte                                     | Tamanho e formato                                                                  | Observação                                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Capturas de tela, celular                | PNG ou JPG, deitadas: 2796×1290 (iPhone 6,7") e 2400×1080 (Android); 4 a 8 imagens | Podem sair dos prints do teste visual (`test-results/telas/deitado`).                                  |
+| Capturas de tela, tablet                 | PNG ou JPG, deitadas: 2732×2048 (iPad 12,9") e 2560×1600 (Android)                 | Só se o aplicativo for oferecido para tablet.                                                          |
+| Imagem de destaque (Google Play)         | PNG ou JPG 1024×500, sem transparência                                             | Aparece no topo da página da loja.                                                                     |
+| Ícone da loja (Google Play)              | PNG 512×512                                                                        | O mesmo desenho do ícone do aplicativo.                                                                |
+| Captura de cada compra (App Store)       | PNG ou JPG, uma por produto do aplicativo (premium, cada item, coleção, pacote)    | A Apple pede para a revisão de cada compra; podem sair dos prints `loja-*` do projeto `loja` (Fase 9). |
+| Imagem promocional de compra (App Store) | PNG ou JPG 1024×1024, opcional                                                     | Só se uma compra for destacada na página da loja.                                                      |
 
 ### Dentro do jogo (opcional; hoje há um substituto)
 
