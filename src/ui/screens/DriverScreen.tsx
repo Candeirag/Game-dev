@@ -13,6 +13,7 @@ import { formatRating } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { counted } from '@/domain/text';
 import { PlayerFigure } from '../shop/PlayerFigure';
+import { RecoveryReward } from '../rewards/RewardCards';
 
 type DriverTab = 'attributes' | 'condition' | 'birth' | 'stats';
 const TABS: { value: DriverTab; label: string }[] = [
@@ -138,6 +139,8 @@ export function DriverScreen() {
                 {counted(player.injury.roundsRemaining, 'etapa', 'etapas')}.
               </p>
             )}
+            {/* Fase 9: recuperar mais rápido com um anúncio, opcional (no build normal, nada). */}
+            {player.injury && <RecoveryReward />}
             {player.age >= 31 && (
               <p className="text-xs text-gold-400">Aos {player.age} anos, a velocidade, a concentração e a ultrapassagem caem um pouco a cada temporada.</p>
             )}

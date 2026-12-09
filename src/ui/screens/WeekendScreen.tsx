@@ -26,6 +26,7 @@ import { describeOvertaking, describeTyreWear, formatDate, formatInterval, forma
 import { useCareerView } from '../hooks/useCareer';
 import { useMediaQuery } from '../layout/chrome';
 import { ScreenAction } from '../layout/ScreenAction';
+import { BetweenRoundsRewards, HeldTokenLine } from '../rewards/RewardCards';
 import { counted, pluralWord } from '@/domain/text';
 
 const STEPS = [
@@ -107,6 +108,8 @@ export function WeekendScreen() {
             </EmptyState>
           )
         )}
+        {/* Fase 9: recompensas de anúncio opcionais, entre etapas (no build normal, nada). */}
+        {event && <BetweenRoundsRewards />}
         {lastRound && <RoundSummary record={lastRound} />}
       </div>
     );
@@ -458,6 +461,7 @@ function PreRacePhase() {
               )}
               {forecast && forecast.kind === 'stable' && rules.changingWeather && <span>Sem mudança prevista.</span>}
             </div>
+            <HeldTokenLine />
             <ul className="mt-3 list-disc space-y-1 pl-4 text-sm text-ink-400">
               <li>O ritmo de pilotagem pode ser trocado a cada volta.</li>
               {rules.fuel && <li>O combustível é contado: atacar o tempo todo acaba com o tanque antes do fim.</li>}

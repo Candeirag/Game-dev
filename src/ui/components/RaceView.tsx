@@ -22,6 +22,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
 import { useChrome } from '../layout/chrome';
 import { MomentBar, useStageAboveMoment } from '../race/MomentBar';
+import { MomentRetryOffer } from '../race/MomentRetryOffer';
 import { PitStrategyCard, TeamOrderDialog } from '../race/RaceCommands';
 import { RaceControlBar } from '../race/RaceControlBar';
 import { EVENT_TONE, HeaderButton, Mark } from '../race/raceBits';
@@ -362,6 +363,18 @@ export function RaceView({ onBroadcastView }: { onBroadcastView?: () => void }) 
           <LowerThird kicker="Rádio · engenheiro" title={radio.message} icon={<Headset size={18} aria-hidden className="shrink-0 text-ink-200" />} compact />
         ) : null}
       </div>
+      {/* Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio). */}
+      {!awaitingMoment && (
+        <MomentRetryOffer
+          shown={lastMoment ?? null}
+          onRetried={() => {
+            // A corrida refeita para no lance: a tarja da pergunta volta, e a reprodução espera a resposta.
+            setPlaying(false);
+            useGameStore.getState().clearRaceSeek();
+          }}
+          className="shrink-0"
+        />
+      )}
 
       <div className={cx('min-h-0 flex-1', wide ? 'grid grid-cols-[minmax(0,1fr)_15rem] gap-2 xl:grid-cols-[minmax(0,1fr)_20rem]' : 'flex flex-col gap-4')}>
         {/* A tabela rola por dentro; a legenda das letras dos pneus fica no pé, à vista sem rolar. */}

@@ -29,6 +29,7 @@ import { TraitChip } from '../components/BirthSheet';
 import { formatInterval, formatMoney } from '../format';
 import { useCareer } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
+import { SuccessionAdNotice } from '../rewards/SeasonAdNotice';
 
 type Path = 'driver' | 'executive';
 
@@ -293,6 +294,8 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
         </p>
       )}
 
+      {/* Fase 9: o herdeiro piloto abre uma temporada nova; se vier o anúncio entre temporadas, ele é avisado antes. */}
+      <SuccessionAdNotice opensSeason={path === 'driver'} />
       {path !== null ? (
         <ScreenAction
           onClick={decide}

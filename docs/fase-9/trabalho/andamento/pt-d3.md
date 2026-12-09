@@ -17,7 +17,10 @@ Portas dos e2e: `E2E_PORT=4327 E2E_DIST=dist-e2e-d3 E2E_LOJA_PORT=4328 E2E_LOJA_
 - e2e do projeto `loja`: `e2e/loja/loja.spec.ts` (7 testes) e o teste da Loja em
   `e2e/loja/telas.spec.ts` nos 4 formatos passam; prints conferidos (menu, três abas, confirmação,
   convite do PIN, PIN, folha de teste, compra concluída, investimento numa carreira, piloto, pódio).
-- e2e do projeto `jogo`: "a Loja não existe no build de produção" (`e2e/telas.spec.ts`) passa.
+- e2e do projeto `jogo`: "a Loja não existe no build de produção" (`e2e/telas.spec.ts`) passa; a rodada
+  inteira de `e2e/telas.spec.ts` e `e2e/fluxo-principal.spec.ts` no `jogo` dá 116 de 116 (sem as flags,
+  a tela do piloto, o resultado, o menu e o "Mais" não mudaram).
+- Projeto `loja` inteiro (com os specs da PT-D4: anúncios, responsáveis, telas): 38 de 38.
 - `npx tsc -b --noEmit` e Biome (repositório inteiro, 442 arquivos) limpos.
 - `npm run check:fast`: lint e tipos passam; no Vitest, 1862 testes passam e 2 falham, os dois por causa
   de `src/data/legal.ts` (PT-D4), não da loja: `tests/balance.test.ts` (TERMS_SUMMARY tratado como
@@ -26,8 +29,7 @@ Portas dos e2e: `E2E_PORT=4327 E2E_DIST=dist-e2e-d3 E2E_LOJA_PORT=4328 E2E_LOJA_
 
 ## Pela metade
 
-- Rodada inteira de `e2e/telas.spec.ts` e `e2e/fluxo-principal.spec.ts` no projeto `jogo`, para
-  confirmar que a tela do piloto, o resultado, o menu e o "Mais" não mudaram sem as flags.
+- Nada.
 
 ## Falta
 

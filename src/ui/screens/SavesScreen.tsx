@@ -7,19 +7,10 @@ import { SAVE_SLOTS, SLOT_LABELS, isPremiumSlot, type OriginalCopyInfo, type Sav
 import { deliverTextFile } from '@/platform/exportFile';
 import { isNativeApp } from '@/platform/native';
 import { useGameStore } from '@/store/gameStore';
+import { usePremium } from '@/store/shopStore';
 import { Button, Card, cx, PageHeader } from '@/ui/kit';
 import { ExportReminder } from '../components/SaveNotices';
 import { formatDateTime } from '../format';
-
-/**
- * Quem tem os slots a mais do premium. Ainda ninguém: a onda de interface da Fase 9 troca esta
- * função pelo direito de compra do aparelho (`usePremium`, na store da loja). Sem o direito, um slot
- * a mais vazio não aparece e "Salvar aqui" some dos que têm carreira; carregar, exportar e apagar
- * continuam valendo.
- */
-function useExtraSaveSlots(): boolean {
-  return false;
-}
 
 const STORAGE_LABELS = {
   device: 'Armazenamento do aparelho',
@@ -31,7 +22,9 @@ const STORAGE_LABELS = {
 export function SavesScreen() {
   const { slots, storage, refreshSlots, saveToSlot, loadSlot, removeSlot, exportJson, importJson, markExported, career } = useGameStore();
   const { originalCopies, refreshOriginalCopies, exportOriginalCopy } = useGameStore();
-  const extraSlots = useExtraSaveSlots();
+  // Os slots a mais são do premium (flag e compra no aparelho). Sem o direito, um slot a mais vazio não
+  // aparece e "Salvar aqui" some dos que têm carreira; carregar, exportar e apagar continuam valendo.
+  const extraSlots = usePremium();
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -136,6 +129,9 @@ export function SavesScreen() {
                       {slot?.status === 'corrupted' && <span className="text-gold-400">Danificado: {slot.error}</span>}
                       {slot?.status === 'newer' && <span className="text-gold-400">{slot.error}</span>}
                     </div>
+                    {locked && (
+                      <div className="text-xs text-ink-400">Espaço do Dinastia: carregar e apagar continuam valendo; salvar aqui faz parte do Dinastia.</div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     {id !== 'auto' && !locked && (

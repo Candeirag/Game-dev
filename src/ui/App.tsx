@@ -9,6 +9,9 @@ import { shopLookFor } from './shop/playerLook';
 import { SandboxPurchaseSheet, sandboxSheetEnabled } from './shop/SandboxPurchaseSheet';
 import { shopRouteEnabled } from './shop/shopAccess';
 import { MenuShopScreen, ShopScreen } from './screens/ShopScreen';
+import { ModesScreen } from './screens/ModesScreen';
+import { ModeOutcomeHost } from './modes/ModeCards';
+import { isFeatureEnabled } from '@/config/featureFlags';
 import { useReminderScheduling } from './notifications/reminders';
 import { AchievementsScreen, MenuAchievementsScreen } from './screens/AchievementsScreen';
 import { AwardsScreen } from './screens/AwardsScreen';
@@ -71,6 +74,8 @@ const GUARDIAN_ROUTES = monetizationUi().any;
 const SHOP_ROUTES = shopRouteEnabled();
 /** A folha da loja simulada, que faz o papel da janela da loja de aplicativos no build de teste. */
 const SANDBOX_SHEET = sandboxSheetEnabled();
+/** Modos de jogo (Fase 9): desafios e desafio semanal, só com a flag `premium`. */
+const MODES_ROUTE = isFeatureEnabled('premium');
 
 /** Escolhe a tela pelo modo da carreira: piloto ou dirigente. */
 function ByMode({ driver, executive }: { driver: ReactNode; executive: ReactNode }) {
@@ -98,6 +103,7 @@ export function App() {
         {GUARDIAN_ROUTES && <Route path="/menu/responsaveis" element={<MenuGuardianScreen />} />}
         {GUARDIAN_ROUTES && <Route path="/menu/privacidade" element={<MenuPrivacyScreen />} />}
         {SHOP_ROUTES && <Route path="/menu/loja" element={<MenuShopScreen />} />}
+        {MODES_ROUTE && <Route path="/modos" element={<ModesScreen />} />}
         {Catalog && (
           <Route
             path="/dev/catalogo"
@@ -136,6 +142,8 @@ export function App() {
       </Routes>
       {/* O anúncio de teste e o cartão de consentimento (Fase 9); sem a flag `ads`, nada. */}
       <AdHost />
+      {/* O aviso de fim do desafio (Fase 9): só abre numa carreira de desafio. */}
+      <ModeOutcomeHost />
       {SANDBOX_SHEET && <SandboxPurchaseSheet />}
     </HashRouter>
   );

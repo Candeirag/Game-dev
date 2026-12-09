@@ -51,6 +51,7 @@ import {
   fullName,
   isRaceFinished,
   lapInfoAt,
+  latestMoment,
   standingsAt,
   type StandingRow,
 } from '@/engine';
@@ -65,6 +66,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { useChrome, useMediaQuery } from '../layout/chrome';
 import { prefersReducedMotion } from '../motion';
 import { MomentBar, useStageAboveMoment } from './MomentBar';
+import { MomentRetryOffer } from './MomentRetryOffer';
 import { EVENT_TONE, HeaderButton, Mark } from './raceBits';
 import { RaceCanvas } from './RaceCanvas';
 import { displayCarNumber } from './liveries';
@@ -409,6 +411,17 @@ export function RaceBroadcast({ onTimingView, spectator = false }: { onTimingVie
           {info.flag === 'sc' ? 'Safety car na pista' : 'Safety car virtual'}: ultrapassagens proibidas
           {rules.pitStops ? '; parar agora custa menos tempo.' : '.'}
         </div>
+      )}
+      {/* Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio). */}
+      {!spectator && !momentDue && (
+        <MomentRetryOffer
+          shown={latestMoment(timeline, time)}
+          onRetried={() => {
+            // A corrida refeita para no lance: a imagem volta ao ponto da pergunta.
+            playback.goLive();
+            useGameStore.getState().clearRaceSeek();
+          }}
+        />
       )}
       {timeline.finished && playback.phase !== 'finished' && (
         <div className="overlay flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-xs text-ink-100">

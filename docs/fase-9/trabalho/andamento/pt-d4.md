@@ -28,7 +28,12 @@ Portas dos e2e: `E2E_PORT=4337 E2E_DIST=dist-e2e-d4 E2E_LOJA_PORT=4338 E2E_LOJA_
   Ajustes depois dos prints: link para Privacidade numa linha própria (Responsáveis) e o cartão de
   consentimento com "sem prêmio / dá para mudar" antes do texto longo (cabe sem rolar deitado).
 - `npm run check:fast` passando (62 arquivos, 1864 testes). Projeto `loja` inteiro: 38 passando.
+- e2e do projeto `jogo` (build normal, flags desligadas): 126 passando, 28 pulados (os specs de prints,
+  que só rodam com `PRINTS=1`), nenhuma falha.
 
-## Pela metade
+## Falta
 
-- e2e do projeto `jogo` (tem de sair igual): rodando.
+- Nada da D4. Pendências para outros pacotes: as telas com botão de recompensa de anúncio devem chamar
+  `watchRewardedWithConsent(kind)` (`src/ui/ads/consent.ts`), não `watchRewarded`, para o cartão de
+  consentimento vir antes do primeiro anúncio; o aviso "Antes da próxima temporada aparece um anúncio
+  curto" no fechamento usa `useInterstitialNotice()` (fora da D4).

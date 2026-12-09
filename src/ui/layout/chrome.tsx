@@ -83,6 +83,9 @@ export function primaryAction(career: CareerState): PrimaryAction | null {
   if (career.weekend) return { label: 'Continuar fim de semana', to: '/weekend', tone: 'accent' };
   if (pending > 0)
     return { label: pending === 1 ? 'Resolver decisão' : `Resolver ${pending} decisões`, to: '/dashboard', tone: 'attention', anchor: 'decisoes' };
+  // O desafio semanal (Fase 9) dura uma temporada: fechado, o passo é ver o resultado e voltar ao menu.
+  if (career.gameMode.kind === 'weekly' && career.gameMode.status === 'finished')
+    return { label: 'Resultado da semana', to: '/dashboard', tone: 'accent', anchor: 'desafio' };
   // Logo depois de parar no meio do ano, o ano de transição vale só até a próxima etapa: a escolha vem antes.
   if (transitionWindow(career) === 'midseason') return { label: 'Escolher o ano de transição', to: '/career', tone: 'accent' };
   if (career.executiveOffseason) return { label: 'Planejar a temporada', to: '/career', tone: 'accent' };

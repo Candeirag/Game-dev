@@ -34,6 +34,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { capitalize, counted } from '@/domain/text';
 import { ExportReminder } from '../components/SaveNotices';
 import { ScreenAction } from '../layout/ScreenAction';
+import { SeasonAdNotice } from '../rewards/SeasonAdNotice';
 import { useReveal } from './useReveal';
 
 const DEMANDS: { id: NegotiationDemand; label: string; available: (o: Offer) => boolean }[] = [
@@ -557,6 +558,8 @@ function OfferDetail({ offer }: { offer: Offer }) {
             </p>
           )}
           {fee > 0 && <p className="text-xs text-gold-400">Aceitar esta proposta rompe o contrato vigente: multa de {formatMoney(fee)}.</p>}
+          {/* Fase 9: o anúncio entre temporadas nunca chega de surpresa (no build normal, nada). */}
+          {acceptable && <SeasonAdNotice />}
           <div className="mt-auto flex flex-wrap gap-2">
             {/* Na tela deitada, este botão vai para a barra fixa do pé da tela. */}
             <ScreenAction

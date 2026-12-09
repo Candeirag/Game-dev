@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings, ShoppingBag } from 'lucide-react';
+import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings, ShoppingBag, Target } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize } from '@/domain/text';
 import { SLOT_LABELS, visibleSlots, type SaveSlotId, type SlotInfo } from '@/persistence/saveService';
@@ -11,6 +11,7 @@ import { formatDateTime } from '../format';
 import { StorageWarning } from '../components/SaveNotices';
 import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
 import { shopRouteEnabled } from '../shop/shopAccess';
+import { isFeatureEnabled } from '@/config/featureFlags';
 
 /** Saves da primeira versão não guardavam a categoria no resumo: eram todos do primeiro degrau. */
 const FIRST_CATEGORY_LABEL = CATEGORY_NAMES[FIRST_CATEGORY_ID].shortName;
@@ -150,6 +151,13 @@ export function MainMenuScreen() {
                 <Button className="justify-start" onClick={() => navigate('/menu/loja')}>
                   <ShoppingBag size={16} aria-hidden className="shrink-0" />
                   Loja
+                </Button>
+              )}
+              {/* Modos de jogo (Fase 9): desafios e desafio semanal, só com a flag `premium`. */}
+              {isFeatureEnabled('premium') && (
+                <Button className="justify-start" onClick={() => navigate('/modos')}>
+                  <Target size={16} aria-hidden className="shrink-0" />
+                  Modos de jogo
                 </Button>
               )}
             </div>

@@ -12,7 +12,8 @@ import { APTITUDE_INFO, APTITUDE_ORDER, BIRTH_TRAITS, FATHER_PROFESSIONS, HOMETO
 import { birthAttributeBonus, charismaSponsorFactor } from '@/engine';
 import { Card, Chip, Delta, ProgressBar, RevealItem, SecretCard, meterTone, type RevealSequence } from '@/ui/kit';
 import { counted } from '@/domain/text';
-import { formatMoney } from '../format';
+import type { Currency } from '@/domain/money';
+import { formatMoney, formatMoneyAs } from '../format';
 
 /** A sequência já completa, para a ficha mostrada sem animação. */
 const STILL: RevealSequence = { shown: true, animate: false };
@@ -95,7 +96,12 @@ export function TraitChip({ id }: { id: TraitId }) {
   );
 }
 
-export function BirthFamily({ birth, sequence = STILL, from = 0 }: { birth: Birth; sequence?: RevealSequence; from?: number }) {
+/**
+ * `currency`: a moeda em que os valores aparecem quando ainda não há carreira aberta (o nascimento em
+ * outro país, na criação); sem ela, a moeda da carreira.
+ */
+export function BirthFamily({ birth, sequence = STILL, from = 0, currency }: { birth: Birth; sequence?: RevealSequence; from?: number; currency?: Currency }) {
+  const money = (value: number) => (currency ? formatMoneyAs(value, currency) : formatMoney(value));
   const mother = MOTHER_PROFESSIONS.find((p) => p.id === birth.parents.mother)?.name ?? birth.parents.mother;
   const father = FATHER_PROFESSIONS.find((p) => p.id === birth.parents.father)?.name ?? birth.parents.father;
   const interior = birth.region === 'interior';
@@ -113,13 +119,13 @@ export function BirthFamily({ birth, sequence = STILL, from = 0 }: { birth: Birt
       </RevealItem>
       <RevealItem index={from + 2} sequence={sequence}>
         <FamilyRow icon={<Wallet size={16} />} label="Economias da família">
-          {formatMoney(birth.savings)}
+          {money(birth.savings)}
         </FamilyRow>
       </RevealItem>
       <RevealItem index={from + 3} sequence={sequence}>
         <FamilyRow icon={<HandCoins size={16} />} label="Ajuda por ano">
           {birth.support.seasons > 0
-            ? `${formatMoney(birth.support.perSeason)} ${birth.support.seasons === 1 ? 'na primeira temporada' : `nas ${birth.support.seasons} primeiras temporadas`}`
+            ? `${money(birth.support.perSeason)} ${birth.support.seasons === 1 ? 'na primeira temporada' : `nas ${birth.support.seasons} primeiras temporadas`}`
             : 'A família não tem como ajudar'}
         </FamilyRow>
       </RevealItem>
