@@ -13,6 +13,9 @@ import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
 import { shopRouteEnabled } from '../shop/shopAccess';
 import { isFeatureEnabled } from '@/config/featureFlags';
 
+/** Um atalho da grade do menu: o último, se ficar sozinho na linha, ocupa as duas colunas. */
+const MENU_SHORTCUT = 'justify-start last:odd:col-span-2';
+
 /** Saves da primeira versão não guardavam a categoria no resumo: eram todos do primeiro degrau. */
 const FIRST_CATEGORY_LABEL = CATEGORY_NAMES[FIRST_CATEGORY_ID].shortName;
 
@@ -136,26 +139,28 @@ export function MainMenuScreen() {
               <Plus size={20} aria-hidden className="shrink-0" />
               <span className={cx('font-display font-semibold uppercase leading-none tracking-wide', auto ? 'text-lg' : 'text-xl')}>Nova carreira</span>
             </Button>
-            {/* Conquistas e Hall da Fama ficam no aparelho: abrem mesmo sem carreira carregada. */}
+            {/* Conquistas e Hall da Fama ficam no aparelho: abrem mesmo sem carreira carregada. Os atalhos
+                vão de dois em dois; quando sobra um sozinho na última linha (o build só com a loja, sem os
+                modos do premium), ele ocupa a linha inteira e a grade não fica manca. */}
             <div className="grid grid-cols-2 gap-2">
-              <Button className="justify-start" onClick={() => navigate('/menu/conquistas')}>
+              <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/conquistas')}>
                 <Medal size={16} aria-hidden className="shrink-0" />
                 Conquistas
               </Button>
-              <Button className="justify-start" onClick={() => navigate('/menu/hall-da-fama')}>
+              <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/hall-da-fama')}>
                 <Landmark size={16} aria-hidden className="shrink-0" />
                 Hall da Fama
               </Button>
               {/* A Loja (Fase 9) só existe com a flag `premium` ou `shop`; as compras ficam no aparelho. */}
               {shopRouteEnabled() && (
-                <Button className="justify-start" onClick={() => navigate('/menu/loja')}>
+                <Button className={MENU_SHORTCUT} onClick={() => navigate('/menu/loja')}>
                   <ShoppingBag size={16} aria-hidden className="shrink-0" />
                   Loja
                 </Button>
               )}
               {/* Modos de jogo (Fase 9): desafios e desafio semanal, só com a flag `premium`. */}
               {isFeatureEnabled('premium') && (
-                <Button className="justify-start" onClick={() => navigate('/modos')}>
+                <Button className={MENU_SHORTCUT} onClick={() => navigate('/modos')}>
                   <Target size={16} aria-hidden className="shrink-0" />
                   Modos de jogo
                 </Button>

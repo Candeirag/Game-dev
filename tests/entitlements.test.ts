@@ -11,6 +11,7 @@ import { PREMIUM_PRODUCT_ID, PRODUCT_IDS, PRODUCTS } from '@/config/store';
 import { SHOP_COLLECTIONS, SHOP_ITEMS, shopItem } from '@/data/shop';
 import { CASH_PACK_IDS } from '@/domain/schemas';
 import {
+  ENTITLEMENTS_BACKUP_KEY,
   ENTITLEMENTS_KEY,
   LOADOUT_SLOTS,
   type DeviceEntitlements,
@@ -24,12 +25,14 @@ import {
   markRefunded,
   markScoresReported,
   markSettled,
+  mergeEntitlements,
   numberChoiceRange,
   ownedItems,
   ownedProducts,
   ownsPremium,
   parseEntitlements,
   pendingCashCredits,
+  readDeviceEntitlements,
   reconcileWithStore,
   recordPurchase,
   recordWeeklyScore,
@@ -77,7 +80,9 @@ describe('formato e leitura', () => {
     ent = equip(ent, { slot: 'helmet', item: 'capacete-mare' });
     ent = recordWeeklyScore(buy(ent, 'investimento'), 12, 340);
     await saveEntitlements(storage, ent);
-    expect(await storage.keys()).toEqual([ENTITLEMENTS_KEY]);
+    // A principal e a cópia, com o mesmo conteúdo (ver a leitura com falha, mais abaixo).
+    expect(await storage.keys()).toEqual([ENTITLEMENTS_KEY, ENTITLEMENTS_BACKUP_KEY]);
+    expect(await storage.get(ENTITLEMENTS_BACKUP_KEY)).toEqual(await storage.get(ENTITLEMENTS_KEY));
     expect(await loadEntitlements(storage)).toEqual(ent);
   });
 
@@ -476,6 +481,127 @@ describe('desafio semanal no aparelho', () => {
   });
 });
 
+/**
+ * Armazenamento que dá erro nas chaves pedidas enquanto `down` estiver ligado (erro passageiro do
+ * disco, do IndexedDB ou do arquivo do aparelho).
+ */
+function flaky(storage: MemoryStorage, keys: readonly string[]) {
+  const control = { down: true };
+  const adapter: StorageAdapter = {
+    kind: 'memory',
+    get: (key) => (control.down && keys.includes(key) ? Promise.reject(new Error('armazenamento ocupado')) : storage.get(key)),
+    setMany: (entries) => storage.setMany(entries),
+    delete: (list) => storage.delete(list),
+    keys: () => storage.keys(),
+  };
+  return { adapter, control };
+}
+
+describe('leitura com falha: a cópia e a junção nunca deixam uma compra se perder', () => {
+  const comCredito = () => buy(buy(emptyEntitlements(), PREMIUM_PRODUCT_ID, 'loja-1'), 'investimento', 'loja-2');
+
+  it('diz se a leitura deu certo: nada guardado, erro do armazenamento, só a cópia, as duas', async () => {
+    const storage = new MemoryStorage();
+    expect(await readDeviceEntitlements(storage)).toEqual({ entitlements: emptyEntitlements(), status: 'absent' });
+
+    const ent = comCredito();
+    await saveEntitlements(storage, ent);
+    expect(await readDeviceEntitlements(storage)).toEqual({ entitlements: ent, status: 'ok' });
+
+    // Principal ilegível (arquivo truncado, editado): a cópia responde, e a leitura vale.
+    storage.rawSet(ENTITLEMENTS_KEY, { version: 1, purchases: 'trunc' });
+    expect((await readDeviceEntitlements(storage)).status).toBe('ok');
+    storage.rawSet(ENTITLEMENTS_KEY, 'lixo');
+    expect(await readDeviceEntitlements(storage)).toEqual({ entitlements: ent, status: 'ok' });
+
+    // Erro na principal: o que a cópia tem vem junto, mas a leitura não vale como completa (a
+    // principal pode guardar o que a cópia não tem).
+    await saveEntitlements(storage, ent);
+    const soPrincipal = flaky(storage, [ENTITLEMENTS_KEY]);
+    expect(await readDeviceEntitlements(soPrincipal.adapter)).toEqual({ entitlements: ent, status: 'failed' });
+    const tudo = flaky(storage, [ENTITLEMENTS_KEY, ENTITLEMENTS_BACKUP_KEY]);
+    expect(await readDeviceEntitlements(tudo.adapter)).toEqual({ entitlements: emptyEntitlements(), status: 'failed' });
+    tudo.control.down = false;
+    expect(await readDeviceEntitlements(tudo.adapter)).toEqual({ entitlements: ent, status: 'ok' });
+  });
+
+  it('gravar sem conseguir ler não apaga a cópia, e a próxima leitura junta as duas', async () => {
+    const storage = new MemoryStorage();
+    const ent = comCredito();
+    await saveEntitlements(storage, ent);
+    // A sessão começou sem ler (lista vazia), comprou um capacete e gravou só a principal.
+    const daSessao = buy(emptyEntitlements(), 'capacete-mare', 'loja-3');
+    await saveEntitlements(storage, daSessao, { backup: false });
+    expect(await loadEntitlements(storage)).not.toEqual(daSessao);
+    const lido = await readDeviceEntitlements(storage);
+    expect(lido.status).toBe('ok');
+    expect(lido.entitlements.purchases.map((p) => p.transactionId)).toEqual(['loja-3', 'loja-1', 'loja-2']);
+    expect(pendingCashCredits(lido.entitlements)).toEqual([{ transactionId: 'loja-2', packId: 'investimento', at: NOW }]);
+    expect(ownsPremium(lido.entitlements)).toBe(true);
+    expect(ownedItems(lido.entitlements)).toContain('capacete-mare');
+  });
+
+  it('a junção acrescenta o que só um lado tem e devolve o mesmo objeto quando nada falta', () => {
+    const ent = comCredito();
+    expect(mergeEntitlements(ent, ent)).toBe(ent);
+    expect(mergeEntitlements(emptyEntitlements(), ent)).toBe(ent);
+    const daSessao = buy(emptyEntitlements(), 'capacete-mare', 'loja-3');
+    const junto = mergeEntitlements(ent, daSessao);
+    expect(junto.purchases.map((p) => p.transactionId)).toEqual(['loja-3', 'loja-1', 'loja-2']);
+    expect(mergeEntitlements(ent, junto)).toBe(junto);
+  });
+
+  it('pacote de dinheiro: as marcas só andam para a frente (estorno, carreira que recebeu, desconto feito)', () => {
+    const credito = buy(emptyEntitlements(), 'investimento', 'loja-1');
+    const aplicado = markCashApplied(credito, 'loja-1', 'career-abc');
+    const estornado = markRefunded(aplicado, ['loja-1']);
+    const acertado = markSettled(estornado, ['loja-1']);
+    const status = (ent: DeviceEntitlements) => {
+      const [p] = ent.purchases;
+      return p ? { status: p.status, careerId: p.careerId, settled: p.settled } : null;
+    };
+
+    // A memória (que não leu o arquivo) acha que o crédito está livre: a carreira que o recebeu não se perde.
+    expect(status(mergeEntitlements(aplicado, credito))).toEqual({ status: 'active', careerId: 'career-abc', settled: false });
+    expect(pendingCashCredits(mergeEntitlements(aplicado, credito))).toEqual([]);
+    // Estornado de um lado: não volta a ser crédito, e o estorno continua a descontar daquela carreira.
+    expect(status(mergeEntitlements(estornado, credito))).toEqual({ status: 'refunded', careerId: 'career-abc', settled: false });
+    expect(cashRefundsFor(mergeEntitlements(estornado, credito), 'career-abc')).toEqual(['loja-1']);
+    expect(status(mergeEntitlements(credito, estornado))).toEqual({ status: 'refunded', careerId: 'career-abc', settled: false });
+    // O desconto já feito continua feito, de qualquer lado que venha.
+    expect(status(mergeEntitlements(acertado, aplicado))).toEqual({ status: 'refunded', careerId: 'career-abc', settled: true });
+    expect(status(mergeEntitlements(estornado, acertado))).toEqual({ status: 'refunded', careerId: 'career-abc', settled: true });
+    // Estornado antes de ser aplicado: não há nada a descontar.
+    const estornadoLivre = markRefunded(credito, ['loja-1']);
+    expect(status(mergeEntitlements(estornadoLivre, credito))).toEqual({ status: 'refunded', careerId: null, settled: true });
+  });
+
+  it('produto que não se gasta: vale a memória, que já passou pela loja; visual e desafio semanal juntam os dois lados', () => {
+    let gravado = buy(buy(emptyEntitlements(), PREMIUM_PRODUCT_ID, 'loja-1'), 'capacete-mare', 'loja-2');
+    gravado = equip(gravado, { slot: 'helmet', item: 'capacete-mare' });
+    gravado = recordWeeklyScore(recordWeeklyScore(gravado, 10, 300), 11, 120);
+    // A memória viu o estorno do premium e uma pontuação melhor na semana 11, pior na 10.
+    let memoria = markRefunded(buy(buy(emptyEntitlements(), PREMIUM_PRODUCT_ID, 'loja-1'), 'capacete-mare', 'loja-2'), ['loja-1']);
+    memoria = recordWeeklyScore(recordWeeklyScore(memoria, 10, 200), 11, 500);
+    const junto = mergeEntitlements(gravado, memoria);
+    expect(ownsPremium(junto)).toBe(false);
+    expect(junto.loadout.helmet).toBe('capacete-mare');
+    expect(weeklyBest(junto, 10)).toBe(300);
+    expect(weeklyBest(junto, 11)).toBe(500);
+    expect(junto.weekly.pendingScores).toEqual(
+      expect.arrayContaining([
+        { week: 10, score: 300 },
+        { week: 11, score: 500 },
+      ]),
+    );
+    expect(junto.weekly.pendingScores).toHaveLength(2);
+
+    // Um visual gravado de um item que a memória dá como estornado não é equipado.
+    const semCapacete = markRefunded(memoria, ['loja-2']);
+    expect(mergeEntitlements(gravado, semCapacete).loadout.helmet).toBeNull();
+  });
+});
+
 describe('fora dos saves', () => {
   it('as compras sobrevivem a apagar o save: ficam numa chave própria, que a exclusão dos slots não toca', async () => {
     const storage = new MemoryStorage();
@@ -491,13 +617,15 @@ describe('fora dos saves', () => {
     expect(after).toEqual(ent);
     expect(ownsPremium(after)).toBe(true);
     expect(pendingCashCredits(after)).toHaveLength(1);
-    expect(await storage.keys()).toEqual([ENTITLEMENTS_KEY]);
+    expect(await storage.keys()).toEqual([ENTITLEMENTS_KEY, ENTITLEMENTS_BACKUP_KEY]);
   });
 
   it('a chave não se confunde com slot, cópia de segurança, cópia de formato anterior nem com o progresso', async () => {
-    expect(ENTITLEMENTS_KEY).not.toBe(PROGRESS_KEY);
-    for (const slot of SAVE_SLOTS) expect(ENTITLEMENTS_KEY.startsWith(slot)).toBe(false);
-    expect(ENTITLEMENTS_KEY).not.toMatch(/\.backup$|\.original-v\d+$/);
+    for (const key of [ENTITLEMENTS_KEY, ENTITLEMENTS_BACKUP_KEY]) {
+      expect(key).not.toBe(PROGRESS_KEY);
+      for (const slot of SAVE_SLOTS) expect(key.startsWith(slot)).toBe(false);
+      expect(key).not.toMatch(/\.backup$|\.original-v\d+$/);
+    }
     const storage = new MemoryStorage();
     await saveEntitlements(storage, buy(emptyEntitlements(), PREMIUM_PRODUCT_ID));
     expect((await listSaves(storage)).every((slot) => slot.status === 'empty')).toBe(true);

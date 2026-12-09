@@ -89,6 +89,21 @@ export const AD_CONSENT_TEXT = {
   change: 'Dá para mudar quando quiser, com um toque, em Ajustes > Privacidade e anúncios.',
 } as const;
 
+/**
+ * "Denunciar anúncio" em Ajustes > Privacidade e anúncios. O anúncio de verdade é uma tela do
+ * fornecedor, em que o jogo não põe botão; por isso a denúncia mora aqui, sempre à mão, e quem denuncia
+ * diz de que tipo de anúncio se trata. Fica anotada só no aparelho (quando e de que tipo); o que houve
+ * chega a quem responde pelo jogo pelo contato.
+ */
+export const AD_REPORT_TEXT = {
+  title: 'Denunciar anúncio',
+  ask: 'Viu um anúncio impróprio para a idade, enganoso ou ofensivo? Diga de que tipo ele era.',
+  interstitial: 'Denunciar o anúncio entre temporadas',
+  rewarded: 'Denunciar um anúncio com recompensa',
+  done: (email: string) => `Denúncia registrada neste aparelho. Para contar o que houve, escreva para ${email}.`,
+  where: 'em Ajustes > Privacidade e anúncios',
+} as const;
+
 /** Os contatos de quem responde pelo jogo, já escritos (o dado ou a marca `[PREENCHER]`). */
 export interface ContactValues {
   email: string;
@@ -113,7 +128,7 @@ export function contactLines(values: ContactValues): readonly { label: string; v
 
 /** O canal de denúncia, em uma frase, com o e-mail de contato. */
 export function reportChannel(email: string): string {
-  return `Se você achar que o jogo, uma compra ou um anúncio desrespeitou alguém, inclusive os direitos de uma criança ou de um adolescente, escreva para ${email}. Num anúncio, use também o botão "Denunciar anúncio". O atendimento é gratuito.`;
+  return `Se você achar que o jogo, uma compra ou um anúncio desrespeitou alguém, inclusive os direitos de uma criança ou de um adolescente, escreva para ${email}. Para um anúncio, use também "${AD_REPORT_TEXT.title}", ${AD_REPORT_TEXT.where}. O atendimento é gratuito.`;
 }
 
 /** A classificação indicativa, quando o dono já tiver: null enquanto não houver. */
@@ -203,7 +218,7 @@ export const TERMS_SUMMARY: readonly LegalSection[] = [
     id: 'anuncios',
     title: 'Anúncios',
     paragraphs: [
-      'Só depois do seu aceite. São não personalizados. Os que dão recompensa só aparecem se você pedir. Viu algo impróprio? Toque em "Denunciar anúncio".',
+      `Só depois do seu aceite. São não personalizados. Os que dão recompensa só aparecem se você pedir. Viu algo impróprio? Toque em "${AD_REPORT_TEXT.title}", ${AD_REPORT_TEXT.where}.`,
     ],
   },
   {

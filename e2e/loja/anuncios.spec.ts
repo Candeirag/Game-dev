@@ -83,6 +83,30 @@ test('retirar o consentimento é um toque, sem PIN', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
+test('"Denunciar anúncio" fica em Privacidade e anúncios, fora do anúncio (o de verdade não tem botão do jogo)', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await abrirAjustesDoMenu(page);
+  await page.getByRole('button', { name: 'Abrir Privacidade e anúncios' }).click();
+  const principal = page.getByRole('main');
+  // A primeira linha não diz mais que "tudo fica no aparelho": logo abaixo vem o que sai dele.
+  await expect(principal).not.toContainText('Tudo fica neste aparelho');
+  await expect(principal).toContainText('O jogo não tem conta: o que fica e o que sai do aparelho');
+  await expect(principal).toContainText('Nenhuma denúncia de anúncio feita neste aparelho.');
+  const entreTemporadas = principal.getByRole('button', { name: 'Denunciar o anúncio entre temporadas' });
+  const comRecompensa = principal.getByRole('button', { name: 'Denunciar um anúncio com recompensa' });
+  // Os dois com o mesmo peso (a mesma altura).
+  const [a, b] = await Promise.all([entreTemporadas.boundingBox(), comRecompensa.boundingBox()]);
+  expect(a?.height).toBe(b?.height);
+  await comRecompensa.click();
+  await expect(principal.getByRole('status').filter({ hasText: 'Denúncia registrada neste aparelho' })).toContainText('escreva para');
+  await expect(principal).toContainText('1 denúncia de anúncio registrada neste aparelho');
+  expect((await registroDeAnuncios(page))?.reports).toEqual([expect.objectContaining({ format: 'rewarded' })]);
+  // O canal de denúncia diz onde o botão está.
+  await principal.getByRole('tab', { name: 'Contato e denúncia', exact: true }).click();
+  await expect(principal).toContainText('"Denunciar anúncio", em Ajustes > Privacidade e anúncios');
+  expect(erros).toEqual([]);
+});
+
 test('o estorno simulado no painel de teste tira a compra do aparelho', async ({ page }) => {
   const erros = vigiarErros(page);
   await gravarCompraDeTeste(page, 'capacete-mare');

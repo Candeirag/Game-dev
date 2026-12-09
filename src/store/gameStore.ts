@@ -72,12 +72,50 @@ import {
   listOriginalCopies,
   listSaves,
   loadCareer,
+  SAVE_SLOTS,
   saveCareer,
   type SaveSlotId,
   type SlotInfo,
+  slotInfo,
 } from '@/persistence/saveService';
 import type { RewardedKind } from './adPolicy';
 import { type AdRewardTicket, allowedBirthRerolls, currentWeek, hasPremium, premiumRequirement, redeemAdRewardTicket, useShopStore } from './shopStore';
+
+/** O slot automático guarda algo que um desafio tiraria de lá, e para onde dá para guardá-lo antes. */
+export interface AutosaveInUse {
+  occupant: SlotInfo;
+  /** O primeiro slot manual livre em que o jogador pode salvar; null: nenhum (a tela leva aos saves). */
+  freeSlot: SaveSlotId | null;
+}
+
+export interface NewCareerOptions {
+  /**
+   * Desafios e desafio semanal: o jogador viu que o que está no slot automático sai de lá (ou já o
+   * guardou num slot, `keepAutosaveInSlot`). Sem isto, `newCareer` recusa começar o modo por cima.
+   */
+  replaceAutosave?: boolean;
+}
+
+/**
+ * Um desafio ou o desafio semanal ia começar por cima do que está no slot automático (Fase 9). Os
+ * modos começam no menu, sem carreira aberta, e toda gravação automática vai para o slot 'auto', onde
+ * mora a carreira de sempre do jogador: a cópia de segurança só guarda a gravação anterior, e o passo
+ * seguinte do desafio a tira de lá também. Sem a confirmação, nada é gravado. A tela mostra o resumo
+ * (`autosaveInUse`) e oferece guardar a carreira num slot antes (`keepAutosaveInSlot`).
+ */
+export class AutosaveInUseError extends Error {
+  readonly occupant: SlotInfo;
+
+  constructor(occupant: SlotInfo) {
+    super(
+      occupant.summary
+        ? `O desafio usa o salvamento automático, que guarda a carreira de ${occupant.summary.playerName}: ela sairia de lá. Guarde essa carreira num slot antes de começar o desafio.`
+        : 'O desafio usa o salvamento automático, onde há um save que sairia de lá. Confirme antes de começar o desafio.',
+    );
+    this.name = 'AutosaveInUseError';
+    this.occupant = occupant;
+  }
+}
 
 export type SaveStatus =
   | { kind: 'idle' }
@@ -156,8 +194,19 @@ export interface GameStore {
   beginBirth(): BirthDraft;
   /** Passa ao sorteio seguinte, se ainda houver sorteios (`allowed` refeitos, conforme a versão do jogo). */
   rerollBirth(allowed: number): void;
-  /** Cria a carreira com o nascimento do rascunho e o apaga. */
-  newCareer(input: NewCareerInput): Promise<void>;
+  /**
+   * Cria a carreira com o nascimento do rascunho e o apaga. Um desafio ou o desafio semanal por cima
+   * do que está no slot automático pede `replaceAutosave` (senão, `AutosaveInUseError`).
+   */
+  newCareer(input: NewCareerInput, options?: NewCareerOptions): Promise<void>;
+  /** O que o slot automático guarda (null: nada) e o primeiro slot manual livre. Para a tela avisar antes de um desafio. */
+  autosaveInUse(): Promise<AutosaveInUse | null>;
+  /**
+   * Copia a carreira do slot automático para o primeiro slot manual livre, sem abri-la, e diz qual.
+   * Null: nenhum slot livre (nada é gravado). Falha se o slot automático não abrir (vazio, danificado
+   * sem cópia boa, de versão mais nova).
+   */
+  keepAutosaveInSlot(): Promise<SaveSlotId | null>;
   loadSlot(slot: SaveSlotId): Promise<void>;
   importJson(json: string): Promise<void>;
   exportJson(): string | null;
@@ -325,6 +374,18 @@ function afterNextPaint(): Promise<void> {
     // A página pode ser escondida antes do quadro (aí o requestAnimationFrame não vem): a gravação não espera por ele.
     setTimeout(finish, 250);
   });
+}
+
+/**
+ * O primeiro slot manual sem nada gravado em que o jogador pode salvar: os do premium só com ele
+ * (como `saveToSlot`). Só confere se há algo gravado; não abre nenhum save.
+ */
+async function freeManualSlot(storage: StorageAdapter): Promise<SaveSlotId | null> {
+  for (const slot of SAVE_SLOTS) {
+    if (slot === 'auto' || (isPremiumSlot(slot) && !hasPremium())) continue;
+    if ((await storage.get(slot)) === undefined) return slot;
+  }
+  return null;
 }
 
 /** A lista de saves com um slot trocado (os outros ficam como estão). */
@@ -688,7 +749,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       return exportOriginalCopy(get().storage, slot, version);
     },
 
-    async newCareer(input) {
+    async newCareer(input, options = {}) {
       // O desafio semanal não usa o rascunho do nascimento: a semente e o nascimento são os da semana.
       const weekly = input.mode?.kind === 'weekly' ? input.mode : null;
       const draft = get().birthDraft;
@@ -697,11 +758,39 @@ export const useGameStore = create<GameStore>((set, get) => {
       const requirement = premiumRequirement(input, birthAttempt);
       if (requirement && !hasPremium()) throw new Error(requirement);
       if (weekly && weekly.week !== currentWeek()) throw new Error('Este desafio semanal já terminou: o desta semana é outro.');
+      // Os modos começam no menu e gravam no slot automático: o que estiver lá só sai com a confirmação
+      // do jogador. A "Nova carreira" de sempre continua sem essa trava (ver a revisão da Fase 9).
+      if (input.mode && input.mode.kind !== 'career' && !options.replaceAutosave) {
+        const inUse = await get().autosaveInUse();
+        if (inUse) throw new AutosaveInUseError(inUse.occupant);
+      }
       const seed = weekly ? engine.weeklyChallengeSeed(weekly.week) : (draft?.seed ?? engine.randomSeed());
       const career = engine.createCareer({ ...input, birthAttempt }, seed, now());
       if (!weekly) writeBirthDraft(null);
       set({ career, ...(weekly ? {} : { birthDraft: null }), ...RACE_RESET, notice: null, lastOutcome: null });
       await autosave(career);
+    },
+
+    async autosaveInUse() {
+      // Uma gravação automática em curso mudaria o que o slot guarda.
+      await autosaving;
+      const storage = get().storage;
+      const occupant = await slotInfo(storage, 'auto');
+      if (occupant.status === 'empty') return null;
+      return { occupant, freeSlot: await freeManualSlot(storage) };
+    },
+
+    async keepAutosaveInSlot() {
+      await autosaving;
+      const storage = get().storage;
+      const slot = await freeManualSlot(storage);
+      if (!slot) return null;
+      // Pelo serviço de saves, como abrir e salvar: a carreira passa pela migração e pela validação, e
+      // o slot automático fica como estava (a cópia de formato anterior dele também).
+      const { career } = await loadCareer(storage, 'auto');
+      await saveCareer(storage, slot, career, now());
+      await get().refreshSlots();
+      return slot;
     },
 
     async loadSlot(slot) {

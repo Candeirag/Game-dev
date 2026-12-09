@@ -21,6 +21,7 @@ import { currentWeek, usePremium, useShopStore, useWeeklyBest } from '@/store/sh
 import { Button, Card, Chip, LockedCard } from '@/ui/kit';
 import { birthSearch } from '../modes/modeRoutes';
 import { MODES_TEXTS as T } from '../modes/modeTexts';
+import { weekRange } from '../modes/weekDates';
 import { shopPath } from '../shop/shopAccess';
 
 /** As regras do desafio semanal, com os números da pontuação (`WEEKLY_CHALLENGE`). */
@@ -169,7 +170,7 @@ function WeeklyModeCard() {
       tone="accent"
       action={
         <Chip size="sm" icon={<CalendarDays size={12} aria-hidden className="shrink-0" />}>
-          {T.weeklyName(week)}
+          {T.weeklyName(weekRange(week))}
         </Chip>
       }
       bodyClassName="grid gap-4 md:grid-cols-2"

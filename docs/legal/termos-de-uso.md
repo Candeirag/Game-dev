@@ -24,7 +24,9 @@
 >    pacote de dinheiro já entregue no Android (`docs/fase-9/plataforma.md`). No iPhone a loja informa.
 >    Por isso a seção 11 diz "quando a loja informa o estorno ao jogo".
 > 3. **Compra estornada conta no limite de 3** (`CASH_PACKS.REFUNDED_COUNTS_TOWARD_LIMIT`) e o caixa da
->    carreira pode ficar negativo depois do estorno. Há uma pergunta para o advogado na seção 11.
+>    carreira pode ficar negativo depois do estorno. Na virada da temporada, o acordo com os credores
+>    perdoa a dívida que passar do teto da carreira, venha ela de onde vier: na prática, quase todo o
+>    valor estornado. Há uma pergunta para o advogado e uma decisão do dono na seção 11.
 > 4. **Nascimentos a mais do Dinastia.** O texto diz o que o jogo faz: mostra mais nascimentos da mesma
 >    carreira e deixa escolher qualquer um. Há uma pergunta para o advogado na seção 8.1.
 > 5. **Confirmação imediata do pedido de desistência** (Decreto 7.962/2013, art. 5º). O canal de
@@ -326,12 +328,24 @@ Sobre o estorno de pacote de dinheiro, vale saber:
 - Se você já gastou o dinheiro, o caixa pode ficar **negativo**. No jogo, caixa negativo é uma dívida
   como qualquer outra da carreira: tem juros e pode ser paga com o que o piloto ganhar. A carreira
   continua jogável.
+- Também como qualquer outra dívida da carreira: na virada para a temporada seguinte, se a dívida
+  passar de um teto (metade do custo da vaga mais cara da categoria em que o piloto vai correr, ou
+  dois anos de custo de vida, o que for maior), os bens do piloto são vendidos para pagá-la e o que
+  ainda passar do teto é perdoado num acordo com os credores, que custa 4 pontos de reputação.
 - O desconto é feito na carreira que recebeu o dinheiro, na próxima vez em que ela for aberta.
 - A compra estornada **continua contando** no limite de 3 pacotes daquela carreira.
 
 `[ADVOGADO: deixar o caixa da carreira negativo e manter a compra estornada no limite de 3 pacotes
 podem ser vistos como punição a quem exerce o direito de arrependimento (CDC, arts. 49 e 51)? O
 objetivo das duas regras é só desfazer o que a compra deu e evitar compra e estorno repetidos.]`
+
+`[DONO: o acordo com os credores não distingue a dívida do estorno. Como o teto é pequeno perto do
+valor dos pacotes, quase todo o dinheiro estornado nunca sai da carreira: numa carreira nova do kart
+regional, de 105 mil estornados, 70 mil são perdoados (os 3 pacotes gastos e estornados); no degrau
+abaixo do topo, cerca de 66 de 72 milhões; no topo, cerca de 71 de 72 milhões. O piloto pode ficar com
+uma vaga que não poderia pagar e perder só 4 pontos de reputação. Decidir se fica assim (e o texto
+acima vale) ou se a dívida do estorno deixa de ser perdoada (ver pendências 2.13, que traz as opções),
+e levar a resposta ao advogado junto com a pergunta de cima.]`
 
 `[PREENCHER: confirmar, na versão final, o que acontece com uma carreira de desafio em andamento quando
 o Dinastia é estornado.]`

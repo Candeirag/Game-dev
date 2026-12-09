@@ -18,9 +18,9 @@ continue dos que faltam.
 | K7 | corrigido |
 | K6 | testado (não havia defeito) |
 | anuncios-1 | corrigido (aviso de carregamento fica para a tela) |
-| compras-3 | pela metade (ver nota do coordenador) |
-| codigo-1 | a fazer |
-| compras-1 | a fazer |
+| compras-3 | corrigido |
+| codigo-1 | corrigido na store (o cartão fica para a tela) |
+| compras-1 | documentado; fechar o perdão é decisão do dono |
 
 ## Itens
 
@@ -141,6 +141,110 @@ aprovada depois); o texto passou a dizer a verdade.
   "Carregando anúncio…" com Cancelar, ou desligar o passo que faz a carreira andar. Não é preciso para
   a regra (a store já descarta), só evita o pedido perdido.
 
+### compras-3: uma falha de leitura das compras virava lista vazia gravada por cima (corrigido)
+
+Parte feita pelo agente anterior (conferida no código): a cópia `compras-do-aparelho.anterior`
+(`ENTITLEMENTS_BACKUP_KEY`), `readDeviceEntitlements` (lê as duas e diz `ok`, `absent` ou `failed`),
+`mergeEntitlements` (junção por `transactionId`) e `saveEntitlements(..., { backup })`; na `shopStore`,
+`ensureLoaded` só dá a leitura por feita com `ok` e, senão, lê de novo antes da ação seguinte
+(`absorbStored`); `commit` lê de novo e junta antes de gravar, grava a memória mais recente e, sem
+leitura boa, grava só a principal (a cópia guarda o que havia).
+
+Parte feita nesta retomada:
+
+- `src/persistence/entitlements.ts`: a leitura só é `ok` quando as duas chaves foram lidas sem erro.
+  Antes, um erro na principal com a cópia legível valia como leitura boa, e a gravação seguinte
+  regravava a cópia por cima do que só a principal tinha (o que uma gravação sem leitura deixou nela).
+  Agora volta `failed` com o que a cópia tem.
+- `src/store/shopStore.ts` (`absorbStored`): junta o que deu para ler mesmo numa leitura pela metade e
+  só passa a confiar na memória com `ok`.
+- `ARCHITECTURE.md` (bullet "Aparelho"): a cópia e a junção.
+- Testes:
+  - `tests/entitlements.test.ts`: os dois testes que esperavam uma chave só agora esperam a principal e
+    a cópia (estavam vermelhos desde a gravação pela metade); bloco novo "leitura com falha: a cópia e
+    a junção nunca deixam uma compra se perder" (estados da leitura, gravação sem leitura não apaga a
+    cópia, junção que devolve o mesmo objeto, marcas do pacote que só andam para a frente, produto que
+    não se gasta segue a memória, visual e semanal juntam os dois lados).
+  - `tests/shopStore.test.ts`: "compras do aparelho com uma leitura que falha", com erro e com arquivo
+    "ausente" (o aplicativo): leitura que falha uma vez (a compra seguinte junta o premium e o crédito;
+    "Restaurar compras" não leva o crédito) e leitura que falha a sessão inteira (a cópia guarda o
+    crédito, e a abertura seguinte devolve tudo). Conferido por mutação: tirando a releitura e a
+    gravação só da principal, os quatro falham.
+- Fica de fora (risco pequeno, registrado): num aparelho novo, a primeira compra grava só a principal
+  (a leitura deu `absent`), e a cópia só nasce na gravação seguinte. Duas falhas seguidas de leitura
+  nesse intervalo ainda perderiam essa primeira compra.
+
+### codigo-1: o desafio e o semanal apagavam a carreira do slot automático sem aviso (corrigido na store)
+
+- `src/store/gameStore.ts`:
+  - `newCareer(input, { replaceAutosave })`: num desafio ou no desafio semanal, espera a gravação
+    automática em curso e lê o slot automático; se ele guarda qualquer coisa (carreira, save
+    danificado ou de versão mais nova) e não veio a confirmação, recusa com `AutosaveInUseError`
+    (exportada; traz o `occupant` e uma mensagem com o nome do piloto) sem gravar nada. As travas de
+    premium e da semana vêm antes. A "Nova carreira" de sempre não ganhou a trava (defeito anterior
+    à fase: fica para o dono, ver abaixo).
+  - `autosaveInUse()`: o que o slot automático guarda (o `SlotInfo`, com o resumo) e o primeiro slot
+    manual livre (`freeSlot`; 4 a 6 só com o premium, como `saveToSlot`), ou null se está vazio.
+  - `keepAutosaveInSlot()`: copia a carreira do automático para o primeiro slot livre, sem abri-la
+    (por `loadCareer` e `saveCareer`), atualiza a lista e diz qual; null sem slot livre, sem gravar.
+- `src/persistence/saveService.ts`: `slotInfo(storage, slot)`, o pedaço de `listSaves` que lê um slot
+  só (a lista passou a usá-lo; nada mudou nela).
+- Testes novos em `tests/shopStore.test.ts` ("desafios e o slot automático"): sem confirmação, o
+  semanal e um desafio são recusados com `AutosaveInUseError`, nada é gravado e o automático fica
+  intacto; "guardar e começar" leva a carreira ao slot 1 e, depois de um passo do semanal (que tira a
+  cópia de segurança antiga), a do slot continua lá; "começar mesmo assim" troca; com o automático
+  vazio, o semanal começa sem perguntar; sem slot livre, nada é guardado, e sem o premium os slots 4
+  a 6 não contam. O teste antigo "com a compra: origem, país, desafios…" passa a confirmar. Conferido
+  por mutação (sem a trava, o primeiro falha).
+- Para a parte das telas (sem isso, quem tem carreira no automático vê só a mensagem de erro ao
+  tocar em "Começar o desafio"): em `NewCareerScreen` (ou antes, em `ModesScreen`), chamar
+  `autosaveInUse()` e, com algo lá, mostrar um cartão do kit com o resumo (piloto, categoria, ano) e o
+  texto "O desafio usa o salvamento automático: a carreira X sai dele.", com três botões de mesmo
+  peso: "Guardar no Slot N e começar" (`keepAutosaveInSlot()` e depois
+  `newCareer(input, { replaceAutosave: true })`), "Começar mesmo assim" (`newCareer(input, {
+  replaceAutosave: true })`) e "Voltar". Sem slot livre (`freeSlot === null`), o primeiro vira um que
+  leva à tela Saves. O cartão do semanal fechado que manda "voltar ao menu" também merece um texto que
+  não prometa a carreira de antes. Os e2e de hoje começam com o aparelho vazio e não passam pelo
+  cartão.
+- **Decisão do dono:** a "Nova carreira" de sempre tem o mesmo efeito desde antes da Fase 9 (grava no
+  automático por cima da carreira que estiver lá). Opções: (a) a mesma trava e o mesmo cartão
+  (`newCareer` passaria a pedir `replaceAutosave` também sem modo; é uma linha na store e o cartão
+  na tela); (b) deixar como está e pôr em "O que ficou de fora" do PR. Alternativa maior para os
+  modos: um slot automático próprio para desafios, escolhido pelo `gameMode`, com "Continuar o
+  desafio" no menu.
+
+### compras-1: o estorno vira dívida, e a virada perdoa quase toda ela (documentado; decisão do dono)
+
+Conferido: `refundCashPacks` lança `-amount` e o caixa pode ficar negativo; `settleDebts`
+(`src/engine/economy/assets.ts`), chamado em `startNextSeason` com o teto
+`max(seatCost[0] × 0,5, living × 2)` da próxima categoria, vende os bens e perdoa o resto por
+`DEBT_SETTLEMENT_REPUTATION` (4) pontos, sem saber de onde veio a dívida. Reproduzido com a semente 42
+do kart regional: os 3 pacotes (105 mil) gastos e estornados, a temporada fecha em −85.021, a virada
+perdoa R$ 70.021, o caixa fica em −15.000 e a reputação vai de 7 a 3.
+
+Feito (a parte obrigatória do achado, sem mudar o jogo):
+
+- `docs/fase-9/pendencias.md` (2.13): bullet novo "O perdão da dívida na virada" com a regra, os
+  números (os do teste e os medidos pela revisão no degrau abaixo do topo e no topo) e "Decisão do dono
+  (com o advogado)" com as três opções; a pergunta ao advogado ganhou o outro lado (perdoar cria
+  problema com as lojas?).
+- `docs/legal/termos-de-uso.md`: nota 3 do cabeçalho e §11 dizem que, como qualquer dívida da
+  carreira, a parte acima do teto é perdoada na virada por 4 pontos de reputação; nota `[DONO: …]`
+  com os números, ao lado da pergunta ao advogado.
+- `src/config/balance.ts` (comentário de `CASH_PACKS.REFUNDED_COUNTS_TOWARD_LIMIT`): o perdão, e que
+  é o limite de 3 que segura a repetição.
+- Teste novo em `tests/cashPacks.test.ts` ("na virada, a dívida do estorno acima do teto é perdoada
+  como qualquer outra (regra de hoje, à espera do dono…)"): trava a regra de hoje (mais da metade do
+  estornado sai na virada, a reputação cai 4, a notícia do acordo, o save íntegro e jogável). Se o
+  dono decidir fechar, este teste muda junto.
+
+**Decisão do dono** (não feita, muda regra de jogo e depende do advogado): (a) deixar como está (os
+textos já dizem a verdade); (b) somar ao teto da virada o `amount` dos `career.shop.cashPacks` com
+`refunded: true` (sem versão nova, limitado a 3 pacotes, mas um estorno feito com caixa positivo
+também sobe o teto); (c) um saldo de estorno separado, nunca perdoado e sem juros (versão nova do save
+e migração). Em (b) e (c) o simulador não muda (o robô não compra); `tests/regression.test.ts` também
+não, pelo mesmo motivo.
+
 ## Nota do coordenador (retomada às 20:30 UTC)
 
 O agente anterior foi cortado pelo limite de uso no meio de compras-3. No disco já estão, em
@@ -149,3 +253,14 @@ O agente anterior foi cortado pelo limite de uso no meio de compras-3. No disco 
 `saveEntitlements(..., { backup })`. Confira se a `shopStore` já usa isso (ler de novo e mesclar
 antes de gravar; tentar de novo quando a leitura falhou) e se há teste com um armazenamento que
 falha na primeira leitura. A árvore compila (`npx tsc -b --noEmit` limpo) neste ponto.
+
+## Verificação no fim da retomada
+
+Todos os itens da tabela estão fechados (corrigido, testado ou registrado como decisão do dono).
+
+- `npx tsc -b --noEmit`: limpo.
+- `npx biome check .`: 462 arquivos, nada a corrigir.
+- `npx vitest run`: 64 arquivos, 1923 testes passando, 1 pulado (o pulado já existia). Antes desta
+  retomada, 2 vermelhos em `tests/entitlements.test.ts` (a cópia das compras, ver compras-3).
+- `npm run sim -- --seeds 50 --seasons 15`: idêntico a `docs/simulador/fase-9.txt` (nenhuma mudança no
+  motor nem em `sim/`).

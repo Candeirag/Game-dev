@@ -13,10 +13,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BIRTH_ORIGIN_ORDER } from '@/data/birth';
 import { CHALLENGE_IDS } from '@/data/challenges';
 import type { CareerState } from '@/domain/schemas';
-import { challengeMode, createCareer, weeklyChallengeInput, weeklyChallengeSeed } from '@/engine';
+import { challengeMode, createCareer, weekIndex, weeklyChallengeInput, weeklyChallengeSeed } from '@/engine';
 import { birthsSeen, noteBirthSeen } from '@/ui/birth/birthSeen';
-import { primaryAction } from '@/ui/layout/chrome';
-import { type ModeMark, modeMark, modeOutcome } from '@/ui/modes/modeOutcome';
+import { careerBarInfo, primaryAction } from '@/ui/layout/chrome';
+import { type ModeMark, isWeeklyFinished, modeMark, modeOutcome, offersOpen } from '@/ui/modes/modeOutcome';
 import {
   type BirthPlan,
   DEFAULT_PLAN,
@@ -30,6 +30,7 @@ import {
   planReady,
 } from '@/ui/modes/modeRoutes';
 import { BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS } from '@/ui/modes/modeTexts';
+import { weekDays, weekRange } from '@/ui/modes/weekDates';
 import { DEFAULT_INPUT, NOW, newCareer } from './helpers';
 
 const parse = (search: string) => birthPlanFrom(new URLSearchParams(search));
@@ -183,6 +184,91 @@ describe('o botão principal do desafio semanal', () => {
     expect(primaryAction(finished)).toEqual({ label: 'Resultado da semana', to: '/dashboard', tone: 'accent', anchor: 'desafio' });
     // Em andamento, nada muda.
     expect(primaryAction({ ...base, pendingEvents: [] })?.label).toBe('Ir para o fim de semana');
+  });
+});
+
+describe('o desafio semanal fechado não leva às propostas (K1, K2, K4)', () => {
+  const base = createCareer(weeklyChallengeInput(WEEK, { firstName: 'Ana', lastName: 'Teste', nationality: 'BR' }), weeklyChallengeSeed(WEEK), NOW);
+  const event = (id: string) => ({ id, eventId: 'qualquer', season: 1, round: 10, title: 'Uma decisão', body: '', choices: [] });
+  /** O fechamento de verdade: a temporada acabou, as propostas do motor existem e sobrou uma decisão. */
+  const closed = (mode: CareerState['gameMode'], pending: number): CareerState =>
+    ({
+      ...base,
+      offseason: { offers: [] } as unknown as CareerState['offseason'],
+      pendingEvents: Array.from({ length: pending }, (_, i) => event(`e${i}`)) as unknown as CareerState['pendingEvents'],
+      gameMode: mode,
+    }) as CareerState;
+  const finished = { kind: 'weekly', week: WEEK, status: 'finished', score: 570 } as const;
+
+  it('sem propostas abertas: nada de aviso na navegação nem de som de proposta', () => {
+    expect(isWeeklyFinished(closed(finished, 0))).toBe(true);
+    expect(offersOpen(closed(finished, 0))).toBe(false);
+    // Na carreira de sempre, o fechamento abre as propostas.
+    expect(offersOpen(closed({ kind: 'career' }, 0))).toBe(true);
+    expect(offersOpen({ ...base, offseason: null, executiveOffseason: null })).toBe(false);
+  });
+
+  it('com uma decisão que sobrou do fechamento, o botão e a linha da barra falam do resultado da semana', () => {
+    const career = closed(finished, 1);
+    expect(primaryAction(career)?.label).toBe(MODE_CARD_TEXTS.resultStep);
+    expect(primaryAction(career)?.anchor).toBe('desafio');
+    expect(careerBarInfo(career, 'Temporada encerrada', 'Temporada encerrada')).toBe(MODE_CARD_TEXTS.barInfo);
+    expect(careerBarInfo(closed(finished, 0), 'Temporada encerrada', 'Temporada encerrada')).toBe(MODE_CARD_TEXTS.barInfo);
+  });
+
+  it('na carreira de sempre, a linha continua a de antes: a decisão e depois as propostas', () => {
+    expect(primaryAction(closed({ kind: 'career' }, 1))?.label).toBe('Resolver decisão');
+    expect(careerBarInfo(closed({ kind: 'career' }, 1), 'Temporada encerrada', 'Temporada encerrada')).toBe('Uma decisão espera por você no Painel');
+    expect(careerBarInfo(closed({ kind: 'career' }, 2), 'Temporada encerrada', 'Temporada encerrada')).toBe('2 decisões esperam por você no Painel');
+    expect(careerBarInfo(closed({ kind: 'career' }, 0), 'Temporada encerrada', 'Temporada encerrada')).toBe(
+      `Temporada ${base.year} encerrada: escolha a equipe de ${base.year + 1}`,
+    );
+    // Durante a temporada, vale a próxima pista.
+    expect(careerBarInfo(base, 'Etapa 1 de 10', 'Próxima: Pista')).toBe('Próxima: Pista');
+  });
+});
+
+describe('as datas da semana do desafio (K3)', () => {
+  const at = (iso: string) => weekIndex(Date.parse(iso));
+
+  it('a semana vai de segunda, 0h de Brasília, a domingo, 23h59', () => {
+    const week = at('2026-12-09T12:00:00Z');
+    expect(weekRange(week)).toBe('7 a 13 de dezembro');
+    // Segunda à 0h de Brasília (3h em UTC) já é esta semana; um minuto antes, ainda a anterior.
+    expect(at('2026-12-07T03:00:00Z')).toBe(week);
+    expect(at('2026-12-07T02:59:00Z')).toBe(week - 1);
+    // Domingo às 23h59 de Brasília (segunda, 2h59, em UTC) ainda é esta semana.
+    expect(at('2026-12-14T02:59:00Z')).toBe(week);
+    expect(at('2026-12-14T03:00:00Z')).toBe(week + 1);
+  });
+
+  it('o número que o save guarda vira as datas: a semana nº 2970 é a de 7 a 13 de dezembro de 2026', () => {
+    expect(weekDays(WEEK)).toEqual({ first: { day: 7, month: 12, year: 2026 }, last: { day: 13, month: 12, year: 2026 } });
+    expect(MODES_TEXTS.weeklyName(weekRange(WEEK))).toBe('Semana de 7 a 13 de dezembro');
+    expect(MODE_CARD_TEXTS.weeklyTitle(weekRange(WEEK))).toBe('Desafio semanal de 7 a 13 de dezembro');
+    expect(MODE_CARD_TEXTS.weeklyDoneTitle(weekRange(WEEK))).toBe('Desafio semanal de 7 a 13 de dezembro: resultado');
+  });
+
+  it('a semana que cruza o mês ou o ano escreve os dois meses', () => {
+    expect(weekRange(at('2026-12-30T12:00:00Z'))).toBe('28 de dezembro a 3 de janeiro');
+    expect(weekRange(at('2027-03-01T12:00:00Z'))).toBe('1 a 7 de março');
+    expect(weekRange(at('2028-02-29T12:00:00Z'))).toBe('28 de fevereiro a 5 de março');
+  });
+
+  it('em qualquer semana, o primeiro dia é segunda e o último é domingo, seis dias depois', () => {
+    for (let week = 0; week < 3200; week += 37) {
+      const { first, last } = weekDays(week);
+      const monday = Date.UTC(first.year, first.month - 1, first.day);
+      const sunday = Date.UTC(last.year, last.month - 1, last.day);
+      expect(new Date(monday).getUTCDay(), String(week)).toBe(1);
+      expect(new Date(sunday).getUTCDay(), String(week)).toBe(0);
+      expect(sunday - monday).toBe(6 * 86_400_000);
+    }
+  });
+
+  it('nenhum texto da tela mostra o número absoluto da semana', () => {
+    expect(MODES_TEXTS.weeklyName(weekRange(WEEK))).not.toMatch(/\d{3,}/);
+    expect(MODE_CARD_TEXTS.weeklyTitle(weekRange(WEEK))).not.toMatch(/nº/);
   });
 });
 

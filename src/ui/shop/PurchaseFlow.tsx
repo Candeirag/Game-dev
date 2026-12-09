@@ -14,9 +14,12 @@ import { isSandboxStore, type ProductId, PRODUCTS } from '@/config/store';
 import { useGameStore } from '@/store/gameStore';
 import { type BuyResult, purchaseCheck, useShopStore } from '@/store/shopStore';
 import { feedback } from '@/ui/feedback/feedback';
+import { secondsUntil } from '@/ui/guardian/guardianText';
+import { LockCountdown } from '@/ui/guardian/LockCountdown';
 import { Button, Dialog, PinPad, PriceTag } from '@/ui/kit';
 import {
   BUY,
+  CREDIT_VALUE_NOTE,
   DECLINE,
   PIN_TEXTS,
   PURCHASE_TERMS,
@@ -50,8 +53,12 @@ type Step =
   | { kind: 'setup'; request: PurchaseRequest }
   | { kind: 'result'; request: PurchaseRequest; outcome: Outcome };
 
-/** O que a resposta da loja vira na tela. null: a resposta pede outro passo (PIN, convite), não um resultado. */
-export function purchaseOutcome(result: BuyResult, cashAmount: string | null): Outcome | null {
+/**
+ * O que a resposta da loja vira na tela. null: a resposta pede outro passo (PIN, convite), não um
+ * resultado. `productId` (o que se tentou comprar) serve ao pagamento em análise de um pacote: quando a
+ * loja confirmar, ele vira crédito, e o valor sai da carreira em que o crédito entrar.
+ */
+export function purchaseOutcome(result: BuyResult, cashAmount: string | null, productId?: ProductId): Outcome | null {
   switch (result.status) {
     case 'purchased': {
       const { grant } = PRODUCTS[result.productId];
@@ -62,8 +69,10 @@ export function purchaseOutcome(result: BuyResult, cashAmount: string | null): O
     }
     case 'cancelled':
       return { title: RESULT_TEXTS.cancelledTitle, lines: [RESULT_TEXTS.cancelled], tone: 'neutral' };
-    case 'pending':
-      return { title: RESULT_TEXTS.pendingTitle, lines: [result.message], tone: 'attention' };
+    case 'pending': {
+      const pack = productId !== undefined && PRODUCTS[productId].grant.kind === 'cash-pack';
+      return { title: RESULT_TEXTS.pendingTitle, lines: pack ? [result.message, CREDIT_VALUE_NOTE] : [result.message], tone: 'attention' };
+    }
     case 'failed':
       return { title: RESULT_TEXTS.failedTitle, lines: [result.message], tone: 'attention' };
     case 'blocked':
@@ -86,12 +95,8 @@ const TONE_ICON: Record<Tone, ReactNode> = {
   neutral: <CircleAlert size={20} strokeWidth={2.25} aria-hidden className="mt-px shrink-0 text-ink-300" />,
 };
 
-/** Segundos até `iso`, arredondados para cima (zero se já passou). */
-function secondsLeft(iso: string | null): number {
-  if (iso === null) return 0;
-  const target = Date.parse(iso);
-  return Number.isFinite(target) ? Math.max(0, Math.ceil((target - Date.now()) / 1000)) : 0;
-}
+/** Segundos até `iso`, arredondados para cima (zero se já passou), pela hora de agora. */
+const secondsLeft = (iso: string | null): number => secondsUntil(iso, Date.now());
 
 /** O que a compra entrega e os termos, perto do botão de comprar. */
 function ConfirmBody({ request, working }: { request: PurchaseRequest; working: boolean }) {
@@ -160,7 +165,7 @@ export function usePurchaseFlow(): { start: (request: PurchaseRequest) => void; 
         setStep({ kind: 'pin', request, working: false, error: null, lockedUntil: result.lockedUntil });
         return;
       default: {
-        const outcome = purchaseOutcome(result, request.cashAmount ?? null);
+        const outcome = purchaseOutcome(result, request.cashAmount ?? null, request.productId);
         if (!outcome) return;
         // Só o retorno de uma compra concluída; o som é o mesmo para qualquer produto.
         if (result.status === 'purchased') feedback('purchase');
@@ -191,7 +196,8 @@ export function usePurchaseFlow(): { start: (request: PurchaseRequest) => void; 
     [finish, run],
   );
 
-  // O bloqueio do PIN passa sozinho: um relógio só enquanto ele vale, para o teclado voltar sem fechar o diálogo.
+  // O bloqueio do PIN passa sozinho: um relógio só enquanto ele vale, para o teclado voltar sem fechar o
+  // diálogo. A contagem na tela anda por conta própria (`LockCountdown`), sem redesenhar a Loja.
   const lockedUntil = step.kind === 'pin' ? step.lockedUntil : null;
   useEffect(() => {
     const seconds = secondsLeft(lockedUntil);
@@ -241,7 +247,7 @@ export function usePurchaseFlow(): { start: (request: PurchaseRequest) => void; 
             label={PIN_TEXTS.label}
             hint={PIN_TEXTS.hint}
             error={step.error}
-            locked={seconds > 0 ? PIN_TEXTS.locked(seconds) : undefined}
+            locked={seconds > 0 && step.lockedUntil !== null ? <LockCountdown until={step.lockedUntil} /> : undefined}
             disabled={step.working}
             autoFocus
           />

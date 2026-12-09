@@ -390,23 +390,24 @@ export interface SlotInfo {
 }
 
 export async function listSaves(storage: StorageAdapter): Promise<SlotInfo[]> {
-  return Promise.all(
-    SAVE_SLOTS.map(async (slot): Promise<SlotInfo> => {
-      const raw = await storage.get(slot);
-      if (slot === 'auto' && listedAuto?.storage === storage) listedAuto = null;
-      if (raw === undefined) return { slot, status: 'empty' };
-      try {
-        // O resumo é refeito a partir da carreira já migrada, e não lido do arquivo: assim um save
-        // gravado por uma versão anterior aparece na lista com os nomes de hoje.
-        const career = parseEnvelope(raw);
-        // A carreira validada fica à mão para o "Continuar" (ver `listedAuto`).
-        if (slot === 'auto') listedAuto = { storage, checksum: (raw as SaveEnvelope).checksum, career };
-        return { slot, status: 'ok', savedAt: (raw as SaveEnvelope).savedAt, summary: summarize(career) };
-      } catch (error) {
-        return { slot, status: error instanceof NewerSaveError ? 'newer' : 'corrupted', error: error instanceof Error ? error.message : String(error) };
-      }
-    }),
-  );
+  return Promise.all(SAVE_SLOTS.map((slot) => slotInfo(storage, slot)));
+}
+
+/** O que um slot guarda, como a lista de saves mostra (um slot só, sem ler os outros). */
+export async function slotInfo(storage: StorageAdapter, slot: SaveSlotId): Promise<SlotInfo> {
+  const raw = await storage.get(slot);
+  if (slot === 'auto' && listedAuto?.storage === storage) listedAuto = null;
+  if (raw === undefined) return { slot, status: 'empty' };
+  try {
+    // O resumo é refeito a partir da carreira já migrada, e não lido do arquivo: assim um save
+    // gravado por uma versão anterior aparece na lista com os nomes de hoje.
+    const career = parseEnvelope(raw);
+    // A carreira validada fica à mão para o "Continuar" (ver `listedAuto`).
+    if (slot === 'auto') listedAuto = { storage, checksum: (raw as SaveEnvelope).checksum, career };
+    return { slot, status: 'ok', savedAt: (raw as SaveEnvelope).savedAt, summary: summarize(career) };
+  } catch (error) {
+    return { slot, status: error instanceof NewerSaveError ? 'newer' : 'corrupted', error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 /**

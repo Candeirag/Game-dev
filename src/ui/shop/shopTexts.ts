@@ -113,7 +113,6 @@ export const PIN_TEXTS = {
   forgot: 'Esqueceu o PIN? Em Ajustes, Responsáveis.',
   wrong: (attemptsLeft: number) =>
     `PIN errado. ${attemptsLeft === 1 ? 'Resta' : 'Restam'} ${counted(attemptsLeft, 'tentativa', 'tentativas')} antes do bloqueio.`,
-  locked: (seconds: number) => `Tentativas erradas demais. O PIN volta a ser aceito daqui a ${counted(Math.max(1, seconds), 'segundo', 'segundos')}.`,
   length: GUARDIAN_RULES.PIN_LENGTH,
 } as const;
 
@@ -129,6 +128,14 @@ export const BUY = 'Comprar';
 
 export const WAITING_STORE = 'Esperando a resposta da loja de aplicativos…';
 
+/**
+ * O crédito guarda o pacote, não o valor: o dinheiro do jogo sai da vaga mais cara da categoria da
+ * carreira em que ele entra, na hora de aplicar. Dito antes do toque em "Aplicar" e em toda compra
+ * que pode virar crédito (guardada ou com o pagamento ainda em análise).
+ */
+export const CREDIT_VALUE_NOTE =
+  'O valor do crédito sai da categoria da carreira em que ele entrar, na hora de aplicar: pode ser diferente do valor mostrado na compra.';
+
 export const RESULT_TEXTS = {
   purchasedTitle: 'Compra concluída',
   cancelledTitle: 'Compra cancelada',
@@ -140,7 +147,7 @@ export const RESULT_TEXTS = {
   premium: `O premium ${PREMIUM_INFO.name} já vale neste aparelho.`,
   items: 'Já é seu: use na aba Visual, quando quiser.',
   cashCredited: (amount: string) => `${cashPackLine(amount)}, já no caixa.`,
-  cashPending: 'A compra ficou guardada como crédito: entra numa carreira quando você aplicar, aqui no Investimento. O crédito não expira.',
+  cashPending: `A compra ficou guardada como crédito: entra numa carreira quando você aplicar, aqui no Investimento. O crédito não expira. ${CREDIT_VALUE_NOTE}`,
 } as const;
 
 export const RESTORE_TEXTS = {
@@ -170,12 +177,20 @@ export function cashPacksLeft(left: number): string {
 
 export const NO_CAREER_TEXTS = {
   title: 'O investimento entra numa carreira',
-  body: 'Cada pacote vale uma parte do preço das vagas da categoria em que a carreira está, então o valor só aparece com a carreira aberta. Abra a carreira pelo menu principal e volte à loja pelo Mais.',
+  body: 'Cada pacote vale uma parte do custo das vagas da categoria em que a carreira está, então o valor só aparece com a carreira aberta. Abra a carreira pelo menu principal e volte à loja pelo Mais.',
 } as const;
 
 /** Um pacote já comprado, esperando uma carreira. */
 export function pendingCreditLine(packId: CashPackId, at: string): string {
   return `${CASH_PACK_INFO[packId].name}, comprado em ${at}`;
+}
+
+/**
+ * Quanto um crédito guardado vale, mostrado antes de aplicar: o valor na carreira aberta (já escrito no
+ * dinheiro do jogo) ou, sem carreira, a regra de onde o valor sai.
+ */
+export function pendingCreditValue(packId: CashPackId, amount: string | null): string {
+  return amount === null ? CASH_PACK_INFO[packId].description : cashPackLine(amount);
 }
 
 /** A folha de compra da loja simulada (registrada na raiz do aplicativo). */

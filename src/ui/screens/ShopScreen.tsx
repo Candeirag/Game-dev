@@ -63,10 +63,12 @@ import {
   CASH_LIMITS,
   cashPackLine,
   cashPacksLeft,
+  CREDIT_VALUE_NOTE,
   itemDelivers,
   KIND_LABELS,
   NO_CAREER_TEXTS,
   pendingCreditLine,
+  pendingCreditValue,
   productDelivers,
   RESTORE_TEXTS,
   RESULT_TEXTS,
@@ -462,10 +464,12 @@ function PendingCredits({ inCareer }: { inCareer: boolean }) {
   if (credits.length === 0 && message === null) return null;
   const offers = inCareer && career ? cashPackOffers(career) : null;
   const canApply = offers !== null && career?.gameMode.kind === 'career' && offers.left > 0;
+  // O crédito guarda o pacote, não o valor: quanto ele vale sai da carreira aberta, e aparece antes do toque.
+  const amountOf = (packId: CashPackId): number | null => offers?.packs.find((pack) => pack.packId === packId)?.amount ?? null;
 
   const run = async (transactionId: string, packId: CashPackId) => {
     setMessage(null);
-    const amount = offers?.packs.find((pack) => pack.packId === packId)?.amount ?? null;
+    const amount = amountOf(packId);
     const done = await apply(transactionId);
     setMessage(
       done && amount !== null ? RESULT_TEXTS.cashCredited(formatMoneyFull(amount)) : 'O crédito não pôde entrar nesta carreira. Ele continua guardado.',
@@ -477,19 +481,28 @@ function PendingCredits({ inCareer }: { inCareer: boolean }) {
       <p className="text-xs leading-snug text-ink-300">
         {inCareer
           ? 'Pacotes comprados que ainda não entraram numa carreira. Não expiram.'
-          : 'Pacotes comprados que ainda não entraram numa carreira. Não expiram: aplique com a carreira aberta.'}
+          : 'Pacotes comprados que ainda não entraram numa carreira. Não expiram: aplique com a carreira aberta.'}{' '}
+        {CREDIT_VALUE_NOTE}
       </p>
       <ul className="space-y-2">
-        {credits.map((credit) => (
-          <li key={credit.transactionId} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-ink-100">{pendingCreditLine(credit.packId, formatDateTime(credit.at))}</span>
-            {inCareer && (
-              <Button onClick={() => void run(credit.transactionId, credit.packId)} disabled={!canApply || busy}>
-                Aplicar nesta carreira
-              </Button>
-            )}
-          </li>
-        ))}
+        {credits.map((credit) => {
+          const amount = amountOf(credit.packId);
+          return (
+            <li key={credit.transactionId} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="block text-sm text-ink-100">{pendingCreditLine(credit.packId, formatDateTime(credit.at))}</span>
+                <span className="block text-xs leading-snug text-ink-200">
+                  {pendingCreditValue(credit.packId, amount === null ? null : formatMoneyFull(amount))}
+                </span>
+              </span>
+              {inCareer && (
+                <Button onClick={() => void run(credit.transactionId, credit.packId)} disabled={!canApply || busy}>
+                  Aplicar nesta carreira
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {inCareer && !canApply && credits.length > 0 && (
         <p className="text-xs leading-snug text-ink-300">{offers?.reason ?? 'Esta carreira não pode receber um pacote agora.'}</p>

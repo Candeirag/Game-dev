@@ -123,6 +123,19 @@ for (const formato of TELAS) {
       await page.goto('/');
       await expect(page.getByRole('button', { name: 'Loja', exact: true })).toBeVisible();
       await conferirTela(page, 'loja-menu-principal', formato.nome);
+      // A grade dos atalhos fica equilibrada: dois por linha, todos com a mesma largura.
+      const atalho = (nome: string) => page.getByRole('button', { name: nome, exact: true });
+      const caixas = await Promise.all(['Conquistas', 'Hall da Fama', 'Loja', 'Modos de jogo'].map((nome) => atalho(nome).boundingBox()));
+      const [conquistas, hall, loja, modos] = caixas.map((caixa) => caixa ?? { x: 0, y: 0, width: 0, height: 0 });
+      expect(Math.abs(conquistas.y - hall.y)).toBeLessThan(1);
+      expect(Math.abs(loja.y - modos.y)).toBeLessThan(1);
+      expect(loja.y).toBeGreaterThan(conquistas.y);
+      for (const caixa of [hall, loja, modos]) expect(Math.abs(caixa.width - conquistas.width)).toBeLessThan(1);
+      // No build só com a loja (sem os modos do premium), a Loja sobra sozinha e ocupa a linha inteira.
+      await atalho('Modos de jogo').evaluate((botao) => botao.remove());
+      const sozinha = await atalho('Loja').boundingBox();
+      expect(Math.abs((sozinha?.width ?? 0) - (hall.x + hall.width - conquistas.x))).toBeLessThan(1);
+      await page.reload();
       // Pelo menu inicial, sem carreira: Dinastia (a primeira aba), Visual e Investimento.
       await page.getByRole('button', { name: 'Loja', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Loja', level: 1 })).toBeVisible();

@@ -1489,7 +1489,11 @@ export const CASH_PACKS = {
   // nova. A trava fica no motor e na verificação de integridade do save (o schema não tem teto).
   MAX_PER_SAVE: 3,
   // Compra estornada continua contando no limite do save. Sem isso, comprar, usar o dinheiro e pedir
-  // o reembolso abriria a vaga de novo: um empréstimo sem juros que se renova para sempre.
+  // o reembolso abriria a vaga de novo: um empréstimo sem juros que se renova para sempre. O estorno
+  // vira dívida comum, e na virada o acordo com os credores (`settleDebts`) perdoa o que passar de
+  // metade da vaga mais cara da próxima categoria, por 4 pontos de reputação: na prática, quase todo o
+  // valor estornado. É este limite que segura a repetição. Fechar o perdão é decisão do dono
+  // (docs/fase-9/pendencias.md, 2.13).
   REFUNDED_COUNTS_TOWARD_LIMIT: true,
   // Quanto cada pacote vale, em vagas da equipe mais cara da categoria atual: meia temporada, uma
   // temporada inteira e duas. No kart regional (vaga mais cara de 30 mil) são 15, 30 e 60 mil; no

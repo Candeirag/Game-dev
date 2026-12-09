@@ -272,7 +272,8 @@ test('o desafio semanal jogado até o fim: a pontuação, o melhor do aparelho e
   await expect(page.locator('#desafio')).toContainText('0 de 10 etapas');
 
   await responderLances(page);
-  const aviso = page.getByRole('dialog', { name: /^Desafio semanal nº \d+: resultado$/ });
+  // A semana pelas datas ("de 7 a 13 de dezembro"), nunca pelo número que o save guarda.
+  const aviso = page.getByRole('dialog', { name: /^Desafio semanal de \d+ (de [a-zç]+ )?a \d+ de [a-zç]+: resultado$/ });
   for (let etapa = 1; etapa <= 10; etapa++) {
     await jogarEtapa(page);
     if (etapa < 10) await expect(page.getByRole('banner').first()).toContainText(`Etapa ${etapa + 1} de 10`);
@@ -295,6 +296,52 @@ test('o desafio semanal jogado até o fim: a pontuação, o melhor do aparelho e
   await expect(page.getByRole('button', { name: 'Nova carreira' })).toBeVisible();
   await page.getByRole('button', { name: 'Modos de jogo' }).click();
   await expect(page.getByRole('main')).toContainText(`Melhor resultado deste aparelho nesta semana: ${pontos} ponto`);
+  expect(erros).toEqual([]);
+});
+
+test('o desafio semanal fechado não oferece propostas nem próxima temporada, e a semana aparece pelas datas', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await comPremium(page);
+  // A tela de modos escreve a semana pelas datas, nunca pelo número absoluto (2970 e tantos).
+  await page.getByRole('button', { name: 'Modos de jogo' }).click();
+  await expect(page.getByRole('main')).toContainText(/Semana de \d+ (de [a-zç]+ )?a \d+ de [a-zç]+/);
+  await expect(page.getByRole('main')).not.toContainText(/Semana nº|nº \d/);
+
+  // O save do semanal fechado (semana 2970, de 7 a 13 de dezembro de 2026), com uma decisão que
+  // sobrou do fechamento.
+  await abrirSave(page, 'e2e/loja/saves/desafio-semanal-fechado.json');
+  const barra = page.getByRole('region', { name: 'Próximo passo' });
+  const resultado = page.locator('#desafio');
+  await expect(resultado).toContainText('Desafio semanal de 7 a 13 de dezembro');
+  // Painel: o botão da barra volta ao menu, e a linha ao lado fala do semanal, não da decisão.
+  await expect(barra.getByRole('button', { name: 'Voltar ao menu principal' })).toBeVisible();
+  await expect(barra).toContainText('Desafio semanal encerrado: não há próxima temporada');
+  await expect(barra).not.toContainText('decisão');
+  // Nada na navegação anuncia propostas.
+  await expect(page.getByRole('img', { name: 'Há propostas' })).toHaveCount(0);
+
+  // Carreira: sem a aba Propostas nem "Assinar"; no lugar, o resultado da semana e a volta ao menu.
+  await irPara(page, 'Carreira');
+  await expect(page.getByRole('main').getByRole('tab', { name: 'Propostas' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Assinar', exact: true })).toHaveCount(0);
+  await expect(resultado.getByRole('heading', { name: 'Resultado da semana' })).toBeVisible();
+  await expect(barra.getByRole('button', { name: 'Voltar ao menu principal' })).toBeVisible();
+  await expect(barra).toContainText('Desafio semanal encerrado: não há próxima temporada');
+  await expect(page.getByRole('main')).not.toContainText('Antes da próxima temporada aparece um anúncio curto.');
+  await conferirTela(page, 'loja-semanal-fechado-carreira', 'deitado');
+
+  // Fim de semana: o texto e o passo do semanal, sem "Ver propostas".
+  await irPara(page, 'Fim de semana');
+  const principal = page.getByRole('main');
+  await expect(principal.getByText('Desafio semanal encerrado', { exact: true })).toBeVisible();
+  await expect(principal).not.toContainText('Todas as etapas foram disputadas');
+  await expect(page.getByRole('button', { name: 'Ver propostas' })).toHaveCount(0);
+  await expect(barra.getByRole('button', { name: 'Resultado da semana' })).toBeVisible();
+  await expect(barra).toContainText('Desafio semanal encerrado: não há próxima temporada');
+  await conferirTela(page, 'loja-semanal-fechado-fim-de-semana', 'deitado');
+  await principal.getByRole('button', { name: 'Resultado da semana' }).click();
+  await expect(page).toHaveURL(/#\/dashboard/);
+  await expect(resultado.getByRole('heading', { name: 'Resultado da semana' })).toBeVisible();
   expect(erros).toEqual([]);
 });
 

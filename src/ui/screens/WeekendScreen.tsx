@@ -27,6 +27,8 @@ import { useCareerView } from '../hooks/useCareer';
 import { useMediaQuery } from '../layout/chrome';
 import { ScreenAction } from '../layout/ScreenAction';
 import { BetweenRoundsRewards, HeldTokenLine } from '../rewards/RewardCards';
+import { isWeeklyFinished } from '../modes/modeOutcome';
+import { MODE_CARD_TEXTS } from '../modes/modeTexts';
 import { counted, pluralWord } from '@/domain/text';
 
 const STEPS = [
@@ -96,6 +98,16 @@ export function WeekendScreen() {
             )}
             {career.pendingEvents.length > 0 && <p className="mt-3 text-sm text-gold-400">Resolva as decisões pendentes acima para liberar o fim de semana.</p>}
           </Card>
+        ) : isWeeklyFinished(career) ? (
+          // O desafio semanal dura uma temporada: não há propostas nem próxima temporada para ver.
+          <EmptyState title={MODE_CARD_TEXTS.weekendTitle}>
+            {MODE_CARD_TEXTS.oneSeason}
+            <div className="mt-4">
+              <Button variant="primary" onClick={() => navigate('/dashboard')}>
+                {MODE_CARD_TEXTS.resultStep}
+              </Button>
+            </div>
+          </EmptyState>
         ) : (
           isSeasonComplete(career) && (
             <EmptyState title="Todas as etapas foram disputadas">

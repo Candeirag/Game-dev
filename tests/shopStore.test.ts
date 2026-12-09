@@ -12,16 +12,28 @@ import { AD_REWARDS, BIRTH, CASH_PACKS } from '@/config/balance';
 import type { FeatureFlag } from '@/config/featureFlags';
 import { AD_UNITS, PREMIUM_PRODUCT_ID } from '@/config/store';
 import type { CareerState } from '@/domain/schemas';
-import { emptyEntitlements, ownedItems, pendingCashCredits, recordPurchase, weeklyBest } from '@/persistence/entitlements';
+import {
+  ENTITLEMENTS_BACKUP_KEY,
+  ENTITLEMENTS_KEY,
+  emptyEntitlements,
+  loadEntitlements,
+  ownedItems,
+  ownsPremium,
+  parseEntitlements,
+  pendingCashCredits,
+  recordPurchase,
+  saveEntitlements,
+  weeklyBest,
+} from '@/persistence/entitlements';
 import { readGuardian } from '@/persistence/guardian';
 import { loadRaceResume } from '@/persistence/raceResume';
-import { exportCareer, importCareer, listSaves, loadCareer } from '@/persistence/saveService';
+import { exportCareer, importCareer, listSaves, loadCareer, saveCareer } from '@/persistence/saveService';
 import { MemoryStorage } from '@/persistence/storage';
 import { type NativeAdsApi, type SandboxAdKind, type SandboxAdResult, adRequestOptions, nativeAds, sandboxAds } from '@/platform/ads';
 import type { AgeSignal } from '@/platform/ageSignal';
 import { type SandboxPurchaseAnswer, type SandboxPurchaseRequest, sandboxPurchases } from '@/platform/purchases';
 import { REWARDED_KINDS } from '@/store/adPolicy';
-import { useGameStore } from '@/store/gameStore';
+import { AutosaveInUseError, useGameStore } from '@/store/gameStore';
 import {
   type AdRewardTicket,
   adDecision,
@@ -258,12 +270,13 @@ describe('o premium de teste libera origens, sorteios e slots', () => {
     await game().newCareer({ ...DEFAULT_INPUT, origin: 'abroad', nationality: 'IT' });
     expect(game().career?.drivers.find((driver) => driver.id === game().career?.playerDriverId)?.nationality).toBe('IT');
 
-    await game().newCareer({ ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') });
+    // O slot automático guarda a carreira de antes: os modos pedem a confirmação (ver o bloco seguinte).
+    await game().newCareer({ ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') }, { replaceAutosave: true });
     expect(game().career?.gameMode.kind).toBe('challenge');
 
     const week = currentWeek();
     const weekly = weeklyChallengeInput(week, { firstName: 'Ana', lastName: 'Teste', nationality: 'BR' });
-    await game().newCareer(weekly);
+    await game().newCareer(weekly, { replaceAutosave: true });
     expect(game().career?.gameMode.kind).toBe('weekly');
     // O desafio de uma semana que já passou não se começa mais.
     await expect(game().newCareer(weeklyChallengeInput(week - 1, { firstName: 'Ana', lastName: 'Teste', nationality: 'BR' }))).rejects.toThrow('já terminou');
@@ -285,6 +298,95 @@ describe('o premium de teste libera origens, sorteios e slots', () => {
     expect(game().birthDraft?.attempt).toBe(BIRTH.FREE_REROLLS);
     await game().newCareer(DEFAULT_INPUT);
     expect(game().career).not.toBeNull();
+  });
+});
+
+describe('desafios e o slot automático', () => {
+  const weeklyInput = () => weeklyChallengeInput(currentWeek(), { firstName: 'Ana', lastName: 'Semanal', nationality: 'BR' });
+  const autoCareerId = async () => (await loadCareer(game().storage, 'auto')).career.id;
+
+  /** Uma carreira de sempre, gravada no slot automático, e o jogador de volta ao menu. */
+  async function careerInAutosave(): Promise<string> {
+    await start('premium');
+    await buyOk(PREMIUM_PRODUCT_ID);
+    game().beginBirth();
+    await game().newCareer(DEFAULT_INPUT);
+    const id = game().career!.id;
+    game().exitToMenu();
+    await game().refreshSlots();
+    return id;
+  }
+
+  it('sem a confirmação, o desafio semanal e os desafios não começam por cima da carreira do slot automático', async () => {
+    const id = await careerInAutosave();
+    const before = await game().storage.get('auto');
+    const write = vi.spyOn(game().storage, 'setMany');
+
+    const inUse = await game().autosaveInUse();
+    expect(inUse?.occupant).toMatchObject({ slot: 'auto', status: 'ok', summary: { playerName: 'Ana Teste' } });
+    expect(inUse?.freeSlot).toBe('slot1');
+
+    for (const input of [weeklyInput(), { ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') }]) {
+      const attempt = game().newCareer(input);
+      await expect(attempt).rejects.toBeInstanceOf(AutosaveInUseError);
+      await expect(game().newCareer(input)).rejects.toThrow('Ana Teste');
+    }
+    expect(game().career).toBeNull();
+    expect(write).not.toHaveBeenCalled();
+    expect(await game().storage.get('auto')).toEqual(before);
+    expect(await autoCareerId()).toBe(id);
+  });
+
+  it('"guardar e começar": a carreira vai para o primeiro slot livre e o desafio para o automático', async () => {
+    const id = await careerInAutosave();
+    expect(await game().keepAutosaveInSlot()).toBe('slot1');
+    // Guardar não abre a carreira, e o slot automático continua com ela até o desafio começar.
+    expect(game().career).toBeNull();
+    expect((await loadCareer(game().storage, 'slot1')).career.id).toBe(id);
+    expect(game().slots.find((slot) => slot.slot === 'slot1')?.summary?.playerName).toBe('Ana Teste');
+
+    await game().newCareer(weeklyInput(), { replaceAutosave: true });
+    expect(game().career?.gameMode.kind).toBe('weekly');
+    // Um passo do desafio grava duas vezes no automático (a cópia de segurança some): a do slot fica.
+    game().startWeekend();
+    await game().refreshSlots();
+    expect((await loadCareer(game().storage, 'auto')).career.gameMode.kind).toBe('weekly');
+    const kept = await loadCareer(game().storage, 'slot1');
+    expect(kept.career.id).toBe(id);
+    expect(kept.career.gameMode.kind).toBe('career');
+  });
+
+  it('"começar mesmo assim" troca a carreira do automático; sem nada lá, o desafio começa sem perguntar', async () => {
+    const id = await careerInAutosave();
+    await game().newCareer({ ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') }, { replaceAutosave: true });
+    expect(game().career?.gameMode.kind).toBe('challenge');
+    expect(await autoCareerId()).not.toBe(id);
+
+    await game().removeSlot('auto');
+    game().exitToMenu();
+    expect(await game().autosaveInUse()).toBeNull();
+    await game().newCareer(weeklyInput());
+    expect(game().career?.gameMode.kind).toBe('weekly');
+  });
+
+  it('sem slot livre, nada é guardado; os slots do premium só contam com ele', async () => {
+    const id = await careerInAutosave();
+    const other = rookie(11);
+    for (const slot of ['slot1', 'slot2', 'slot3'] as const) await saveCareer(game().storage, slot, other, NOW);
+    expect((await game().autosaveInUse())?.freeSlot).toBe('slot4');
+    for (const slot of ['slot4', 'slot5', 'slot6'] as const) await saveCareer(game().storage, slot, other, NOW);
+    const write = vi.spyOn(game().storage, 'setMany');
+    expect((await game().autosaveInUse())?.freeSlot).toBeNull();
+    expect(await game().keepAutosaveInSlot()).toBeNull();
+    expect(write).not.toHaveBeenCalled();
+    expect(await autoCareerId()).toBe(id);
+
+    // Sem o premium (estornado), os slots 4 a 6 não contam como livres, mesmo vazios.
+    for (const slot of ['slot4', 'slot5', 'slot6'] as const) await game().removeSlot(slot);
+    const [premium] = shop().entitlements.purchases;
+    await shop().sandboxRefund(premium!.transactionId);
+    expect(hasPremium()).toBe(false);
+    expect((await game().autosaveInUse())?.freeSlot).toBeNull();
   });
 });
 
@@ -1016,6 +1118,79 @@ describe('restaurar compras', () => {
     // Nenhuma folha de compra a mais: restaurar não cobra.
     expect(sheet.shown).toHaveLength(3);
   });
+});
+
+describe('compras do aparelho com uma leitura que falha', () => {
+  /**
+   * Um aparelho que já tem o premium e o crédito de um pacote ainda não aplicado (a loja não devolve
+   * esse crédito em "Restaurar compras"), com um armazenamento cuja leitura das compras falha enquanto
+   * `down` estiver ligado: com erro (disco, IndexedDB) ou sem achar o arquivo, que é como o aplicativo
+   * vê um erro passageiro (`capacitorFiles().read` devolve null).
+   */
+  async function deviceWithCredit(failure: 'erro' | 'ausente') {
+    const storage = new MemoryStorage();
+    let saved = recordPurchase(emptyEntitlements(), { transactionId: 'loja-premium', productId: PREMIUM_PRODUCT_ID, at: NOW });
+    saved = recordPurchase(saved, { transactionId: 'loja-credito', productId: 'investimento', at: NOW });
+    await saveEntitlements(storage, saved);
+    const control = { down: true };
+    const read = storage.get.bind(storage);
+    vi.spyOn(storage, 'get').mockImplementation((key) => {
+      if (!control.down || !key.startsWith(ENTITLEMENTS_KEY)) return read(key);
+      return failure === 'erro' ? Promise.reject(new Error('armazenamento ocupado')) : Promise.resolve(undefined);
+    });
+    useGameStore.setState({ storage });
+    return { storage, control };
+  }
+
+  const keptEverything = async (storage: MemoryStorage) => {
+    const stored = await loadEntitlements(storage);
+    expect(ownsPremium(stored)).toBe(true);
+    expect(pendingCashCredits(stored).map((credit) => credit.transactionId)).toEqual(['loja-credito']);
+    expect(ownedItems(stored)).toContain('capacete-mare');
+  };
+
+  for (const failure of ['erro', 'ausente'] as const) {
+    it(`leitura que falha uma vez (${failure}): a gravação seguinte junta o que estava guardado`, async () => {
+      const { storage, control } = await deviceWithCredit(failure);
+      await start('premium', 'shop');
+      // A abertura não conseguiu ler: a lista em memória começa vazia, sem dar a leitura por feita.
+      expect(shop().entitlements.purchases).toEqual([]);
+      control.down = false;
+      open(rookie());
+      await buyOk('capacete-mare');
+
+      await keptEverything(storage);
+      expect(hasPremium()).toBe(true);
+      expect(pendingCashCredits(shop().entitlements).map((credit) => credit.transactionId)).toEqual(['loja-credito']);
+      // Restaurar compras não leva o crédito embora (o premium deste teste foi anotado direto no
+      // aparelho, sem passar pela loja de teste: a restauração o tira, como deve).
+      expect((await shop().restore()).status).toBe('restored');
+      const restored = await loadEntitlements(storage);
+      expect(pendingCashCredits(restored).map((credit) => credit.transactionId)).toEqual(['loja-credito']);
+      expect(ownedItems(restored)).toContain('capacete-mare');
+    });
+
+    it(`leitura que falha a sessão inteira (${failure}): a cópia guarda o que havia e volta na abertura seguinte`, async () => {
+      const { storage, control } = await deviceWithCredit(failure);
+      await start('premium', 'shop');
+      open(rookie());
+      await buyOk('capacete-mare');
+      control.down = false;
+      // A principal foi regravada sem conseguir ler; a cópia ficou como estava.
+      expect(pendingCashCredits(parseEntitlements(await storage.get(ENTITLEMENTS_KEY)))).toEqual([]);
+      expect(pendingCashCredits(parseEntitlements(await storage.get(ENTITLEMENTS_BACKUP_KEY))).map((c) => c.transactionId)).toEqual(['loja-credito']);
+      await keptEverything(storage);
+
+      // O jogo fecha e abre de novo: nada se perdeu, e a primeira gravação deixa as duas chaves completas.
+      resetShopStore();
+      await start('premium', 'shop');
+      expect(hasPremium()).toBe(true);
+      expect(pendingCashCredits(shop().entitlements).map((credit) => credit.transactionId)).toEqual(['loja-credito']);
+      await buyOk('capacete-brasa');
+      expect(await storage.get(ENTITLEMENTS_BACKUP_KEY)).toEqual(await storage.get(ENTITLEMENTS_KEY));
+      await keptEverything(storage);
+    });
+  }
 });
 
 /* ---------------- Desafio semanal ---------------- */

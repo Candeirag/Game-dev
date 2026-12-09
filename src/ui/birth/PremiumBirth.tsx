@@ -27,7 +27,8 @@ import { BirthAptitudes, BirthFamily, BirthTraits, hometownOf } from '../compone
 import { ActionBar, ScreenAction } from '../layout/ScreenAction';
 import { WIDE_QUERY, useMediaQuery } from '../layout/chrome';
 import { type BirthPlan, abroadCountries, birthSearch, planBirth, planCountryName, planNationality, planReady } from '../modes/modeRoutes';
-import { BIRTH_PREMIUM_TEXTS as T } from '../modes/modeTexts';
+import { MODES_TEXTS, BIRTH_PREMIUM_TEXTS as T } from '../modes/modeTexts';
+import { weekRange } from '../modes/weekDates';
 import { birthsSeen, noteBirthSeen } from './birthSeen';
 
 const safeX = 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]';
@@ -35,7 +36,7 @@ const safeX = 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-ar
 /** "Família de mecânicos · Brasil · Campinas", com o desafio na frente quando há. */
 function planLine(plan: BirthPlan, birth: Birth): string {
   const town = hometownOf(birth)?.name ?? '';
-  if (plan.kind === 'weekly') return `Desafio semanal nº ${plan.week} · Família humilde · Brasil · ${town}`;
+  if (plan.kind === 'weekly') return `${MODES_TEXTS.weeklyName(weekRange(plan.week))} · Família humilde · Brasil · ${town}`;
   if (plan.kind === 'challenge') return `Desafio: ${challengeInfo(plan.challengeId)?.name ?? ''} · Família humilde · Brasil · ${town}`;
   const origin = BIRTH_ORIGIN_INFO[plan.origin].name;
   if (plan.origin === 'abroad') return `${origin} · ${planCountryName(plan) ?? 'país a escolher'} · cresce em ${town}`;

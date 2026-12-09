@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CASH_PACKS } from '@/config/balance';
 import { CASH_PACK_IDS, CareerStateSchema, type CareerMode, type CareerState, type CashPackId, type Offer } from '@/domain/schemas';
 import { closeSeasonFinance, emptyFinance } from '@/engine/career/economy';
+import { DEBT_SETTLEMENT_REPUTATION } from '@/engine/career/offseason';
 import { checksumOf } from '@/persistence/checksum';
 import { validateCareerIntegrity } from '@/persistence/integrity';
 import { exportCareer, importCareer } from '@/persistence/saveService';
@@ -340,6 +341,29 @@ describe('estorno', () => {
     expect(next.season).toBe(refunded.season + 1);
     expect(validateCareerIntegrity(next)).toEqual([]);
     expect(next.shop.cashPacks).toEqual(refunded.shop.cashPacks);
+    expect(playRound(botTraining(next)).nextRoundIndex).toBe(1);
+  });
+
+  it('na virada, a dívida do estorno acima do teto é perdoada como qualquer outra (regra de hoje, à espera do dono: pendências 2.13)', () => {
+    // Os três pacotes comprados e gastos, e os três estornados: o caixa vai muito abaixo do teto da
+    // dívida (metade da vaga mais cara da próxima categoria, ou dois anos de custo de vida).
+    const paid = buyAll(rookie);
+    const refundTotal = paid.shop.cashPacks.reduce((sum, pack) => sum + pack.amount, 0);
+    const spent: CareerState = { ...paid, finance: { ...paid.finance, cash: rookie.finance.cash } };
+    const refunded = refundCashPacks(spent, ['loja-1', 'loja-2', 'loja-3']);
+    expect(refunded.finance.cash).toBe(rookie.finance.cash - refundTotal);
+    const choice = botOffseason(playSeason(botTraining(refunded)));
+    const before = choice.career;
+    expect(before.finance.cash).toBeLessThan(-refundTotal / 2);
+
+    const next = startNextSeason(before, choice.offerId);
+    // O acordo com os credores não sabe de onde veio a dívida: mais da metade do valor estornado sai
+    // da carreira por 4 pontos de reputação. Se o dono decidir fechar isso, este teste muda junto.
+    expect(next.finance.cash - before.finance.cash).toBeGreaterThan(refundTotal / 2);
+    expect(next.reputation).toBe(Math.max(0, before.reputation - DEBT_SETTLEMENT_REPUTATION));
+    expect(next.inbox.some((message) => message.body.includes('da sua dívida foram perdoados'))).toBe(true);
+    expect(next.shop.cashPacks.every((pack) => pack.refunded)).toBe(true);
+    expect(validateCareerIntegrity(next)).toEqual([]);
     expect(playRound(botTraining(next)).nextRoundIndex).toBe(1);
   });
 

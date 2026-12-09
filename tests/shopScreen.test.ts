@@ -8,12 +8,16 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 import { CASH_PACKS } from '@/config/balance';
 import type { FeatureFlag } from '@/config/featureFlags';
 import { PREMIUM_PRODUCT_ID, PRODUCT_IDS, PRODUCTS, type ProductId } from '@/config/store';
 import { CASH_PACK_INFO, PREMIUM_INFO, SHOP_COLLECTIONS, SHOP_ITEMS, shopItem } from '@/data/shop';
 import { CASH_PACK_IDS } from '@/domain/schemas';
+import { lockedText } from '@/ui/guardian/guardianText';
+import { LockCountdown } from '@/ui/guardian/LockCountdown';
 import { chosenCarNumber } from '@/ui/race/liveries';
 import { withChosenNumber } from '@/ui/shop/playerLook';
 import { purchaseOutcome } from '@/ui/shop/PurchaseFlow';
@@ -50,7 +54,8 @@ function allShopTexts(): string[] {
     );
   }
   for (const item of SHOP_ITEMS) out.push(texts.itemDelivers(item));
-  for (const pack of CASH_PACK_IDS) out.push(texts.pendingCreditLine(pack, '01/02/2026 10:00'));
+  for (const pack of CASH_PACK_IDS)
+    out.push(texts.pendingCreditLine(pack, '01/02/2026 10:00'), texts.pendingCreditValue(pack, 'R$ 15 mil'), texts.pendingCreditValue(pack, null));
   out.push(texts.cashPackLine('R$ 15 mil'), texts.RESULT_TEXTS.cashCredited('R$ 15 mil'));
   return out.filter((line) => line.trim().length > 0);
 }
@@ -142,6 +147,24 @@ describe('resultado de cada resposta da loja', () => {
     ]);
   });
 
+  it('o crédito guardado mostra quanto vale antes de aplicar, e toda compra que pode virar crédito avisa de onde sai o valor', () => {
+    // Com a carreira aberta, o valor nela; sem carreira, a regra do valor.
+    for (const pack of CASH_PACK_IDS) {
+      expect(texts.pendingCreditValue(pack, 'R$ 24.000.000')).toBe('Dinheiro do jogo nesta carreira: R$ 24.000.000');
+      expect(texts.pendingCreditValue(pack, null)).toBe(CASH_PACK_INFO[pack].description);
+      expect(texts.pendingCreditValue(pack, null)).toMatch(/categoria em que a carreira está/);
+    }
+    expect(texts.CREDIT_VALUE_NOTE).toMatch(/categoria da carreira em que ele entrar/);
+    expect(texts.RESULT_TEXTS.cashPending).toContain(texts.CREDIT_VALUE_NOTE);
+    // O pagamento em análise de um pacote vira crédito quando a loja confirmar: o aviso vem junto.
+    expect(purchaseOutcome({ status: 'pending', message: 'Em análise.' }, null, 'patrocinador-da-familia')?.lines).toEqual([
+      'Em análise.',
+      texts.CREDIT_VALUE_NOTE,
+    ]);
+    expect(purchaseOutcome({ status: 'pending', message: 'Em análise.' }, null, PREMIUM_PRODUCT_ID)?.lines).toEqual(['Em análise.']);
+    expect(purchaseOutcome({ status: 'pending', message: 'Em análise.' }, null, 'capacete-mare')?.lines).toEqual(['Em análise.']);
+  });
+
   it('cancelada, pendente, falha e bloqueio têm título e frase próprios', () => {
     expect(purchaseOutcome({ status: 'cancelled' }, null)).toMatchObject({ title: texts.RESULT_TEXTS.cancelledTitle, lines: ['Nada foi cobrado.'] });
     expect(purchaseOutcome({ status: 'pending', message: 'Em análise.' }, null)).toMatchObject({ title: texts.RESULT_TEXTS.pendingTitle, tone: 'attention' });
@@ -155,6 +178,29 @@ describe('resultado de cada resposta da loja', () => {
     expect(purchaseOutcome({ status: 'needs-setup' }, null)).toBeNull();
     expect(purchaseOutcome({ status: 'pin-wrong', attemptsLeft: 2 }, null)).toBeNull();
     expect(purchaseOutcome({ status: 'pin-locked', lockedUntil: null }, null)).toBeNull();
+  });
+});
+
+describe('o bloqueio do PIN na compra', () => {
+  it('a contagem anda sozinha, com a mesma frase dos Responsáveis', () => {
+    vi.useFakeTimers();
+    try {
+      const until = new Date(Date.UTC(2026, 11, 9, 12, 1, 0)).toISOString();
+      vi.setSystemTime(Date.UTC(2026, 11, 9, 12, 0, 0));
+      const first = renderToStaticMarkup(createElement(LockCountdown, { until }));
+      vi.setSystemTime(Date.UTC(2026, 11, 9, 12, 0, 30));
+      const later = renderToStaticMarkup(createElement(LockCountdown, { until }));
+      expect(first).toBe(lockedText(60));
+      expect(later).toBe(lockedText(30));
+      expect(later).not.toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a compra não tem mais uma frase própria do bloqueio (a que ficava parada)', () => {
+    expect('locked' in texts.PIN_TEXTS).toBe(false);
+    expect(readFileSync(join(ROOT, 'src/ui/shop/PurchaseFlow.tsx'), 'utf8')).toContain('<LockCountdown until=');
   });
 });
 

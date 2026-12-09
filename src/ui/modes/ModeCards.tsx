@@ -17,16 +17,15 @@ import { useGameStore } from '@/store/gameStore';
 import { useWeeklyBest } from '@/store/shopStore';
 import { Button, Chip, Dialog, Panel, ProgressBar, Stat, type Tone } from '@/ui/kit';
 import { ScreenAction } from '../layout/ScreenAction';
-import { type ModeMark, type ModeOutcome, modeMark, modeOutcome } from './modeOutcome';
+import { type ModeMark, type ModeOutcome, isWeeklyFinished, modeMark, modeOutcome } from './modeOutcome';
 import { MODE_CARD_TEXTS as T } from './modeTexts';
+import { weekRange } from './weekDates';
 
 /** O id do cartão do modo no Painel: o botão principal rola até ele. */
 export const MODE_CARD_ANCHOR = 'desafio';
 
-/** O desafio semanal desta carreira já fechou (a temporada acabou)? */
-export function isWeeklyFinished(career: CareerState): boolean {
-  return career.gameMode.kind === 'weekly' && career.gameMode.status === 'finished';
-}
+/** Reexportado daqui para as telas que já montam o cartão (o Painel). */
+export { isWeeklyFinished };
 
 const STATUS: Record<ChallengeView['status'], { tone: Tone; icon: ReactNode }> = {
   active: { tone: 'neutral', icon: <Hourglass size={12} aria-hidden className="shrink-0" /> },
@@ -108,7 +107,7 @@ function WeeklyCard({ career }: { career: CareerState }) {
   return (
     <div id={MODE_CARD_ANCHOR} className="scroll-mt-16">
       <Panel
-        title={T.weeklyTitle(view.week)}
+        title={T.weeklyTitle(weekRange(view.week))}
         action={
           <Chip size="sm" icon={<CalendarDays size={12} aria-hidden className="shrink-0" />} className="shrink-0">
             {T.rounds(view.roundsDone, view.rounds)}
@@ -139,7 +138,7 @@ export function WeeklyResultPanel() {
   return (
     <div id={MODE_CARD_ANCHOR} className="h-full scroll-mt-16">
       <Panel title={T.finishedTitle} className="h-full" bodyClassName="stripes flex h-full flex-col justify-center gap-2">
-        <div className="text-xs font-semibold text-ink-300">{T.weeklyTitle(view.week)}</div>
+        <div className="text-xs font-semibold text-ink-300">{T.weeklyTitle(weekRange(view.week))}</div>
         <div className="font-display text-5xl font-bold leading-none">
           {view.score} <span className="font-sans text-base font-medium text-ink-400">{T.score.toLowerCase()}</span>
         </div>
@@ -154,6 +153,7 @@ export function WeeklyResultPanel() {
         <p className="text-sm leading-snug text-ink-300">{T.oneSeason}</p>
         <ScreenAction
           className="mt-2 w-fit"
+          title={T.barInfo}
           onClick={() => {
             exitToMenu();
             navigate('/');
@@ -228,7 +228,7 @@ export function ModeOutcomeHost() {
       open
       onClose={close}
       kicker={T.finishedTitle}
-      title={T.weeklyDoneTitle(outcome.week)}
+      title={T.weeklyDoneTitle(weekRange(outcome.week))}
       actions={
         <>
           <Button onClick={close}>{T.stay}</Button>

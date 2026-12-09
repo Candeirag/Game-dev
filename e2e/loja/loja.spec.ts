@@ -8,7 +8,7 @@
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { SAVES, abrirSave, conferirTela, irPara, responderLance, vigiarErros } from '../apoio';
-import { PIN, abrirAjustesDoMenu, abrirResponsaveis, criarPin, digitarPin } from './apoio-responsaveis';
+import { PIN, abrirAjustesDoMenu, abrirResponsaveis, criarPin, digitarPin, gravarCompraDeTeste } from './apoio-responsaveis';
 
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
@@ -191,6 +191,54 @@ test('três pacotes de dinheiro num save: o quarto é recusado', async ({ page }
     await expect(cartao(page, nome)).toContainText('Esta carreira já recebeu os 3 pacotes de dinheiro que cabem em um save.');
     await expect(cartao(page, nome).getByRole('button', { name: 'Comprar', exact: true })).toBeDisabled();
   }
+  expect(erros).toEqual([]);
+});
+
+test('o crédito guardado mostra quanto vale antes de aplicar, e o valor sai da carreira em que entra', async ({ page }) => {
+  const erros = vigiarErros(page);
+  // Um pacote que a loja confirmou com o jogo fechado (o pagamento aprovado depois): vira crédito guardado.
+  await gravarCompraDeTeste(page, 'patrocinador-da-familia');
+  await page.goto('/#/menu/loja?tab=investimento');
+  const creditos = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: 'Créditos guardados', exact: true }) });
+  // Sem carreira: a regra de onde o valor sai, sem botão de aplicar.
+  await expect(creditos).toContainText('Patrocinador da família, comprado em');
+  await expect(creditos).toContainText('da vaga mais cara da categoria em que a carreira está');
+  await expect(creditos).toContainText('O valor do crédito sai da categoria da carreira em que ele entrar');
+  await expect(creditos.getByRole('button', { name: 'Aplicar nesta carreira' })).toHaveCount(0);
+
+  // Numa carreira: o valor nela aparece antes do toque, e é o que entra no caixa.
+  await abrirSave(page, SAVES.formula);
+  await irPara(page, 'Loja');
+  await page.getByRole('main').getByRole('tab', { name: 'Investimento', exact: true }).click();
+  await expect(creditos).toContainText('Dinheiro do jogo nesta carreira:');
+  const antes = ((await creditos.textContent()) ?? '').match(/Dinheiro do jogo nesta carreira: ([^\n]+?\d)(?=Aplicar|$)/)?.[1] ?? '';
+  expect(antes).not.toBe('');
+  await conferirTela(page, 'loja-credito-guardado', 'deitado');
+  await creditos.getByRole('button', { name: 'Aplicar nesta carreira' }).click();
+  await expect(creditos).toContainText(`Dinheiro do jogo nesta carreira: ${antes}, já no caixa.`);
+  expect(erros).toEqual([]);
+});
+
+test('cinco PINs errados na compra: o bloqueio conta os segundos na tela, como nos Responsáveis', async ({ page }) => {
+  const erros = vigiarErros(page);
+  await abrirResponsaveis(page);
+  await criarPin(page);
+  await page.goto('/#/menu/loja?tab=visual');
+  await cartao(page, 'Capacete Brasa').getByRole('button', { name: 'Comprar', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Capacete Brasa' }).getByRole('button', { name: 'Comprar', exact: true }).click();
+  const teclado = page.getByRole('dialog', { name: 'PIN dos responsáveis' });
+  for (let vez = 0; vez < 5; vez++) await digitarPin(teclado, '0000');
+  // A mesma frase dos diálogos de Responsáveis, e a contagem anda sozinha (antes, ficava parada em 60).
+  const bloqueio = /Tentativas erradas demais\. O PIN volta a ser aceito em (1 minuto|\d+ segundos)\./;
+  await expect(teclado).toContainText(bloqueio);
+  await expect(teclado.getByRole('button', { name: '1', exact: true })).toBeDisabled();
+  const antes = ((await teclado.textContent()) ?? '').match(bloqueio)?.[0];
+  await page.waitForTimeout(2100);
+  const depois = ((await teclado.textContent()) ?? '').match(bloqueio)?.[0];
+  expect(antes).toBeDefined();
+  expect(depois).toBeDefined();
+  expect(depois).not.toBe(antes);
+  await teclado.getByRole('button', { name: 'Cancelar' }).click();
   expect(erros).toEqual([]);
 });
 

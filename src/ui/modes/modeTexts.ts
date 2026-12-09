@@ -65,7 +65,8 @@ export const MODES_TEXTS = {
   notCounted: 'Não vale: pacote de dinheiro e recompensa de anúncio.',
   startChallenge: 'Começar este desafio',
   startChallengeLabel: (name: string) => `Começar o desafio ${name}`,
-  weeklyName: (week: number) => `Semana nº ${week}`,
+  /** A semana pelas datas (`weekRange`, "7 a 13 de dezembro"): o número dela só serve ao save e às sementes. */
+  weeklyName: (range: string) => `Semana de ${range}`,
   weeklyWhen: 'Igual para todo mundo nesta semana. Um desafio novo começa toda segunda-feira, à 0h de Brasília.',
   noPrize: 'Sem prêmio por jogar: vale só a pontuação.',
   best: (score: number) => `Melhor resultado deste aparelho nesta semana: ${counted(score, 'ponto', 'pontos')}.`,
@@ -84,7 +85,7 @@ export const MODE_CARD_TEXTS = {
   situation: 'Situação',
   ladder: (current: number, target: number) => `Degrau ${current} de ${target}`,
   notCounted: 'Neste desafio não valem pacote de dinheiro nem recompensa de anúncio.',
-  weeklyTitle: (week: number) => `Desafio semanal nº ${week}`,
+  weeklyTitle: (range: string) => `Desafio semanal de ${range}`,
   scoreSoFar: 'Pontuação até aqui',
   score: 'Pontuação da semana',
   position: 'Campeonato',
@@ -97,11 +98,16 @@ export const MODE_CARD_TEXTS = {
   finishedTitle: 'Resultado da semana',
   oneSeason: 'O desafio semanal dura uma temporada: não há próxima. A pontuação fica guardada neste aparelho.',
   toMenu: 'Voltar ao menu principal',
+  /** O passo da barra do pé da tela com o desafio semanal fechado, e a linha ao lado dele. */
+  resultStep: 'Resultado da semana',
+  barInfo: 'Desafio semanal encerrado: não há próxima temporada',
+  /** O Fim de semana com o desafio semanal fechado. */
+  weekendTitle: 'Desafio semanal encerrado',
   stay: 'Ficar na carreira',
   carryOn: 'Seguir na carreira',
   wonTitle: 'Desafio cumprido',
   failedTitle: 'Desafio perdido',
-  weeklyDoneTitle: (week: number) => `Desafio semanal nº ${week}: resultado`,
+  weeklyDoneTitle: (range: string) => `Desafio semanal de ${range}: resultado`,
   weeklyDoneBody: (position: number, drivers: number, score: number) =>
     `Você terminou o campeonato em ${position}º de ${drivers}. Pontuação da semana: ${counted(score, 'ponto', 'pontos')}.`,
 } as const;

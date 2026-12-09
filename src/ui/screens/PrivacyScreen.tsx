@@ -8,16 +8,28 @@
  * alguma flag da monetização ligada (`monetizationUi`).
  */
 import { ArrowLeft, CircleCheck, CircleHelp, CircleX, Flag, HardDrive, Send, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { isFeatureEnabled } from '@/config/featureFlags';
-import { AD_CONSENT_TEXT, DELETE_STEPS, DEVICE_DATA, type LegalSection, NOT_COLLECTED, PRIVACY_SUMMARY, TERMS_SUMMARY, dataLeaving } from '@/data/legal';
+import { SUPPORT } from '@/config/store';
+import {
+  AD_CONSENT_TEXT,
+  AD_REPORT_TEXT,
+  DELETE_STEPS,
+  DEVICE_DATA,
+  type LegalSection,
+  NOT_COLLECTED,
+  PRIVACY_SUMMARY,
+  TERMS_SUMMARY,
+  dataLeaving,
+} from '@/data/legal';
 import { counted } from '@/domain/text';
+import type { AdFormat } from '@/store/adLog';
 import { useShopStore } from '@/store/shopStore';
 import { Button, Card, Chip, PageHeader, Tabs } from '@/ui/kit';
 import { formatDateTime } from '../format';
 import { monetizationUi } from '../monetization';
-import { supportAgeRating, supportContactLines, supportReportChannel } from '../support';
+import { supportAgeRating, supportContactLines, supportReportChannel, supportValue } from '../support';
 
 type PrivacyTab = 'dados' | 'documentos' | 'contato';
 
@@ -114,12 +126,49 @@ function AdConsentCard() {
           </>
         )}
       </div>
+      <AdReport />
       <p role="status" className="text-xs leading-snug text-ink-300">
         {reports.length === 0
           ? 'Nenhuma denúncia de anúncio feita neste aparelho.'
           : `${counted(reports.length, 'denúncia de anúncio registrada', 'denúncias de anúncio registradas')} neste aparelho${last ? `, a última em ${formatDateTime(last.at)}` : ''}. Para contar o que houve, use o contato da aba "Contato e denúncia".`}
       </p>
     </Card>
+  );
+}
+
+/**
+ * "Denunciar anúncio" fora do anúncio. O anúncio de verdade é uma tela do fornecedor, sem botão do jogo
+ * (só o anúncio de teste tem um): aqui a denúncia está sempre à mão, e quem denuncia diz de que tipo era
+ * o anúncio. Os dois botões têm o mesmo peso; a denúncia fica anotada no aparelho e a tela mostra o
+ * contato para contar o que houve.
+ */
+function AdReport() {
+  const reportAd = useShopStore((s) => s.reportAd);
+  const [reported, setReported] = useState(false);
+  const report = (format: AdFormat) => {
+    reportAd(format);
+    setReported(true);
+  };
+  return (
+    <div className="space-y-2 border-t border-ink-700 pt-4">
+      <h3 className="text-sm font-semibold text-ink-100">{AD_REPORT_TEXT.title}</h3>
+      <p className="text-xs leading-snug text-ink-300">{AD_REPORT_TEXT.ask}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => report('interstitial')}>
+          <Flag size={16} strokeWidth={2.25} aria-hidden className="shrink-0" />
+          {AD_REPORT_TEXT.interstitial}
+        </Button>
+        <Button onClick={() => report('rewarded')}>
+          <Flag size={16} strokeWidth={2.25} aria-hidden className="shrink-0" />
+          {AD_REPORT_TEXT.rewarded}
+        </Button>
+      </div>
+      {reported && (
+        <p role="status" className="text-xs font-semibold leading-snug text-ink-100">
+          {AD_REPORT_TEXT.done(supportValue(SUPPORT.email))}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -197,7 +246,8 @@ function PrivacyContent() {
   const setTab = (next: PrivacyTab) => setParams(next === 'dados' ? {} : { tab: next }, { replace: true });
   return (
     <div className="space-y-4">
-      <PageHeader title="Privacidade e anúncios" eyebrow="Tudo fica neste aparelho; o jogo não tem conta">
+      {/* Nada de "tudo fica no aparelho": as compras passam pela loja e o anúncio aceito fala com o fornecedor. */}
+      <PageHeader title="Privacidade e anúncios" eyebrow="O jogo não tem conta: o que fica e o que sai do aparelho">
         <Tabs value={tab} options={TABS} onChange={setTab} />
       </PageHeader>
       {tab === 'dados' && <DataTab />}

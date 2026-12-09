@@ -28,7 +28,6 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { counted } from '@/domain/text';
 import { getNextEvent, isSeasonComplete, managedTeam, nextUnseenMilestone, trackName } from '@/engine';
 import { writeLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
@@ -42,7 +41,8 @@ import { SuccessionScreen } from '../screens/SuccessionScreen';
 import { MilestoneScreen } from '../screens/MilestoneScreen';
 import { ProgressToasts } from '../components/ProgressToasts';
 import { ACTION_BAR_HEIGHT, ActionBar } from './ScreenAction';
-import { ChromeContext, WIDE_QUERY, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
+import { ChromeContext, WIDE_QUERY, careerBarInfo, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
+import { offersOpen } from '../modes/modeOutcome';
 import { shopRouteEnabled } from '../shop/shopAccess';
 
 interface NavItem {
@@ -164,7 +164,8 @@ function CareerShell() {
   const managed = managedTeam(career);
   const teamLabel = executive ? (managed?.name ?? 'Sem equipe') : team.name;
   const pending = career.pendingEvents.length;
-  const offers = career.offseason !== null || career.executiveOffseason !== null;
+  // No desafio semanal fechado não há propostas (nem próxima temporada): nada de aviso nem de som.
+  const offers = offersOpen(career);
   // Propostas chegando (o fechamento da temporada abriu): um som curto, junto do aviso na navegação.
   const hadOffers = useRef(offers);
   useEffect(() => {
@@ -263,15 +264,7 @@ function CareerShell() {
   // rodapé é da barra de comandos). A página reserva o espaço dela no fim: o conteúdo termina acima.
   const actionBar = wide && !raceBar && (showAction || screenActions > 0);
   // Linha de contexto da barra: a do passo da tela; senão, a próxima pista; senão, o momento da carreira.
-  const barInfo =
-    (screenActions > 0 ? screenActionInfo : undefined) ??
-    (stageLong !== stage
-      ? stageLong
-      : pending > 0
-        ? `${pending === 1 ? 'Uma decisão espera' : `${counted(pending, 'decisão', 'decisões')} esperam`} por você no Painel`
-        : career.offseason
-          ? `Temporada ${career.year} encerrada: escolha a equipe de ${career.year + 1}`
-          : stage || undefined);
+  const barInfo = (screenActions > 0 ? screenActionInfo : undefined) ?? careerBarInfo(career, stage, stageLong);
   useEffect(() => {
     document.documentElement.style.setProperty('--action-bar-h', actionBar ? `calc(${ACTION_BAR_HEIGHT} + env(safe-area-inset-bottom))` : '0px');
     return () => {

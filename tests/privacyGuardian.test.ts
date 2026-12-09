@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AD_POLICY, GUARDIAN_RULES, PLACEHOLDER, SUPPORT } from '@/config/store';
-import { AD_CONSENT_TEXT, DELETE_STEPS, DEVICE_DATA, NOT_COLLECTED, PRIVACY_SUMMARY, TERMS_SUMMARY, dataLeaving } from '@/data/legal';
+import { AD_CONSENT_TEXT, AD_REPORT_TEXT, DELETE_STEPS, DEVICE_DATA, NOT_COLLECTED, PRIVACY_SUMMARY, TERMS_SUMMARY, dataLeaving } from '@/data/legal';
 import { defaultGuardian } from '@/persistence/guardian';
 import type { AdContext } from '@/store/adPolicy';
 import { interstitialWaitsForConsent } from '@/ui/ads/consent';
@@ -37,6 +37,7 @@ function legalTexts(): string[] {
     ...dataLeaving({ ranking: false }).flatMap((item) => [item.title, item.detail]),
     ...DELETE_STEPS,
     ...Object.values(AD_CONSENT_TEXT),
+    ...Object.values(AD_REPORT_TEXT).map((value) => (typeof value === 'function' ? value('contato@exemplo') : value)),
     ...[...PRIVACY_SUMMARY, ...TERMS_SUMMARY].flatMap((section) => [section.title, ...section.paragraphs, ...(section.items ?? [])]),
     supportReportChannel(),
     ...supportContactLines().map((line) => line.label),
@@ -177,6 +178,9 @@ describe('Privacidade e anúncios', () => {
     expect(page).toContain('O que fica no aparelho');
     expect(page).toContain('O que sai do aparelho');
     expect(page).toContain('Como apagar os dados');
+    // A primeira linha não contradiz o resto: as compras e o anúncio aceito saem do aparelho.
+    expect(page).not.toMatch(/Tudo fica/);
+    expect(page).toContain('O jogo não tem conta: o que fica e o que sai do aparelho');
     expect(page).toContain('Política e termos');
     expect(page).toContain('Contato e denúncia');
   });
@@ -188,6 +192,21 @@ describe('Privacidade e anúncios', () => {
     const contact = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/privacidade?tab=contato'] }, createElement(PrivacyScreen)));
     expect(contact).toContain('Canal de denúncia');
     expect(contact).toContain(PLACEHOLDER);
+  });
+
+  it('"Denunciar anúncio" mora em Privacidade e anúncios, e os textos dizem onde (o anúncio de verdade não tem botão do jogo)', () => {
+    // O resumo dos termos (aba Política e termos) e o canal de denúncia (aba Contato e denúncia).
+    const code = withoutComments(source('src/ui/screens/PrivacyScreen.tsx'));
+    expect(code).toContain("report('interstitial')");
+    expect(code).toContain("report('rewarded')");
+    expect(code).toContain('AD_REPORT_TEXT.done(');
+    // O canal de denúncia e o resumo da política apontam para o lugar que existe em todo build.
+    expect(supportReportChannel()).toContain(`"${AD_REPORT_TEXT.title}", ${AD_REPORT_TEXT.where}`);
+    const ads = TERMS_SUMMARY.find((section) => section.id === 'anuncios');
+    expect(ads?.paragraphs.join(' ')).toContain(`"${AD_REPORT_TEXT.title}", ${AD_REPORT_TEXT.where}`);
+    for (const text of [supportReportChannel(), ...[...PRIVACY_SUMMARY, ...TERMS_SUMMARY].flatMap((section) => section.paragraphs)]) {
+      expect(text).not.toMatch(/botão "Denunciar anúncio"|na tela do anúncio/);
+    }
   });
 
   it('nenhum endereço da internet vira link (o jogo não abre nada de fora)', () => {

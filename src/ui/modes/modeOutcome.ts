@@ -7,6 +7,23 @@
 import type { CareerState } from '@/domain/schemas';
 import { challengeView, weeklyChallengeView } from '@/engine';
 
+/**
+ * O desafio semanal desta carreira já fechou (a temporada acabou)? Ele dura uma temporada: daí em
+ * diante não há propostas nem próxima temporada (o motor recusa), e as telas trocam o fechamento de
+ * sempre pelo resultado da semana e pela volta ao menu.
+ */
+export function isWeeklyFinished(career: CareerState): boolean {
+  return career.gameMode.kind === 'weekly' && career.gameMode.status === 'finished';
+}
+
+/**
+ * Há propostas abertas para a próxima temporada (piloto ou dirigente)? No desafio semanal fechado,
+ * não: a temporada seguinte não existe, então nada leva às propostas.
+ */
+export function offersOpen(career: CareerState): boolean {
+  return !isWeeklyFinished(career) && (career.offseason !== null || career.executiveOffseason !== null);
+}
+
 /** O desfecho que o aviso mostra. */
 export type ModeOutcome =
   | { kind: 'challenge'; status: 'won' | 'failed'; name: string; situation: string }
