@@ -27,8 +27,13 @@
  *   itens permanentes que tem como ativos (os que faltarem na resposta são dados como estornados);
  *   pacote de dinheiro já consumido e estornado depois NÃO é detectável no Android sem servidor
  *   (pendência em `docs/fase-9/plataforma.md`). Sem resposta da loja, a lista vem vazia: nada é tirado;
- * - `recovered` (opcional) devolve as compras que a loja concluiu fora do fluxo de compra (pagamento
- *   aprovado depois, aplicativo fechado no meio): chame na abertura e ao voltar ao aplicativo.
+ * - `recovered` (opcional) devolve as compras que a loja confirmou e o jogo ainda não deu como
+ *   recebidas (pagamento aprovado depois, aplicativo fechado no meio): chame na abertura e ao voltar
+ *   ao aplicativo;
+ * - `finish` (opcional) conclui na loja as compras que `purchase` e `recovered` devolveram. A store só
+ *   chama depois de gravar a compra nas compras do aparelho. Até lá a compra continua pendente de
+ *   conclusão e volta em `recovered` na próxima abertura: se o jogo fechar entre a confirmação e a
+ *   gravação, nada se perde (no Android, um pacote consumido antes da gravação sumiria de vez).
  *
  * Nada aqui usa relógio nem acaso: os ids da loja simulada saem de um contador.
  */
@@ -67,8 +72,14 @@ export interface PurchasesBridge {
   restore(): Promise<StorePurchase[]>;
   /** Ids de transação estornados (ver o contrato no topo do arquivo). */
   refunded(known?: readonly StorePurchase[]): Promise<string[]>;
-  /** Compras concluídas fora do fluxo de compra e ainda não entregues ao jogo. */
+  /** Compras confirmadas pela loja que o jogo ainda não deu como recebidas (ver `finish`). */
   recovered?(): Promise<StorePurchase[]>;
+  /**
+   * Conclui na loja (no Android, reconhece ou consome) as compras que `purchase` e `recovered`
+   * devolveram. Só depois de a compra estar gravada no aparelho. Nunca rejeita: se a conclusão falhar,
+   * a compra volta em `recovered` e é concluída de novo.
+   */
+  finish?(transactionIds: readonly string[]): Promise<void>;
 }
 
 const FAILED_GENERIC = 'A loja não concluiu a compra. Tente de novo mais tarde.';
@@ -194,10 +205,7 @@ export function sandboxPurchases(storage: StorageAdapter, presenterOf: () => San
         if (!consumable) {
           // Item permanente que a conta já tem: a loja devolve a compra que existe, sem cobrar de novo.
           const owned = (await readAccount(storage)).receipts.find((receipt) => receipt.productId === productId && receipt.state === 'active');
-          if (owned) {
-            if (!owned.delivered) await markDelivered(storage, [owned.transactionId]);
-            return { status: 'purchased', transactionId: owned.transactionId };
-          }
+          if (owned) return { status: 'purchased', transactionId: owned.transactionId };
         }
         const present = presenterOf();
         if (!present) return failed('A loja de teste ainda não abriu. Tente de novo.');
@@ -216,7 +224,8 @@ export function sandboxPurchases(storage: StorageAdapter, presenterOf: () => San
             transactionId: sandboxTransactionId(counter),
             productId,
             state: pending ? 'pending' : 'active',
-            delivered: !pending,
+            // Só `finish` dá a compra como recebida, depois de o jogo gravá-la.
+            delivered: false,
           };
           return { account: { version: 1, counter, receipts: [...account.receipts, receipt] }, result: receipt.transactionId };
         });
@@ -244,15 +253,17 @@ export function sandboxPurchases(storage: StorageAdapter, presenterOf: () => San
     async recovered() {
       try {
         const waiting = (await readAccount(storage)).receipts.filter((receipt) => receipt.state === 'active' && !receipt.delivered);
-        if (waiting.length === 0) return [];
-        await markDelivered(
-          storage,
-          waiting.map((receipt) => receipt.transactionId),
-        );
         return waiting.map(({ productId, transactionId }) => ({ productId, transactionId }));
       } catch {
         return [];
       }
+    },
+
+    async finish(transactionIds) {
+      if (transactionIds.length === 0) return;
+      await markDelivered(storage, transactionIds).catch(() => {
+        // Sem gravar a marca, a compra volta em `recovered`, e o jogo não a concede duas vezes.
+      });
     },
   };
 }
@@ -363,14 +374,19 @@ function isConfirmed(transaction: Transaction): boolean {
  * desenvolvimento.
  *
  * O plugin fica com a conclusão automática desligada (`autoFinishTransactions: false`, também em
- * `capacitor.config.ts`): quem conclui a transação é esta ponte, logo depois de a loja confirmar.
- * Assim uma compra aprovada com o aplicativo fechado não é concluída sem o jogo saber: ela espera em
- * `recovered`. No Android, concluir é reconhecer (item permanente) ou consumir (pacote de dinheiro);
+ * `capacitor.config.ts`): quem conclui a transação é esta ponte, em `finish`, quando a store avisa que
+ * a compra já está gravada no aparelho. Assim uma compra aprovada com o aplicativo fechado, ou
+ * confirmada logo antes de ele fechar, não é concluída sem o jogo saber: ela espera em `recovered`. No Android, concluir é reconhecer (item permanente) ou consumir (pacote de dinheiro);
  * compra não reconhecida em 3 dias é reembolsada sozinha pela loja, então quem paga nunca fica sem o
  * item e sem o dinheiro.
  */
 export function nativePurchases({ plugin, inapp, platform }: NativePurchasesParts): PurchasesBridge {
   let configured: Promise<void> | null = null;
+  /** As transações confirmadas que esperam o jogo gravá-las para serem concluídas (`finish`). */
+  const unsettled = new Map<string, { transaction: Transaction; productId: ProductId }>();
+  const hold = (transaction: Transaction, productId: ProductId): void => {
+    unsettled.set(transaction.transactionId, { transaction, productId });
+  };
   const ready = (): Promise<void> => {
     configured ??= plugin.configure({ autoFinishTransactions: false }).catch(() => {
       // A configuração também está no capacitor.config.ts; uma falha aqui não impede a consulta à loja.
@@ -441,7 +457,7 @@ export function nativePurchases({ plugin, inapp, platform }: NativePurchasesPart
             .then((purchases) => purchases.find((purchase) => purchase.productIdentifier === storeId) ?? null)
             .catch(() => null);
           if (owned) {
-            await settle(owned, productId);
+            hold(owned, productId);
             return { status: 'purchased', transactionId: owned.transactionId };
           }
         }
@@ -452,7 +468,7 @@ export function nativePurchases({ plugin, inapp, platform }: NativePurchasesPart
           ? { status: 'pending' }
           : failed(FAILED_GENERIC);
       }
-      await settle(transaction, productId);
+      hold(transaction, productId);
       return { status: 'purchased', transactionId: transaction.transactionId };
     },
 
@@ -489,12 +505,21 @@ export function nativePurchases({ plugin, inapp, platform }: NativePurchasesPart
         for (const transaction of transactions) {
           const productId = gameIdOf(transaction.productIdentifier, platform);
           if (!productId || !isConfirmed(transaction)) continue;
-          await settle(transaction, productId);
+          hold(transaction, productId);
           delivered.push({ productId, transactionId: transaction.transactionId });
         }
         return delivered;
       } catch {
         return [];
+      }
+    },
+
+    async finish(transactionIds) {
+      for (const transactionId of transactionIds) {
+        const held = unsettled.get(transactionId);
+        if (!held) continue;
+        unsettled.delete(transactionId);
+        await settle(held.transaction, held.productId);
       }
     },
   };
@@ -510,6 +535,7 @@ export function unavailablePurchases(): PurchasesBridge {
     },
     refunded: async () => [],
     recovered: async () => [],
+    finish: async () => {},
   };
 }
 

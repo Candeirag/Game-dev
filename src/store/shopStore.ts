@@ -595,6 +595,8 @@ export const useShopStore = create<ShopStore>((set, get) => {
 
   /** As gravações das compras, em fila: uma de cada vez, na ordem em que foram pedidas. */
   let saveQueue: Promise<void> = Promise.resolve();
+  /** A última gravação da fila deu certo? É o que libera concluir uma compra na loja (`finish`). */
+  let lastSaveOk = true;
 
   /**
    * Passa a valer e grava, se mudou (as funções de `entitlements.ts` devolvem o mesmo objeto quando
@@ -605,9 +607,11 @@ export const useShopStore = create<ShopStore>((set, get) => {
    * (que já tem a junção), nunca uma versão de antes dela. Se nem assim der para ler, grava só a chave
    * principal, e a cópia guarda o que havia. `replace` (só o painel de teste) começa do zero de
    * propósito: não junta nada e passa a valer como leitura boa.
+   *
+   * Responde se a memória ficou gravada (sem mudança, se a última gravação da fila deu certo).
    */
-  function commit(next: DeviceEntitlements, options: { replace?: boolean } = {}): Promise<void> {
-    if (next === get().entitlements) return saveQueue;
+  function commit(next: DeviceEntitlements, options: { replace?: boolean } = {}): Promise<boolean> {
+    if (next === get().entitlements) return saveQueue.then(() => lastSaveOk);
     set({ entitlements: next });
     if (options.replace) trusted = true;
     const target = storage();
@@ -618,9 +622,22 @@ export const useShopStore = create<ShopStore>((set, get) => {
         await absorbStored(target);
         const current = loadedFrom === target ? get().entitlements : next;
         await saveEntitlements(target, current, { backup: trusted });
+        lastSaveOk = true;
       })
-      .catch((error: unknown) => reportError(error, { source: 'compras do aparelho' }));
-    return saveQueue;
+      .catch((error: unknown) => {
+        lastSaveOk = false;
+        reportError(error, { source: 'compras do aparelho' });
+      });
+    return saveQueue.then(() => lastSaveOk);
+  }
+
+  /**
+   * Conclui na loja as compras já gravadas no aparelho. Sem a gravação, não conclui: a compra volta em
+   * `recovered` na próxima abertura e o registro por id impede a entrega dupla.
+   */
+  async function finishSaved(bridge: PurchasesBridge, saved: boolean, transactionIds: readonly string[]): Promise<void> {
+    if (!saved || transactionIds.length === 0) return;
+    await bridge.finish?.(transactionIds).catch((error: unknown) => reportError(error, { source: 'conclusão da compra' }));
   }
 
   function putGuardian(next: GuardianState): void {
@@ -650,7 +667,12 @@ export const useShopStore = create<ShopStore>((set, get) => {
       if (added !== next) fresh.push(purchase.transactionId);
       next = added;
     }
-    await commit(next);
+    // Também as que já estavam registradas: gravadas, podem ser concluídas.
+    await finishSaved(
+      bridge,
+      await commit(next),
+      recovered.map((purchase) => purchase.transactionId),
+    );
     return fresh;
   }
 
@@ -750,17 +772,16 @@ export const useShopStore = create<ShopStore>((set, get) => {
       const careerId = game().career?.id ?? null;
       set({ busy: { kind: 'purchase', productId } });
       try {
-        const outcome = await bridges()
-          .purchases(storage())
-          .purchase(productId)
-          .catch((error: unknown) => ({ status: 'failed' as const, message: errorMessage(error) }));
+        const bridge = bridges().purchases(storage());
+        const outcome = await bridge.purchase(productId).catch((error: unknown) => ({ status: 'failed' as const, message: errorMessage(error) }));
         if (outcome.status === 'cancelled') return { status: 'cancelled' };
         if (outcome.status === 'pending') return { status: 'pending', message: PURCHASE_TEXT.pending };
         if (outcome.status === 'failed') return { status: 'failed', message: outcome.message };
 
-        // A loja confirmou: a compra fica registrada no aparelho ANTES de qualquer entrega.
+        // A loja confirmou: a compra fica registrada no aparelho ANTES de qualquer entrega, e só
+        // gravada ela é concluída na loja.
         const { transactionId } = outcome;
-        await commit(recordPurchase(get().entitlements, { transactionId, productId, at: now() }));
+        await finishSaved(bridge, await commit(recordPurchase(get().entitlements, { transactionId, productId, at: now() })), [transactionId]);
         if (PRODUCTS[productId].grant.kind !== 'cash-pack') return { status: 'purchased', productId, transactionId, applied: true };
         // O pacote entra na carreira para a qual o valor foi mostrado; se ela não está mais aberta, fica como crédito.
         const applied = game().career?.id === careerId ? await get().applyCashCredit(transactionId) : false;

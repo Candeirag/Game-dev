@@ -238,10 +238,23 @@ describe('loja simulada', () => {
       { productId: 'capacete-mare', title: expect.any(String), price: 'R$ 4,90', consumable: false },
       { productId: 'investimento', title: 'Investimento', price: 'R$ 19,90', consumable: true },
     ]);
+    // Confirmada, a compra só fica como recebida quando o jogo avisa que já a gravou (`finish`).
     expect(await sandboxReceipts(storage)).toEqual([
-      { transactionId: 'teste-000001', productId: 'capacete-mare', state: 'active', delivered: true },
-      { transactionId: 'teste-000002', productId: 'investimento', state: 'active', delivered: true },
+      { transactionId: 'teste-000001', productId: 'capacete-mare', state: 'active', delivered: false },
+      { transactionId: 'teste-000002', productId: 'investimento', state: 'active', delivered: false },
     ]);
+    await bridge.finish?.(['teste-000001', 'teste-000002']);
+    expect((await sandboxReceipts(storage)).map((receipt) => receipt.delivered)).toEqual([true, true]);
+  });
+
+  it('o jogo fechado entre a confirmação e a gravação não perde a compra: ela volta em "recovered" até ser concluída', async () => {
+    const { bridge } = start();
+    expect(await bridge.purchase('investimento')).toEqual({ status: 'purchased', transactionId: 'teste-000001' });
+    // Sem `finish` (o jogo fechou antes de gravar), a compra continua esperando o jogo.
+    expect(await bridge.recovered?.()).toEqual([{ productId: 'investimento', transactionId: 'teste-000001' }]);
+    expect(await bridge.recovered?.()).toEqual([{ productId: 'investimento', transactionId: 'teste-000001' }]);
+    await bridge.finish?.(['teste-000001']);
+    expect(await bridge.recovered?.()).toEqual([]);
   });
 
   it('a mesma sequência de compras dá sempre os mesmos ids (sem relógio, sem acaso)', async () => {
@@ -348,6 +361,7 @@ describe('loja simulada', () => {
     expect(await sandboxApprovePending(storage, 'teste-000001')).toBe(true);
     expect(await sandboxApprovePending(storage, 'teste-000001')).toBe(false);
     expect(await bridge.recovered?.()).toEqual([{ productId: 'investimento', transactionId: 'teste-000001' }]);
+    await bridge.finish?.(['teste-000001']);
     expect(await bridge.recovered?.()).toEqual([]);
     // O premium aprovado chega pela restauração e não volta a aparecer como compra por entregar.
     await sandboxApprovePending(storage, 'teste-000002');
@@ -476,28 +490,41 @@ describe('ponte sobre o plugin de compras', () => {
     expect(named('getProducts')).toEqual([{ productIdentifiers: ['premium_dinastia'], productType: 'inapp' }]);
   });
 
-  it('a conclusão automática fica desligada e a ponte conclui a compra logo depois de a loja confirmar', async () => {
+  it('a conclusão automática fica desligada e a ponte só conclui a compra quando o jogo avisa que a gravou', async () => {
     const { plugin, calls } = fakePurchases({ onPurchase: (id) => tx(id, 'token-1', { purchaseState: '1', purchaseToken: 'token-1' }) });
     const bridge = nativePurchases({ plugin, inapp: INAPP, platform: 'android' });
     expect(await bridge.purchase(PREMIUM_PRODUCT_ID)).toEqual({ status: 'purchased', transactionId: 'token-1' });
-    expect(calls).toEqual([
+    const purchase = [
       ['configure', { autoFinishTransactions: false }],
       ['purchaseProduct', { productIdentifier: 'premium_dinastia', productType: 'inapp', quantity: 1, isConsumable: false, autoAcknowledgePurchases: false }],
-      ['finishTransaction', { transactionId: 'token-1' }],
-    ]);
+    ];
+    // Confirmada e ainda não gravada pelo jogo: nada é concluído na loja.
+    expect(calls).toEqual(purchase);
+    await bridge.finish?.(['token-1']);
+    expect(calls).toEqual([...purchase, ['finishTransaction', { transactionId: 'token-1' }]]);
+    // Concluída uma vez; um id que a ponte não entregou não é concluído.
+    await bridge.finish?.(['token-1', 'outro']);
+    expect(calls).toHaveLength(purchase.length + 1);
   });
 
   it('pacote de dinheiro: consumido no Android (para poder ser comprado de novo), concluído no iPhone', async () => {
     const android = fakePurchases({ onPurchase: (id) => tx(id, 'token-9', { purchaseState: '1', purchaseToken: 'token-9' }) });
-    await nativePurchases({ plugin: android.plugin, inapp: INAPP, platform: 'android' }).purchase('investimento');
+    const androidBridge = nativePurchases({ plugin: android.plugin, inapp: INAPP, platform: 'android' });
+    await androidBridge.purchase('investimento');
+    // Consumir antes de o jogo gravar o crédito perderia o pacote se o jogo fechasse no meio.
+    expect(android.named('consumePurchase')).toEqual([]);
+    await androidBridge.finish?.(['token-9']);
     expect(android.named('consumePurchase')).toEqual([{ purchaseToken: 'token-9' }]);
     expect(android.named('finishTransaction')).toEqual([]);
 
     const ios = fakePurchases({ onPurchase: (id) => tx(id, '2000000123') });
-    expect(await nativePurchases({ plugin: ios.plugin, inapp: INAPP, platform: 'ios' }).purchase('investimento')).toEqual({
+    const iosBridge = nativePurchases({ plugin: ios.plugin, inapp: INAPP, platform: 'ios' });
+    expect(await iosBridge.purchase('investimento')).toEqual({
       status: 'purchased',
       transactionId: '2000000123',
     });
+    expect(ios.named('finishTransaction')).toEqual([]);
+    await iosBridge.finish?.(['2000000123']);
     expect(ios.named('finishTransaction')).toEqual([{ transactionId: '2000000123' }]);
     expect(ios.named('consumePurchase')).toEqual([]);
   });
@@ -614,7 +641,7 @@ describe('ponte sobre o plugin de compras', () => {
     }
   });
 
-  it('compras concluídas fora do fluxo (aprovadas depois) são entregues e concluídas; as não conferidas ficam de fora', async () => {
+  it('compras confirmadas fora do fluxo (aprovadas depois) são entregues e, gravadas, concluídas; as não conferidas ficam de fora', async () => {
     const { plugin, named } = fakePurchases({
       unfinished: [
         tx(packStoreId, 'p1', { purchaseState: '1', purchaseToken: 'p1' }),
@@ -628,6 +655,9 @@ describe('ponte sobre o plugin de compras', () => {
       { productId: 'investimento', transactionId: 'p1' },
       { productId: PREMIUM_PRODUCT_ID, transactionId: 'p2' },
     ]);
+    expect(named('consumePurchase')).toEqual([]);
+    expect(named('finishTransaction')).toEqual([]);
+    await bridge.finish?.(['p1', 'p2', 'p3']);
     expect(named('consumePurchase')).toEqual([{ purchaseToken: 'p1' }]);
     expect(named('finishTransaction')).toEqual([{ transactionId: 'p2' }]);
   });
@@ -640,10 +670,12 @@ describe('ponte sobre o plugin de compras', () => {
         throw new Error('sem rede');
       },
     };
-    expect(await nativePurchases({ plugin: flaky, inapp: INAPP, platform: 'android' }).purchase(PREMIUM_PRODUCT_ID)).toEqual({
+    const bridge = nativePurchases({ plugin: flaky, inapp: INAPP, platform: 'android' });
+    expect(await bridge.purchase(PREMIUM_PRODUCT_ID)).toEqual({
       status: 'purchased',
       transactionId: 'token-1',
     });
+    await expect(bridge.finish?.(['token-1'])).resolves.toBeUndefined();
   });
 
   it('o capacitor.config.ts também desliga a conclusão automática do plugin (vale antes de o jogo carregar)', () => {

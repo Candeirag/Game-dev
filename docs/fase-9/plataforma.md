@@ -21,9 +21,12 @@ são telas do próprio jogo, nada é cobrado, nenhum anúncio de verdade aparece
   não fazem parte do pacote inicial (`tests/platformStore.test.ts` e `tests/offline.test.ts` conferem).
 - As versões estão fixas de propósito. A etiqueta `latest` dos três plugins já é da linha 9, que
   exige o Capacitor 9: atualizar é uma decisão junto com o Capacitor, não um `npm update`.
-- Compras: o jogo fecha cada transação logo depois de confirmá-la (`autoFinishTransactions: false`
-  em `capacitor.config.ts`). O que foi concluído fora do fluxo (aprovação pendente, aplicativo
-  fechado no meio) volta por `recovered()`. `restore()` recusa quando a loja não responde: sem
+- Compras: a conclusão automática fica desligada (`autoFinishTransactions: false` em
+  `capacitor.config.ts`). O jogo grava a compra no aparelho e só então a conclui na loja
+  (`finish()`; no Android, reconhece o item ou consome o pacote). Se o aplicativo fechar entre a
+  confirmação e a gravação, a compra continua por concluir e volta por `recovered()` na abertura
+  seguinte, que também traz o que foi aprovado fora do fluxo (aprovação pendente). A entrega é
+  conferida pelo id da transação, então nada é concedido duas vezes. `restore()` recusa quando a loja não responde: sem
   resposta, nenhum direito é retirado.
 - Anúncios: `adRequestOptions()` não recebe idade. Para todo mundo vale anúncio não personalizado,
   tratamento de público infantil, classificação livre e nenhum pedido de rastreamento.

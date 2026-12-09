@@ -31,7 +31,7 @@ import { exportCareer, importCareer, listSaves, loadCareer, saveCareer } from '@
 import { MemoryStorage } from '@/persistence/storage';
 import { type NativeAdsApi, type SandboxAdKind, type SandboxAdResult, adRequestOptions, nativeAds, sandboxAds } from '@/platform/ads';
 import type { AgeSignal } from '@/platform/ageSignal';
-import { type SandboxPurchaseAnswer, type SandboxPurchaseRequest, sandboxPurchases } from '@/platform/purchases';
+import { type SandboxPurchaseAnswer, type SandboxPurchaseRequest, sandboxPurchases, sandboxReceipts } from '@/platform/purchases';
 import { REWARDED_KINDS } from '@/store/adPolicy';
 import { AutosaveInUseError, useGameStore } from '@/store/gameStore';
 import {
@@ -1239,6 +1239,49 @@ describe('compras do aparelho com uma leitura que falha', () => {
       await keptEverything(storage);
     });
   }
+});
+
+describe('a compra só é concluída na loja depois de gravada no aparelho', () => {
+  const receiptOf = async (storage: MemoryStorage, transactionId: string) =>
+    (await sandboxReceipts(storage)).find((receipt) => receipt.transactionId === transactionId);
+
+  it('gravada a compra, a loja de teste a dá como recebida', async () => {
+    const storage = new MemoryStorage();
+    useGameStore.setState({ storage });
+    await start('premium', 'shop');
+    open(rookie());
+    const id = await buyOk('capacete-mare');
+    expect(ownedItems(await loadEntitlements(storage))).toContain('capacete-mare');
+    expect((await receiptOf(storage, id))?.delivered).toBe(true);
+  });
+
+  it('o jogo não consegue gravar: a compra não é concluída e chega uma vez só na abertura seguinte', async () => {
+    const storage = new MemoryStorage();
+    useGameStore.setState({ storage });
+    const control = { down: true };
+    const write = storage.setMany.bind(storage);
+    vi.spyOn(storage, 'setMany').mockImplementation((entries) =>
+      control.down && Object.keys(entries).some((key) => key.startsWith(ENTITLEMENTS_KEY)) ? Promise.reject(new Error('disco cheio')) : write(entries),
+    );
+    await start('premium', 'shop');
+    open(rookie());
+    const id = await buyOk('capacete-mare');
+    // Vale nesta sessão, mas não foi gravado: a loja continua com a compra por concluir.
+    expect(ownedItems(shop().entitlements)).toContain('capacete-mare');
+    expect(ownedItems(await loadEntitlements(storage))).not.toContain('capacete-mare');
+    expect((await receiptOf(storage, id))?.delivered).toBe(false);
+
+    // O jogo fecha e abre de novo: a compra volta pela loja, é gravada e só então concluída.
+    control.down = false;
+    resetShopStore();
+    await start('premium', 'shop');
+    expect(ownedItems(shop().entitlements)).toContain('capacete-mare');
+    const stored = await loadEntitlements(storage);
+    expect(stored.purchases.filter((purchase) => purchase.transactionId === id)).toHaveLength(1);
+    expect((await receiptOf(storage, id))?.delivered).toBe(true);
+    // E não volta mais.
+    expect((await shop().syncRefunds()).recovered).toEqual([]);
+  });
 });
 
 /* ---------------- Desafio semanal ---------------- */
