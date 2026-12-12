@@ -790,6 +790,70 @@ describe('morte e sucessão', () => {
     expect(engine.mortalityRisk(95)).toBe(0.3);
   });
 
+  /** A carreira com o piloto do jogador na idade dada (e, se vier, numa categoria e com uma lesão). */
+  const withPlayer = (career: CareerState, patch: Partial<CareerState['drivers'][number]>, categoryId = career.categoryId): CareerState => ({
+    ...career,
+    categoryId,
+    drivers: career.drivers.map((d) => (d.id === career.playerDriverId ? { ...d, ...patch } : d)),
+  });
+  const SERIOUS = { description: 'Fratura', severity: 'serious' as const, roundsRemaining: 3 };
+
+  it('menor de idade não morre de causa natural (Fase 9.1): risco zero abaixo da maioridade', () => {
+    for (let age = 0; age < FAMILY.ADULT_AGE; age++) expect(engine.mortalityRisk(age)).toBe(0);
+    expect(engine.mortalityRisk(FAMILY.ADULT_AGE)).toBeGreaterThan(0);
+
+    const base = newCareer(83);
+    let deaths = 0;
+    for (let age = FAMILY.KART_START_AGE; age < FAMILY.ADULT_AGE; age++) {
+      for (let i = 0; i < 1000; i++) {
+        if (engine.checkMortality(withPlayer({ ...base, season: base.season + i }, { age })).succession) deaths++;
+      }
+    }
+    expect(deaths).toBe(0);
+    // O mesmo sorteio, com o piloto velho, mata (a conferência acima não passa por falta de sorteio).
+    let old = 0;
+    for (let i = 0; i < 200; i++) if (engine.checkMortality(withPlayer({ ...base, season: base.season + i }, { age: 90 })).succession) old++;
+    expect(old).toBeGreaterThan(0);
+  });
+
+  it('acidente fatal só nas fórmulas e com adulto (Fase 9.1): no kart e com menor, a lesão grave fica, a morte não', () => {
+    const base = newCareer(84);
+    expect(engine.getCategory(base.categoryId).vehicle).toBe('kart');
+    expect(engine.fatalAccidentPossible('kart-regional', 30)).toBe(false);
+    expect(engine.fatalAccidentPossible('f4', FAMILY.ADULT_AGE - 1)).toBe(false);
+    expect(engine.fatalAccidentPossible('f4', FAMILY.ADULT_AGE)).toBe(true);
+
+    const fatal = (career: CareerState) => {
+      let count = 0;
+      for (let round = 1; round <= 2000; round++) if (engine.checkFatalAccident(career, 1, round, true).succession) count++;
+      return count;
+    };
+    // Kart, mesmo adulto: nunca. Fórmula, menor: nunca.
+    expect(fatal(withPlayer(base, { age: 25, injury: SERIOUS }))).toBe(0);
+    expect(fatal(withPlayer(base, { age: FAMILY.ADULT_AGE - 1, injury: SERIOUS }, 'f4'))).toBe(0);
+    // Fórmula e adulto: a chance da tabela continua valendo.
+    const adult = fatal(withPlayer(base, { age: FAMILY.ADULT_AGE, injury: SERIOUS }, 'f4'));
+    expect(adult / 2000).toBeGreaterThan(FAMILY.FATAL_ACCIDENT_CHANCE / 2);
+    expect(adult / 2000).toBeLessThan(FAMILY.FATAL_ACCIDENT_CHANCE * 2);
+    // A lesão grave em si continua: quem não morre sai com ela.
+    const survived = engine.checkFatalAccident(withPlayer(base, { age: 15, injury: SERIOUS }), 1, 1, true);
+    expect(survived.succession).toBeNull();
+    expect(engine.getPlayer(survived).injury).toEqual(SERIOUS);
+  });
+
+  it('a regra vale para o herdeiro: o parente jovem que assume nas pistas não morre antes dos 18', () => {
+    const heir = engine.resolveSuccession(engine.beginSuccession(resolvePending(playSeason(newCareer(71))), 'death'), 'relative-driver', 'driver');
+    const player = engine.getPlayer(heir);
+    expect(player.age).toBeLessThan(FAMILY.ADULT_AGE);
+    let deaths = 0;
+    for (let i = 0; i < 2000; i++) {
+      const probe = { ...heir, season: heir.season + i };
+      if (engine.checkMortality(probe).succession) deaths++;
+      if (engine.checkFatalAccident(withPlayer(probe, { injury: SERIOUS }), probe.season, 1, true).succession) deaths++;
+    }
+    expect(deaths).toBe(0);
+  });
+
   it('sem família: sempre há um parente jovem para continuar nas pistas', () => {
     const closed = withCash(resolvePending(playSeason(newCareer(71))), 2_000_000);
     const c = engine.beginSuccession(closed, 'death');
