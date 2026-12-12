@@ -391,8 +391,10 @@ describe('modo da loja, anúncios e responsáveis', () => {
 
   it('o PIN dos responsáveis tem 4 dígitos, com bloqueio depois de tentativas erradas e espera para redefinir', () => {
     expect(GUARDIAN_RULES.PIN_LENGTH).toBe(4);
-    for (const value of Object.values(GUARDIAN_RULES)) expect(Number.isInteger(value) && value > 0).toBe(true);
+    for (const value of Object.values(GUARDIAN_RULES).flat()) expect(Number.isInteger(value) && value > 0).toBe(true);
     expect(GUARDIAN_RULES.MAX_ATTEMPTS).toBeGreaterThanOrEqual(3);
+    // O bloqueio cresce a cada bloqueio seguido (Fase 9.1): 1 minuto, 5, 15 e, no máximo, 1 hora.
+    expect(GUARDIAN_RULES.LOCK_STEPS_SECONDS).toEqual([60, 300, 900, 3600]);
   });
 
   it('sabe o que já foi preenchido', () => {

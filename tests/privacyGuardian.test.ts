@@ -152,7 +152,9 @@ describe('textos da tela Responsáveis', () => {
     expect(wrongPinText(4)).toBe('PIN errado. Restam 4 tentativas antes do bloqueio.');
     expect(wrongPinText(1)).toBe('PIN errado. Resta 1 tentativa antes do bloqueio.');
     expect(lockedText(45)).toBe('Tentativas erradas demais. O PIN volta a ser aceito em 45 segundos.');
-    expect(lockedText(GUARDIAN_RULES.LOCK_SECONDS)).toContain(waitText(GUARDIAN_RULES.LOCK_SECONDS));
+    for (const seconds of GUARDIAN_RULES.LOCK_STEPS_SECONDS) expect(lockedText(seconds)).toContain(waitText(seconds));
+    expect(lockedText(5 * 60)).toBe('Tentativas erradas demais. O PIN volta a ser aceito em 5 minutos.');
+    expect(lockedText(3600)).toBe('Tentativas erradas demais. O PIN volta a ser aceito em 1 hora.');
     expect(lockedText(0)).toContain('já pode ser digitado');
   });
 

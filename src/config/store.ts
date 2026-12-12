@@ -237,8 +237,9 @@ export const GUARDIAN_RULES = {
   PIN_LENGTH: 4,
   // Tentativas erradas seguidas até o bloqueio temporário.
   MAX_ATTEMPTS: 5,
-  // Duração do bloqueio temporário.
-  LOCK_SECONDS: 60,
+  // Duração do bloqueio temporário, um degrau por bloqueio seguido (sem acertar o PIN entre eles):
+  // 1 minuto, 5 minutos, 15 minutos e, daí em diante, 1 hora. Acertar o PIN volta ao primeiro.
+  LOCK_STEPS_SECONDS: [60, 5 * 60, 15 * 60, 60 * 60],
   // "Esqueci o PIN": espera até poder criar um PIN novo. Até lá, as restrições ficam como estavam.
   RESET_WAIT_HOURS: 24,
 } as const;
