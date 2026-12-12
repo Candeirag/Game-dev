@@ -33,6 +33,13 @@ export interface RaceResume {
   /** Instante exato da imagem (tempo de corrida), anotado quando a página é fechada ou escondida; null se não deu tempo. */
   shownTime: number | null;
   totalLaps: number;
+  /**
+   * Revisão de lance em aberto (Fase 9): a corrida foi refeita até a decisão do lance e a resposta
+   * ainda não foi dada. É o número que essa resposta leva em `PlayerRaceInput.momentRetry`. A ficha
+   * já foi gasta: se o número se perdesse numa recarga, o lance sairia de novo do sorteio da
+   * primeira tentativa. Depois da resposta o número mora no próprio comando da volta.
+   */
+  pendingRetry?: number | null;
 }
 
 /** Só confere o formato geral; o conteúdo dos comandos é validado pelo motor ao refazer a corrida. */
@@ -40,12 +47,14 @@ const RecordSchema = z.object({
   v: z.literal(2),
   key: z.string(),
   plan: z.unknown(),
-  steps: z.array(z.object({ mode: z.enum(RACE_MODES) }).passthrough()).min(1),
+  // Sem comando nenhum só há o que guardar com uma revisão do lance da largada em aberto (ver `loadRaceResume`).
+  steps: z.array(z.object({ mode: z.enum(RACE_MODES) }).passthrough()),
   mode: z.enum(RACE_MODES),
   autoEngineer: z.boolean(),
   shownLap: z.number().int().min(0),
   shownTime: z.number().min(0).nullable().optional(),
   totalLaps: z.number().int().min(1),
+  pendingRetry: z.number().int().min(1).nullable().optional(),
 });
 
 /** Identifica a corrida: a carreira (semente e data de criação), a temporada e a etapa. */
@@ -71,6 +80,9 @@ export function loadRaceResume(career: CareerState): RaceResume | null {
     const parsed = RecordSchema.safeParse(JSON.parse(raw));
     if (!parsed.success || parsed.data.key !== key) return null;
     const { plan, steps, mode, autoEngineer, shownLap, shownTime, totalLaps } = parsed.data;
+    const pendingRetry = parsed.data.pendingRetry ?? null;
+    // Uma corrida sem volta nenhuma não tem o que retomar, a não ser a revisão do lance da largada.
+    if (steps.length === 0 && pendingRetry === null) return null;
     return {
       key,
       plan: (plan ?? null) as StrategyPlan | null,
@@ -80,6 +92,7 @@ export function loadRaceResume(career: CareerState): RaceResume | null {
       shownLap,
       shownTime: shownTime ?? null,
       totalLaps,
+      pendingRetry,
     };
   } catch {
     return null;

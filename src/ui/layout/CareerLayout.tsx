@@ -17,6 +17,7 @@ import {
   LogOut,
   Save,
   Settings,
+  ShoppingBag,
   Star,
   TrendingUp,
   TriangleAlert,
@@ -27,7 +28,6 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { counted } from '@/domain/text';
 import { getNextEvent, isSeasonComplete, managedTeam, nextUnseenMilestone, trackName } from '@/engine';
 import { writeLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
@@ -41,7 +41,9 @@ import { SuccessionScreen } from '../screens/SuccessionScreen';
 import { MilestoneScreen } from '../screens/MilestoneScreen';
 import { ProgressToasts } from '../components/ProgressToasts';
 import { ACTION_BAR_HEIGHT, ActionBar } from './ScreenAction';
-import { ChromeContext, WIDE_QUERY, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
+import { ChromeContext, WIDE_QUERY, careerBarInfo, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
+import { offersOpen } from '../modes/modeOutcome';
+import { shopRouteEnabled } from '../shop/shopAccess';
 
 interface NavItem {
   to: string;
@@ -65,6 +67,8 @@ const NAV: readonly NavItem[] = [
   { to: '/history', label: 'Histórico', icon: History, modes: 'both' },
   { to: '/conquistas', label: 'Conquistas', icon: Medal, modes: 'both' },
   { to: '/hall-da-fama', label: 'Hall da Fama', icon: Landmark, modes: 'both' },
+  // A Loja (Fase 9) só existe com a flag `premium` ou `shop`: no build normal, nenhuma entrada.
+  ...(shopRouteEnabled() ? [{ to: '/loja', label: 'Loja', icon: ShoppingBag, modes: 'both' } satisfies NavItem] : []),
   { to: '/saves', label: 'Saves', icon: Save, modes: 'both' },
   { to: '/help', label: 'Como jogar', icon: CircleHelp, modes: 'both' },
   { to: '/settings', label: 'Ajustes', icon: Settings, modes: 'both' },
@@ -160,7 +164,8 @@ function CareerShell() {
   const managed = managedTeam(career);
   const teamLabel = executive ? (managed?.name ?? 'Sem equipe') : team.name;
   const pending = career.pendingEvents.length;
-  const offers = career.offseason !== null || career.executiveOffseason !== null;
+  // No desafio semanal fechado não há propostas (nem próxima temporada): nada de aviso nem de som.
+  const offers = offersOpen(career);
   // Propostas chegando (o fechamento da temporada abriu): um som curto, junto do aviso na navegação.
   const hadOffers = useRef(offers);
   useEffect(() => {
@@ -250,7 +255,7 @@ function CareerShell() {
   const secondary = items.filter((item) => !mainRoutes.includes(item.to));
   const inSecondary =
     secondary.some((item) => location.pathname.startsWith(item.to)) ||
-    ['/finance', '/family', '/dinastia', '/premios'].some((route) => location.pathname.startsWith(route));
+    ['/finance', '/family', '/dinastia', '/premios', '/responsaveis', '/privacidade'].some((route) => location.pathname.startsWith(route));
   const action = primaryAction(career);
   // Na própria tela de destino o botão não precisa aparecer (a não ser quando rola até as decisões).
   // Na tela de destino o atalho só sai quando ela já mostra o passo: na aba padrão (sem `?tab=`).
@@ -259,15 +264,7 @@ function CareerShell() {
   // rodapé é da barra de comandos). A página reserva o espaço dela no fim: o conteúdo termina acima.
   const actionBar = wide && !raceBar && (showAction || screenActions > 0);
   // Linha de contexto da barra: a do passo da tela; senão, a próxima pista; senão, o momento da carreira.
-  const barInfo =
-    (screenActions > 0 ? screenActionInfo : undefined) ??
-    (stageLong !== stage
-      ? stageLong
-      : pending > 0
-        ? `${pending === 1 ? 'Uma decisão espera' : `${counted(pending, 'decisão', 'decisões')} esperam`} por você no Painel`
-        : career.offseason
-          ? `Temporada ${career.year} encerrada: escolha a equipe de ${career.year + 1}`
-          : stage || undefined);
+  const barInfo = (screenActions > 0 ? screenActionInfo : undefined) ?? careerBarInfo(career, stage, stageLong);
   useEffect(() => {
     document.documentElement.style.setProperty('--action-bar-h', actionBar ? `calc(${ACTION_BAR_HEIGHT} + env(safe-area-inset-bottom))` : '0px');
     return () => {

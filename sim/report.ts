@@ -9,7 +9,7 @@ import { EVENT_CATEGORY_LABELS, MOMENT_KIND_LABELS, MOMENT_RISK_LABELS } from '@
 import { formatMoney } from '@/domain/money';
 import { RELATIVE_PATHS, TRANSITION_ROLES } from '@/domain/schemas';
 import { counted } from '@/domain/text';
-import { APTITUDE_INFO, APTITUDE_ORDER, BIRTH_TRAITS } from '@/data/birth';
+import { APTITUDE_INFO, APTITUDE_ORDER, BIRTH_ORIGIN_INFO, BIRTH_TRAITS } from '@/data/birth';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { RELATIVE_PATH_INFO } from '@/data/dynasty';
 import { PLAYER_BACKGROUNDS } from '@/data/rules';
@@ -97,11 +97,13 @@ export function formatReport(summary: SimSummary): string {
   const section = (title: string) => out.push('', title.toUpperCase(), '');
   const careers = counted(summary.careers, 'carreira', 'carreiras');
   const policy = options.moments ?? 'style';
+  // A origem só aparece quando foi pedida (Fase 9): sem `--origin`, o cabeçalho é o de sempre.
+  const origin = options.origin ?? 'humble';
 
   out.push(
     'APEX MOTORSPORT DYNASTY · SIMULADOR DE CARREIRAS',
     `${counted(summary.careers, 'carreira', 'carreiras')} (${options.seeds === 1 ? `semente ${lastSeed}` : `sementes ${options.firstSeed} a ${lastSeed}`}), ${counted(options.seasons, 'temporada', 'temporadas')} cada: ${counted(summary.seasonsPlayed, 'temporada disputada', 'temporadas disputadas')}`,
-    `Política: robô padrão (treino de acerto, classificação e corrida equilibradas, melhor proposta aceitável) · talento ${options.talent}${policy === 'style' ? '' : ` · lances: sempre a opção ${MOMENT_POLICY_LABELS[policy]}`}`,
+    `Política: robô padrão (treino de acerto, classificação e corrida equilibradas, melhor proposta aceitável) · talento ${options.talent}${policy === 'style' ? '' : ` · lances: sempre a opção ${MOMENT_POLICY_LABELS[policy]}`}${origin === 'humble' ? '' : ` · origem: ${BIRTH_ORIGIN_INFO[origin].name}`}`,
     `Idade média na estreia: ${decimal(summary.averageStartAge)} anos`,
   );
   if (summary.dynasty)

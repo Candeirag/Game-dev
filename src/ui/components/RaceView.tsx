@@ -22,12 +22,14 @@ import { useCareerView } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
 import { useChrome } from '../layout/chrome';
 import { MomentBar, useStageAboveMoment } from '../race/MomentBar';
+import { MomentRetryOffer, useMomentRetryOffer } from '../race/MomentRetryOffer';
 import { PitStrategyCard, TeamOrderDialog } from '../race/RaceCommands';
 import { RaceControlBar } from '../race/RaceControlBar';
 import { EVENT_TONE, HeaderButton, Mark } from '../race/raceBits';
 import { playerRaceProfile, shownLapTimes } from '../race/raceInfo';
 import { PlayerTyrePanel, type ShownTyre } from '../race/TyrePanel';
 import { counted } from '@/domain/text';
+import { PodiumLook } from '../shop/PlayerFigure';
 
 /** Duração de cada volta na reprodução, por velocidade. */
 const SPEEDS = [
@@ -87,6 +89,8 @@ export function RaceResultPanel({ race, result, extra }: { race: RaceSimState; r
               </div>
             )}
           </div>
+          {/* O pódio com o macacão e a comemoração comprados (Fase 9); no build normal, nada. */}
+          {mine?.status === 'finished' && mine.position <= 3 && <PodiumLook position={mine.position} />}
           <div className="flex flex-wrap items-center gap-2">
             {extra}
             <ScreenAction onClick={completeWeekend} className="min-h-12 px-6">
@@ -181,6 +185,8 @@ export function RaceView({ onBroadcastView }: { onBroadcastView?: () => void }) 
   const profile = useMemo(() => playerRaceProfile(career), [career]);
   // Deitado, a tabela encolhe para caber inteira acima da tarja do lance.
   const { stage, height: stageHeight, onHeight } = useStageAboveMoment<HTMLDivElement>(awaitingMoment && wide);
+  // Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio).
+  const retryOffer = useMomentRetryOffer(race && !awaitingMoment ? (race.moments.at(-1) ?? null) : null);
 
   const result = useMemo(() => (race && finished ? finalizeRace(race, category) : null), [race, finished, category]);
 
@@ -359,6 +365,18 @@ export function RaceView({ onBroadcastView }: { onBroadcastView?: () => void }) 
           <LowerThird kicker="Rádio · engenheiro" title={radio.message} icon={<Headset size={18} aria-hidden className="shrink-0 text-ink-200" />} compact />
         ) : null}
       </div>
+      {/* Fase 9: depois de um lance que deu errado, quem tem a ficha de revisão pode rever (sem anúncio). */}
+      {retryOffer && (
+        <MomentRetryOffer
+          offer={retryOffer}
+          onRetried={() => {
+            // A corrida refeita para no lance: a tarja da pergunta volta, e a reprodução espera a resposta.
+            setPlaying(false);
+            useGameStore.getState().clearRaceSeek();
+          }}
+          className="shrink-0"
+        />
+      )}
 
       <div className={cx('min-h-0 flex-1', wide ? 'grid grid-cols-[minmax(0,1fr)_15rem] gap-2 xl:grid-cols-[minmax(0,1fr)_20rem]' : 'flex flex-col gap-4')}>
         {/* A tabela rola por dentro; a legenda das letras dos pneus fica no pé, à vista sem rolar. */}

@@ -13,8 +13,15 @@
  *    gerado vai em `store.playGames`);
  * 3. em `src/platform/boot.ts`, chame `connectGameServices` com um adaptador para o plugin;
  * 4. ligue a flag `storeAchievements`.
+ *
+ * Ranking do desafio semanal (Fase 9): a mesma ponte, com dois métodos opcionais (`submitScore`,
+ * `showLeaderboard`). Um plugin que só tenha conquistas continua servindo; sem os métodos, o jogo
+ * mostra o melhor resultado do aparelho. Os ids dos rankings ficam em `LEADERBOARDS`
+ * (`src/config/store.ts`) e dependem do cadastro nas lojas. Nenhum plugin de ranking está instalado:
+ * o projeto do Play Jogos não tem id de teste (ver `docs/fase-9/plataforma.md`).
  */
 import { Capacitor } from '@capacitor/core';
+import { LEADERBOARDS, isFilled } from '@/config/store';
 import { ACHIEVEMENT_IDS, type AchievementId, achievementInfo } from '@/data/achievements';
 
 export type StorePlatform = 'gameCenter' | 'playGames';
@@ -24,6 +31,10 @@ export interface GameServicesBridge {
   /** Entra na conta do jogador na loja (pode abrir a tela do sistema). Falso se não entrou. */
   signIn(): Promise<boolean>;
   unlock(storeId: string): Promise<void>;
+  /** Envia uma pontuação ao ranking da loja. Opcional: nem todo plugin tem ranking. */
+  submitScore?(leaderboardId: string, score: number): Promise<void>;
+  /** Abre a tela de ranking do sistema. Opcional, como `submitScore`. */
+  showLeaderboard?(leaderboardId: string): Promise<void>;
 }
 
 let bridge: GameServicesBridge | null = null;
@@ -92,4 +103,69 @@ export async function reportToStore(
 /** O plugin conectado agora (null: nenhum). */
 export function connectedGameServices(): GameServicesBridge | null {
   return bridge;
+}
+
+/* ---------------- Ranking do desafio semanal ---------------- */
+
+/** Uma pontuação do desafio semanal à espera de envio (a fila fica nas compras do aparelho). */
+export interface PendingScore {
+  week: number;
+  score: number;
+}
+
+/** Id do ranking semanal na loja (null: ainda não cadastrado nela). */
+export function weeklyLeaderboardId(platform: StorePlatform): string | null {
+  const id = LEADERBOARDS.weekly[platform];
+  return isFilled(id) ? id : null;
+}
+
+export interface RankingOptions extends StoreReportOptions {
+  /** O id do ranking na loja. Sem ele, vale o de `LEADERBOARDS` (os testes passam um). */
+  leaderboardId?: string | null;
+}
+
+export interface ScoreReportOptions extends RankingOptions {
+  /** A semana de agora (quem sabe é a store, pelo relógio dela). */
+  week: number;
+}
+
+/**
+ * Envia ao ranking da loja as pontuações pendentes. Devolve as que podem sair da fila: as que a loja
+ * aceitou e as de semanas que já passaram. O ranking é da semana corrente: uma pontuação antiga
+ * entraria na semana errada, então ela sai da fila sem ser enviada, haja loja ou não (o melhor
+ * resultado do aparelho continua guardado). Com a flag desligada, sem loja, sem plugin com ranking
+ * ou sem id cadastrado, a pontuação da semana fica na fila e nada é enviado.
+ */
+export async function reportScores(pending: readonly PendingScore[], options: ScoreReportOptions): Promise<PendingScore[]> {
+  const { enabled, platform, bridge: target, week } = options;
+  const settled = pending.filter((entry) => entry.week !== week);
+  const current = pending.filter((entry) => entry.week === week);
+  if (!enabled || !platform || !target?.submitScore || current.length === 0) return settled;
+  const leaderboardId = options.leaderboardId ?? weeklyLeaderboardId(platform);
+  if (!leaderboardId) return settled;
+  if (!(await target.signIn().catch(() => false))) return settled;
+  for (const entry of current) {
+    try {
+      await target.submitScore(leaderboardId, entry.score);
+      settled.push(entry);
+    } catch {
+      // Fica na fila: tenta de novo na próxima vez.
+    }
+  }
+  return settled;
+}
+
+/** Abre o ranking semanal da loja. Falso se não há loja, plugin com ranking ou id cadastrado. */
+export async function openWeeklyLeaderboard(options: RankingOptions): Promise<boolean> {
+  const { enabled, platform, bridge: target } = options;
+  if (!enabled || !platform || !target?.showLeaderboard) return false;
+  const leaderboardId = options.leaderboardId ?? weeklyLeaderboardId(platform);
+  if (!leaderboardId) return false;
+  try {
+    if (!(await target.signIn())) return false;
+    await target.showLeaderboard(leaderboardId);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -23,8 +23,8 @@ import {
   type RaceTimeline,
   type StandingRow,
 } from '@/engine';
-import { accentFor, drawVectorCar, helmetFor, liveryFor, safetyCarSprite } from './liveries';
-import { drawBridges, drawTrack, gridLateral, type TrackArt } from './trackPainter';
+import { carPaintFor, drawVectorCar, helmetFor, liveryFor, safetyCarSprite } from './liveries';
+import { drawBridges, drawTrack, gridLateral, trackLayer, type TrackArt, type TrackLayer } from './trackPainter';
 
 export type CameraMode = 'overview' | 'follow';
 
@@ -59,19 +59,37 @@ export interface SceneMemory {
   /** Recuo visual de cada carro ao longo da pista, em fração da volta (ver formation). */
   shift: Map<string, number>;
   camera: { x: number; y: number; scale: number } | null;
+  /**
+   * Instante do último quadro desenhado (0: ainda não houve). Quem volta a desenhar depois de um
+   * descanso zera este campo, para o tempo parado não entrar nas suavizações como se fosse um quadro.
+   */
   lastFrame: number;
   /** Posição de cada carro na tela no último quadro, para seleção por clique. */
   hits: { driverId: string; x: number; y: number }[];
+  /** A pista já desenhada, enquanto a câmera está parada (ver `trackLayer`); null com a câmera em movimento. */
+  track: TrackLayer | null;
+  /**
+   * O último quadro deixou alguma coisa a caminho do destino (a câmera deslizando, um carro mudando de
+   * lado ou recuando): com o tempo de corrida parado, ainda é preciso desenhar até ela chegar. Falso:
+   * a imagem está em repouso e não muda enquanto o tempo não andar.
+   */
+  settling: boolean;
 }
 
 export function createSceneMemory(): SceneMemory {
-  return { lateral: new Map(), side: new Map(), shift: new Map(), camera: null, lastFrame: 0, hits: [] };
+  return { lateral: new Map(), side: new Map(), shift: new Map(), camera: null, lastFrame: 0, hits: [], track: null, settling: true };
 }
 
 const SAFETY_CAR_SIZE = { length: 22, width: 10.8 };
 
 /** Distância lateral de cada carro ao eixo quando dois andam lado a lado. */
 const LANE = 5.5;
+/**
+ * Um carro "chegou" ao lado e ao recuo que buscava quando falta menos que isto, em unidades de mundo
+ * (uma fração de pixel em qualquer zoom): ele para ali de vez. As suavizações se aproximam do destino
+ * sem nunca alcançá-lo; sem este limite a cena nunca estaria em repouso.
+ */
+const CAR_REST = 0.05;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const smooth = (t: number) => {
   const u = clamp(t, 0, 1);
@@ -237,6 +255,7 @@ export function placeCars(
   // O recuo muda mais devagar que o lado: quando o safety car entra, a fila se forma aos poucos.
   const slide = 1 - Math.exp(-dt * 2.2);
   const placed: Placed[] = [];
+  let settling = false;
   for (const row of rows) {
     const { sample } = row;
     let alpha = 1;
@@ -274,17 +293,22 @@ export function placeCars(
     // No pit lane e no grid (parado ou ainda atrás da linha) a posição é exata; na pista, o carro
     // muda de lado aos poucos.
     const exact = previous === undefined || sample.inPitLane || sample.state === 'grid' || (sample.gridSlot !== null && sample.inLap <= 0);
-    const lateral = exact ? target : previous + (target - previous) * ease;
+    let lateral = exact ? target : previous + (target - previous) * ease;
+    if (Math.abs(target - lateral) < CAR_REST) lateral = target;
+    else settling = true;
     memory.lateral.set(row.driverId, lateral);
     // O recuo também entra e sai aos poucos, para o carro nunca dar um salto na pista.
     const wanted = targets.shift.get(row.driverId) ?? 0;
     const lastShift = memory.shift.get(row.driverId);
-    const shift = exact || lastShift === undefined ? wanted : lastShift + (wanted - lastShift) * slide;
+    let shift = exact || lastShift === undefined ? wanted : lastShift + (wanted - lastShift) * slide;
+    if (Math.abs(wanted - shift) * circuit.length < CAR_REST) shift = wanted;
+    else settling = true;
     memory.shift.set(row.driverId, shift);
     if (sample.spinPhase !== null) turn += smooth(sample.spinPhase * 1.6) * Math.PI * 3;
     const pose = poseAt(circuit, sample.s + shift, lateral);
     placed.push({ row, x: pose.x, y: pose.y, heading: pose.heading + turn, alpha, lateral, along: sample.s + shift });
   }
+  memory.settling = settling;
   return placed;
 }
 
@@ -419,6 +443,17 @@ const CAMERA_ZOOM_RATE = 3.5;
  * borda do quadro, ou fora dele, nas retas: com o limite ele fica sempre na parte central.
  */
 const CAMERA_FOLLOW_MAX_LAG = 0.25;
+/**
+ * A câmera "chegou" quando falta menos que esta fração de pixel para o destino: ela para ali de vez.
+ * O deslizamento se aproxima do destino sem nunca alcançá-lo; sem este limite a tela seria
+ * redesenhada para sempre por um movimento que ninguém vê.
+ */
+const CAMERA_REST_PIXELS = 0.25;
+
+/** A câmera já está, para o olho, no destino? (`reach`: do centro ao canto da tela, em unidades de mundo: é onde o zoom mais desloca a imagem.) */
+function cameraAtRest(camera: SceneCamera, goal: SceneCamera, reach: number): boolean {
+  return Math.hypot(goal.x - camera.x, goal.y - camera.y) * goal.scale < CAMERA_REST_PIXELS && Math.abs(goal.scale - camera.scale) * reach < CAMERA_REST_PIXELS;
+}
 
 /**
  * A câmera do próximo quadro: desliza até o destino e dá zoom aos poucos; com menos movimento
@@ -445,7 +480,8 @@ export function stepCamera(current: SceneCamera, goal: SceneCamera, dt: number, 
 /** Desenha um quadro. `width` e `height` em pixels CSS; o contexto já está na escala do dispositivo. */
 export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory: SceneMemory, width: number, height: number, now: number): void {
   const { timeline, circuit, art, time } = input;
-  const dt = memory.lastFrame ? Math.min(0.1, (now - memory.lastFrame) / 1000) : 0.016;
+  // Nunca negativo, venha o relógio de onde vier.
+  const dt = memory.lastFrame ? Math.max(0, Math.min(0.1, (now - memory.lastFrame) / 1000)) : 0.016;
   memory.lastFrame = now;
   // O veículo é o da categoria da corrida: do kart de entrada ao Monoposto Grand Prix, cada um com o seu tamanho.
   const size = vehicleFor(timeline.categoryId);
@@ -465,8 +501,14 @@ export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory
   const goal = follow
     ? { x: focus.x, y: focus.y, scale: clamp(Math.min(width, height) / (circuit.style === 'formula' ? 310 : 250), 1.2, 2.9) }
     : { x: circuit.width / 2, y: circuit.height / 2, scale: fit };
-  const camera = stepCamera(memory.camera ?? goal, goal, dt, { still: input.still, follow: Boolean(follow), shortSide: Math.min(width, height) });
+  const stepped = stepCamera(memory.camera ?? goal, goal, dt, { still: input.still, follow: Boolean(follow), shortSide: Math.min(width, height) });
+  // Perto o bastante do destino, a câmera para nele. Parada na câmera geral, a pista não muda de um
+  // quadro para o outro e vem de uma imagem pronta (mais abaixo).
+  const arrived = cameraAtRest(stepped, goal, Math.hypot(width, height) / 2 / goal.scale);
+  const camera = arrived ? goal : stepped;
+  const resting = arrived && !follow;
   memory.camera = camera;
+  if (!arrived) memory.settling = true;
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   const toScreen = (x: number, y: number): [number, number] => {
@@ -477,11 +519,31 @@ export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory
 
   g.save();
   g.clearRect(0, 0, width, height);
+  // Câmera parada: a pista vem pronta de uma imagem, refeita só quando ela muda (tamanho, pista
+  // molhada, cenário que carregou). Com a câmera em movimento não há o que guardar.
+  const layer = resting
+    ? trackLayer(memory.track, art, wetness, {
+        base: g.getTransform(),
+        pixelWidth: g.canvas.width,
+        pixelHeight: g.canvas.height,
+        width,
+        height,
+        rotation,
+        camera,
+      })
+    : null;
+  memory.track = layer;
+  if (layer) {
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(layer.canvas, 0, 0);
+    g.restore();
+  }
   g.translate(width / 2, height / 2);
   g.rotate(rotation);
   g.scale(camera.scale, camera.scale);
   g.translate(-camera.x, -camera.y);
-  drawTrack(g, art, wetness);
+  if (!layer) drawTrack(g, art, wetness);
 
   /* ---------- Carros ---------- */
   // Em telas pequenas o carro é ampliado para continuar legível.
@@ -509,7 +571,10 @@ export function drawScene(g: CanvasRenderingContext2D, input: SceneInput, memory
     g.fill();
     const sprite = liveryFor(size.categoryId, row.teamId, colour, row.driverId, row.number);
     if (sprite) g.drawImage(sprite, -length / 2, -breadth / 2, length, breadth);
-    else drawVectorCar(g, size.kind, length, breadth, colour, accentFor(row.teamId, colour), helmetFor(row.driverId));
+    else {
+      const body = carPaintFor(size.categoryId, row.teamId, colour, row.driverId);
+      drawVectorCar(g, size.kind, length, breadth, body.primary, body.accent, helmetFor(row.driverId));
+    }
     g.restore();
 
     // Fumaça de rodada e de quebra.

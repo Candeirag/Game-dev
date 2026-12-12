@@ -156,6 +156,14 @@
   /* Quanto um elemento desliza ao entrar; zero para quem pede menos movimento. */
   --enter-shift: 6px;
   --enter-rise: 100%;
+
+  /*
+   * Camadas. As barras e gavetas das telas usam os passos do Tailwind: 20 (barra do topo e barra
+   * do passo principal), 30 (gaveta "Mais" e avisos passageiros), 40 (trilho e tarja do lance
+   * decisivo) e 50 ("Mais" em pé). O diálogo modal do kit (kit/Dialog) fica acima de todas: ele
+   * trava o resto da tela, então nada pode aparecer por cima dele.
+   */
+  --layer-dialog: 60;
 }
 
 /*

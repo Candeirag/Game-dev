@@ -1,0 +1,464 @@
+APEX MOTORSPORT DYNASTY · SIMULADOR DE CARREIRAS
+50 carreiras (sementes 1 a 50), 15 temporadas cada: 750 temporadas disputadas
+Política: robô padrão (treino de acerto, classificação e corrida equilibradas, melhor proposta aceitável) · talento 0 · origem: Nascer em outro país
+Idade média na estreia: 15,5 anos
+
+1. POSIÇÃO FINAL POR CATEGORIA
+
+Categoria                      Temporadas  Carreiras  Posição média  Mediana  Melhor  Entre os 3  Títulos
+-----------------------------  ----------  ---------  -------------  -------  ------  ----------  -------
+Campeonato Regional de Kart           312         50           11,2      11º      1º         11%        6
+Campeonato Brasileiro de Kart         154         49            5,8       5º      1º         29%        9
+Campeonato Mundial de Kart             18         10            8,2       7º      2º         11%        0
+Fórmula Júnior                        111         49            7,2       7º      1º         17%        3
+Fórmula Sprint                         92         42            9,1      10º      1º         10%        3
+Fórmula Elite                          41         22            6,9       7º      1º         27%        4
+Grand Prix Mundial                     22         10            3,0       2º      1º         77%       10
+
+2. CAIXA NO FIM DE CADA TEMPORADA
+
+Temporada  Carreiras   10% piores     Mediana  10% melhores  No vermelho  Patrimônio (mediana)
+---------  ---------  -----------  ----------  ------------  -----------  --------------------
+1                 50     R$ 8.140   R$ 17.070     R$ 25.000           0%             R$ 17.070
+2                 50     R$ 5.260   R$ 19.640     R$ 34.940           2%             R$ 19.640
+3                 50     R$ 2.440   R$ 22.700     R$ 40.592           2%             R$ 22.700
+4                 50   −R$ 17.524   R$ 19.880     R$ 50.854          20%             R$ 19.880
+5                 50   −R$ 25.308    R$ 8.252     R$ 37.808          32%              R$ 8.252
+6                 50   −R$ 28.764    R$ 5.620     R$ 50.715          42%              R$ 5.620
+7                 50   −R$ 23.886    R$ 4.904     R$ 76.156          38%              R$ 4.904
+8                 50   −R$ 15.167   R$ 32.304    R$ 237 mil          32%             R$ 32.304
+9                 50   −R$ 15.705   R$ 46.640    R$ 531 mil          24%             R$ 46.640
+10                50   −R$ 45.550   R$ 86.817    R$ 812 mil          16%             R$ 86.817
+11                50  −R$ 167 mil  R$ 200 mil    R$ 1,78 mi          20%            R$ 200 mil
+12                50  −R$ 830 mil  R$ 151 mil    R$ 3,69 mi          30%            R$ 151 mil
+13                50   −R$ 1,5 mi   R$ 53.508    R$ 5,82 mi          40%             R$ 53.508
+14                50  −R$ 778 mil    R$ 1.608   R$ 16,27 mi          48%              R$ 1.608
+15                50  −R$ 874 mil  R$ 183 mil    R$ 32,3 mi          36%            R$ 183 mil
+
+Caixa: dinheiro na conta depois do fechamento do ano (impostos, juros e rendimentos já lançados).
+"10% piores" e "10% melhores" são os percentis 10 e 90; "no vermelho" é a parcela das carreiras com caixa negativo.
+
+3. IDADE AO CHEGAR A CADA DEGRAU
+
+Degrau  Categoria                      Chegaram  Das carreiras  Idade média  Mais novo  Mais velho  Temporada média
+------  -----------------------------  --------  -------------  -----------  ---------  ----------  ---------------
+     1  Campeonato Regional de Kart          50           100%         15,5         14          17              1,0
+     2  Campeonato Brasileiro de Kart        49            98%         21,4         17          28              6,9
+     3  Campeonato Mundial de Kart           10            20%         24,8         21          30             10,5
+     4  Fórmula Júnior                       49            98%         24,5         20          30             10,0
+     5  Fórmula Sprint                       42            84%         25,9         21          31             11,3
+     6  Fórmula Elite                        22            44%         27,3         23          30             12,7
+     7  Grand Prix Mundial                   10            20%         28,1         24          30             13,8
+
+Chegar é subir: conta a primeira temporada no degrau vindo de um degrau mais baixo (ou a estreia). Quem pula um
+degrau por um atalho e depois cai nele não entra na linha desse degrau.
+
+4. CARREIRAS QUE CHEGAM AO TOPO
+
+Chegaram ao Grand Prix Mundial: 10 de 50 carreiras (20%).
+Degrau mais alto alcançado: 1º 1 · 2º 0 · 3º 0 · 4º 7 · 5º 20 · 6º 12 · 7º 10.
+
+5. TÍTULOS POR CARREIRA
+
+Média de 0,70 por carreira (35 títulos no total; o máximo numa carreira foi 4).
+Carreiras sem título: 28 · com um: 14 · com dois: 4 · com três ou mais: 4.
+
+6. TEMPORADAS PARADAS, SEM VAGA
+
+Sem vaga: 45 temporadas (0,90 por carreira), em 25 de 50 carreiras (50%).
+  Por quê: em 4, nenhuma equipe fez proposta; em 41, havia proposta e faltou dinheiro para a vaga; em 0, faltou outro requisito.
+Desceu de degrau: 46 temporadas (0,92 por carreira), em 27 de 50 carreiras.
+Maior sequência no mesmo degrau: 6,4 temporadas, em média.
+Etapas sem correr (lesão ou suspensão): 0,01 por temporada.
+Carreiras interrompidas por sucessão (morte ou acidente): 0.
+
+"Sem vaga" é a temporada em que o piloto não tinha nenhuma proposta que pudesse aceitar e só correu pela rede de
+segurança: a vaga de aluguel na equipe mais fraca do degrau de baixo (ou do próprio degrau, para quem já está no
+primeiro). O jogo sempre oferece essa vaga: ninguém fica um ano inteiro sem correr. Desde a Fase 3 ela custa dinheiro.
+
+7. NASCIMENTO
+
+Grupo           Carreiras    Nota de nascença  Posição na estreia  Degrau mais alto  Monopostos  Topo  Títulos  Sem vaga
+--------------  ---------  ------------------  ------------------  ----------------  ----------  ----  -------  --------
+Nascença baixa         16  42,7 (36,2 a 46,8)                17,1              4,56         94%    0%     0,44      1,00
+Nascença média         18  50,2 (47,2 a 52,6)                17,2              5,56        100%   11%     0,56      1,17
+Nascença alta          16  57,4 (52,6 a 65,0)                15,2              6,13        100%   50%     1,13      0,50
+
+Grupo          Carreiras    Nota de nascença  Posição na estreia  Degrau mais alto  Monopostos  Topo  Títulos  Sem vaga
+-------------  ---------  ------------------  ------------------  ----------------  ----------  ----  -------  --------
+Capital               25  49,5 (36,8 a 61,4)                15,9              5,32        100%   16%     0,48      0,88
+Interior              25  50,7 (36,2 a 65,0)                17,1              5,52         96%   24%     0,92      0,92
+Dois talentos         33  51,5 (36,8 a 65,0)                15,8              5,70        100%   27%     0,85      0,91
+Dois defeitos         17  47,5 (36,2 a 56,0)                17,9              4,88         94%    6%     0,41      0,88
+
+Revelações por temporada  Carreiras  Por carreira  Nenhuma  Uma  Duas ou mais  Ocultos no fim
+------------------------  ---------  ------------  -------  ---  ------------  --------------
+1ª temporada                     50          1,00        0   50             0            2,00
+2ª temporada                     50          0,98        1   49             0            1,02
+3ª temporada                     50          0,72       14   36             0            0,30
+4ª temporada                     50          0,18       41    9             0            0,12
+5ª temporada                     50          0,06       47    3             0            0,06
+
+Talentos e defeitos ocultos (3 por piloto): no fim da 1ª temporada, 50 de 50 carreiras ainda tinham pelo menos um oculto (100%). Revelaram todos na amostra: 50 de 50 carreiras (o último, na temporada 3,5 em média).
+
+Nota de nascença: a média das cinco aptidões de corpo e mente (reflexo, físico, inteligência, frieza e carisma; 50 é o
+piloto comum). As carreiras ficam em três grupos do mesmo tamanho pela nota. "Posição na estreia" é a posição média no
+campeonato da primeira temporada; "degrau mais alto", a média do degrau mais alto alcançado; "monopostos" e "topo", a
+parcela das carreiras que chegou ao 4º degrau e ao último; "títulos" e "sem vaga", por carreira. A segunda tabela separa
+quem nasceu na capital de quem nasceu no interior e quem nasceu com dois talentos de quem nasceu com dois defeitos. A
+terceira conta, em cada uma das primeiras temporadas da carreira, quantos dos talentos e defeitos ocultos a pista revelou
+(por carreira, em média, e quantas carreiras tiveram nenhuma, uma ou mais de uma revelação) e quantos continuavam
+ocultos no fechamento: as descobertas têm de vir espaçadas, cerca de uma por temporada nas três primeiras.
+
+8. ECONOMIA E PORTAS
+
+Sem nenhuma porta: 38 temporadas, em 24 de 50 carreiras. Maior sequência numa carreira: 2 temporadas (o limite é 2).
+Investidor de último recurso: apareceu em 10 fechamentos.
+Vagas por porta: 600 com dinheiro próprio, patrocínio e bolsa · 8 pela academia · 35 com a vaquinha · 12 com investidor · 45 de aluguel.
+Carreiras que terminam com investidor: 12 de 50 carreiras (fatia média de 26%; a maior, 35%).
+Carreiras que passaram por uma academia: 8 de 50 carreiras. Temporadas com trabalho paralelo: 551.
+Patrocinadores que romperam por meta não cumprida: 2,96 por carreira.
+
+Posição final no kart  Temporadas  Resultado do ano (mediana)
+---------------------  ----------  --------------------------
+1º a 5º                       141                    R$ 6.632
+6º a 10º                      149                      R$ 188
+11º a 15º                      87                   −R$ 1.800
+16º a 20º                      89                   −R$ 2.080
+
+Resultado do ano por degrau    Temporadas  Do 1º ao 10º (mediana)  Do 11º em diante (mediana)
+-----------------------------  ----------  ----------------------  --------------------------
+Campeonato Regional de Kart           312                 −R$ 964                   −R$ 1.900
+Campeonato Brasileiro de Kart         154               R$ 15.496                   −R$ 2.440
+Campeonato Mundial de Kart             18               R$ 28.599                   R$ 27.645
+Fórmula Júnior                        111              R$ 112 mil                  −R$ 66.131
+Fórmula Sprint                         92               R$ 98.202                 −R$ 124 mil
+Fórmula Elite                          41              R$ 1,33 mi                 −R$ 556 mil
+Grand Prix Mundial                     22             R$ 14,45 mi                  R$ 7,38 mi
+
+Entrada na Fórmula Júnior  Chegaram  Das carreiras  Temporada média  Patrocínio e bolsa  Academia  Vaquinha  Investidor
+-------------------------  --------  -------------  ---------------  ------------------  --------  --------  ----------
+Todas as carreiras               49            98%             10,0                  34         7         8           0
+Nascença alta                    16           100%              8,8                   8         3         5           0
+Nascença média                   18           100%             10,2                  15         2         1           0
+Nascença baixa                   15            94%             11,1                  11         2         2           0
+
+"Porta" é uma vaga, fora a de aluguel, que o piloto consegue aceitar de algum jeito: com o que tem (dinheiro, patrocínio
+e bolsa), pela academia, com a vaquinha da cidade ou com um investidor. Para quem terminou no pódio do campeonato e tem
+proposta de um degrau acima com os requisitos esportivos cumpridos, só uma vaga de cima conta (Fase 8). Depois de duas
+temporadas seguidas sem nenhuma, o investidor de último recurso aparece (e traz uma vaga, se nenhuma equipe fez
+proposta). "Resultado do ano" é a soma de tudo o que entrou e saiu na temporada (vaga, viagens, equipamento, aluguel,
+treino, patrocínios, apoio da família, impostos e juros; aportes de investidor e vaquinha entram no ano seguinte ao da
+assinatura): terminar mal tem de custar dinheiro. A última tabela mostra como cada grupo pagou a primeira temporada na
+Fórmula Júnior.
+
+9. LANCES DECISIVOS
+
+Lances: 25118 em 7665 corridas (7296 completas). Corridas completas fora da faixa de 2 a 4 lances: 0.
+Rivalidades novas: 147 (2,94 por carreira). Toques em lances: 0,7 a cada 100 lances.
+
+Lances por corrida completa    Corridas  Completas  Média  Com 2  Com 3  Com 4
+-----------------------------  --------  ---------  -----  -----  -----  -----
+Todas as categorias                7665       7296   3,34    20%    26%    54%
+Campeonato Regional de Kart        3115       2958   3,41    18%    22%    59%
+Campeonato Brasileiro de Kart      1540       1483   3,34    22%    21%    57%
+Campeonato Mundial de Kart          180        172   3,51    13%    23%    64%
+Fórmula Júnior                     1110       1070   3,22    21%    37%    43%
+Fórmula Sprint                      920        865   3,35    18%    29%    53%
+Fórmula Elite                       492        457   3,34    15%    36%    49%
+Grand Prix Mundial                  308        291   3,01    33%    32%    35%
+
+Lance            Opção                     Risco      Vezes  Deu certo  Chance mostrada  Rodou  Tocou  Abandonou  Punido
+---------------  ------------------------  ---------  -----  ---------  ---------------  -----  -----  ---------  ------
+Largada          Arriscar por dentro       Arriscado   3454        69%              68%      0     75         20      31
+Largada          Ir por fora               Moderado    3921        54%              55%      0      0          0       0
+Largada          Segurar a posição         Seguro       290        77%              71%      0      0          0       0
+Ataque           Mergulhar na freada       Arriscado   2123        67%              67%     38     70         19      23
+Ataque           Esperar o erro do rival   Seguro      3744        18%              17%      0      0          0       0
+Ataque           Usar o vácuo              Moderado    4427        40%              40%      0      0          0       0
+Defesa           Fechar a porta            Arriscado    982        73%              71%      7     27          6       8
+Defesa           Ceder para não bater      Seguro       332       100%             100%      0      0          0       0
+Chuva começando  Parar para trocar o pneu  Seguro       119        90%              89%      0      0          0       0
+Chuva começando  Arriscar na pista         Arriscado     39        59%              54%      6      0          2       0
+Última volta     Tudo ou nada              Arriscado   1799        73%              72%     36     15          8       9
+Última volta     Garantir os pontos        Seguro      3491        92%              92%      0      0          0       0
+Parada           Parar agora (undercut)    Moderado     174        70%              75%      0      0          0       0
+Parada           Esticar (overcut)         Moderado     223        66%              70%      0      0          0       0
+
+Vantagem sobre o grid  Corridas   Pontos de vantagem  Lances  Chance na opção arriscada  Arriscou  Acerto geral  Arriscados vencidos  Saldo
+---------------------  --------  -------------------  ------  -------------------------  --------  ------------  -------------------  -----
+Baixa                      2555  −1,6 (−11,1 a +3,4)    8628                        39%       18%           53%                 0,41  +0,23
+Média                      2555   +5,1 (+3,4 a +6,6)    8419                        50%       36%           59%                 0,80  +0,60
+Alta                       2555  +8,6 (+6,6 a +15,8)    8071                        56%       49%           62%                 1,08  +0,74
+
+Só o piloto do jogador tem lances. O robô não responde a nenhum: quem escolhe a opção é o estilo do piloto, como em
+"simular até o fim". "Corrida completa" é a que o piloto termina sem a prova ser encerrada antes por bandeira vermelha:
+a regra é de 2 a 4 lances por corrida completa, e a largada sempre é um deles (a primeira linha diz quantas ficaram fora
+da faixa). Na segunda tabela, "deu certo" é a parcela das vezes em que a opção funcionou e "chance mostrada", a média da
+chance que a tela exibia nela: as duas têm de andar juntas. "Rodou", "tocou", "abandonou" e "punido" contam os lances
+errados que terminaram assim (o toque que tira o piloto da corrida conta em "tocou" e em "abandonou"). A terceira tabela
+separa as corridas em três grupos do mesmo tamanho pela vantagem do piloto sobre o grid na hora da corrida: a nota geral
+dele menos o nível médio dos pilotos da categoria. "Chance na opção arriscada" é a média da chance mostrada na opção
+arriscada dos lances que tinham uma, escolhida ou não; "arriscou", a parcela desses lances em que o piloto foi nela;
+"acerto geral", a parcela de todos os lances que deram certo; "arriscados vencidos", os lances arriscados que deram
+certo, por corrida; "saldo", os lances vencidos menos os perdidos, por corrida (o registro não diz quantas posições cada
+lance valeu). Piloto melhor tem de ver chances maiores e vencer mais lances arriscados. "Rivalidade nova" é o toque num
+lance com um piloto que ainda não era rival.
+
+10. EVENTOS
+
+Cartões da Fase 5: 11923 (1,42 por etapa; 1,50 no começo de cada temporada, da segunda em diante). Eventos de família e mudança: 210.
+Etapas (com e sem o piloto na pista): 7670. Sem nenhum cartão: 1. Com mais de 3: 0.
+
+Cartões por etapa    Etapas  Média  Com 0  Com 1  Com 2  Com 3  Mais de 3  No começo do ano
+-------------------  ------  -----  -----  -----  -----  -----  ---------  ----------------
+Todas as temporadas    7670   1,42     0%    65%    28%     7%         0%              1,50
+Temporada 1             500   1,39     0%    69%    24%     8%         0%                 -
+Temporada 2             500   1,45     0%    62%    30%     7%         0%              1,34
+Temporada 3             500   1,39     0%    67%    27%     6%         0%              1,40
+Temporada 4             500   1,41     0%    65%    28%     6%         0%              1,64
+Temporada 5             500   1,47     0%    61%    31%     8%         0%              1,74
+Temporada 6             500   1,43     0%    65%    28%     8%         0%              1,68
+Temporada 7             500   1,42     0%    64%    29%     7%         0%              1,58
+Temporada 8             500   1,44     0%    63%    31%     7%         0%              1,62
+Temporada 9             502   1,42     0%    65%    28%     7%         0%              1,62
+Temporada 10            506   1,41     0%    65%    29%     6%         0%              1,48
+Temporada 11            512   1,41     0%    67%    26%     7%         0%              1,42
+Temporada 12            520   1,42     0%    65%    28%     7%         0%              1,40
+Temporada 13            526   1,37     0%    67%    30%     4%         0%              1,28
+Temporada 14            546   1,41     0%    66%    27%     8%         0%              1,44
+Temporada 15            558   1,42     0%    65%    28%     7%         0%              1,38
+
+Categoria     Cartões  Parcela
+------------  -------  -------
+Pista            4170      35%
+Carreira         2906      24%
+Dinheiro         2353      20%
+Saúde            1369      11%
+Vida pessoal     1125       9%
+
+Cadeias por carreira: 7,14 começadas e 5,48 concluídas, em média.
+
+Cadeia                                      Id                         Começaram  Concluíram
+------------------------------------------  -------------------------  ---------  ----------
+Velho conhecido                             velho-conhecido                   34          10
+A bronca que ninguém esqueceu               chefe-nao-esquece                 47          45
+A padaria que acreditou primeiro            pao-da-vila                       29           6
+A coluna da Gazeta                          jornalista-do-kartodromo          50          48
+A oficina do primeiro kart                  mecanico-do-primeiro-kart         50          48
+O golpe da vaga                             golpe-da-vaga                     42          41
+Lesão no punho                              lesao-no-punho                     0           0
+Amizade de infância, dívida de adulto       amigo-de-infancia                 41          38
+Um rosto conhecido na sala dos comissários  comissario-de-olho                13          11
+A peça que ninguém queria medir             peca-fora-da-medida               45          21
+O ano do vestibular                         vestibular                         6           6
+
+Escolhas de traço ou aptidão oferecidas: 737 (14,74 por carreira), em 50 de 50 carreiras.
+
+Traço ou aptidão        Tipo     Escolhas no catálogo  Oferecidas  Carreiras
+----------------------  -------  --------------------  ----------  ---------
+Gênio na chuva          Talento                     1          27         10
+Medo de chuva           Defeito                     1          28         10
+Largada fulminante      Talento                     1          17          9
+Poupa pneus             Talento                     2          24          6
+Gasta pneus             Defeito                     2          22         11
+Aprende rápido          Talento                     3          34          8
+Aprende devagar         Defeito                     1          12          5
+Voa na classificação    Talento                     2          50         15
+Trava na classificação  Defeito                     1          10          6
+Corpo de ferro          Talento                     6          35          9
+Frágil                  Defeito                     3           8          6
+Pilotagem limpa         Talento                     4          17         10
+Pavio curto             Defeito                    12          87          8
+Brilha nas estreias     Talento                     2          51         13
+Nervos nas estreias     Defeito                     1          26          9
+Reflexo                 Aptidão                     2          18          5
+Físico                  Aptidão                     2          20          7
+Inteligência            Aptidão                     8          78         10
+Frieza                  Aptidão                     5          32          6
+Carisma                 Aptidão                    15         125          9
+Carisma (baixa)         Aptidão                     1          16          6
+
+Propostas de patrocínio: 434 (8,68 por carreira), de 40 perfis diferentes (o catálogo tem 42). Perfil repetido na mesma carreira: 0.
+
+Textos repetidos na mesma carreira, só nos cartões da Fase 5: 0 (em 0 de 50 carreiras).
+Textos repetidos na mesma carreira, em todos os eventos (com família e mudança): 0 (em 0 de 50 carreiras).
+
+Os cartões da Fase 5 são os eventos encadeados com memória: avulsos, passos de cadeia e propostas de patrocínio; os de
+família e a mudança ficam de fora das contas, menos na última linha de textos repetidos. Cada cartão conta quando
+aparece, antes da resposta do robô (que fica sempre com a primeira escolha). A regra é de 1 a 3 cartões por etapa: etapa
+sem cartão é catálogo sem texto novo para o momento, e uma temporada que perde cartões com o tempo mostra o catálogo se
+esgotando. "No começo do ano" é a média de cartões antes da primeira etapa, da segunda temporada em diante. Uma cadeia
+começa com o primeiro cartão dela e termina quando um desfecho a encerra. "Escolhas no catálogo" conta as escolhas que o
+traço ou a aptidão libera nos dados; "oferecidas", as vezes em que uma delas apareceu num cartão. "Texto repetido" é um
+título, corpo, rótulo de escolha ou desfecho que a mesma carreira viu mais de uma vez: o critério de aceite da fase é
+zero nos cartões da Fase 5, em 15 temporadas. Os exemplos mostram o começo do texto e de que eventos ele veio.
+
+12. METAS, PRÊMIOS, CONQUISTAS E HALL DA FAMA
+
+Meta da etapa                   Oferecidas  Cumpridas  Taxa
+------------------------------  ----------  ---------  ----
+Meta da equipe                        7665       5417   71%
+Olheiro de uma equipe de cima         1770       1027   58%
+Patrocinador pedindo resultado        1960       1225   63%
+Vencer o rival                        1182        631   53%
+
+Metas por etapa disputada: 1,64 (a da equipe sempre, mais até duas).
+
+Prêmio do jogador     Ganhos  Carreiras
+--------------------  ------  ---------
+Piloto do ano             71   38 (76%)
+Revelação                  2     2 (4%)
+Ultrapassagem do ano      41   28 (56%)
+Equipe do ano             54   32 (64%)
+
+Carreiras com pelo menos um prêmio: 43 de 50 (86%).
+Momentos marcantes: primeira vitória em 50; primeiro título em 22; estreia no Grand Prix Mundial em 10; primeira vitória no Grand Prix Mundial em 8; título do Grand Prix Mundial em 7.
+Hall da Fama: a família entrou em 10 de 50 carreiras; pilotos do mundo por carreira: 0,5.
+Conquistas por carreira (das 40): 10,5 em média (de 5 a 21).
+
+Conquista                  Carreiras
+-------------------------  ---------
+Luzes apagadas                    50
+No pódio                          50
+Primeira vitória                  50
+Pole position                     50
+Primeiro título                   22
+Adeus, kart                       49
+No topo da escada                 10
+Hino no pódio                      8
+Título mundial                     7
+Colecionador                      25
+Escada de títulos                  3
+Piloto do ano                     38
+Revelação                          2
+Ultrapassagem do ano              28
+Imortal                           10
+De baixo para cima                 0
+Do interior para o mundo           6
+Milagre na oficina                16
+Dono da chuva                      1
+Do último ao pódio                 1
+Mais piloto que carro              9
+Contra a própria natureza          6
+A família cresce                  41
+O teste                            0
+Passagem de bastão                 0
+Sangue de piloto                   0
+Pais e filhos                      0
+Três gerações no topo              0
+Família de campeões                0
+No muro dos boxes                  0
+A equipe é sua                     0
+Título no comando                  0
+Sonho de garagem                   0
+Olho clínico                       0
+Negócio de família                 0
+Regularidade                       0
+Por um ponto                       2
+Na última volta                   10
+Velha guarda                       0
+Fogo amigo                        31
+
+As metas da etapa são sorteadas na abertura de cada fim de semana: a da equipe sempre; o rival, quando há rivalidade de
+verdade; o olheiro e o patrocinador, por chance. "Cumpridas" conta pela posição de chegada (o rival, terminando à frente
+dele). Os prêmios são os do piloto do jogador no fechamento de cada temporada da amostra (o de equipe, quando a equipe
+dele leva). As conquistas e o Hall da Fama são conferidos no fechamento de cada temporada; com a dinastia, também a cada
+passo da vida de dirigente e da 2ª geração. O robô não escolhe nada para conquistar: as que dependem de escolhas do
+jogador (fundar uma equipe, escalar um filho) quase não aparecem.
+
+13. METAS DE EQUILÍBRIO
+
+Meta                                                Faixa                                                                                  Medido                                  Situação
+--------------------------------------------------  -------------------------------------------------------------------------------------  --------------------------------------  ---------
+Pobre com talento alto chega ao Grand Prix Mundial  50% a 70%                                                                              42,9% (3 de 7 carreiras)                fora
+Talento mediano chega ao Grand Prix Mundial         10% a 25%                                                                              4,5% (1 de 22 carreiras)                fora
+Talento fraco chega ao Grand Prix Mundial           menos de 5%                                                                            0,0% (0 de 10 carreiras)                dentro
+Nota 90+: temporadas com título                     30% a 50%                                                                              66,7% (4 de 6 temporadas)               fora
+Nunca automático (5 ou mais temporadas 90+)         nenhuma carreira com título em todas                                                   0 de 1 carreira                         dentro
+Atributos × posição média                           melhora a cada faixa; correlação até −0,50                                             melhora a cada faixa; correlação −0,71  dentro
+Temporadas seguidas sem porta                       no máximo 2                                                                            2                                       dentro
+2ª geração mais longe, sem ganhar tudo              acima do degrau da 1ª; título em menos de 15% das temporadas; menos de 8 por carreira  sem 2ª geração na amostra               sem dados
+Tempo de uma etapa jogada                           mediana de 2 a 4 minutos; 80% das etapas na faixa                                      mediana de 3 min 20 s; 93,4% na faixa   dentro
+
+Metas dentro da faixa: 5 de 9 · fora: 3 · sem dados nesta amostra: 1.
+
+Renda da família  Talento  Carreiras  Chegaram ao Grand Prix Mundial  Degrau mais alto  Títulos por carreira
+----------------  -------  ---------  ------------------------------  ----------------  --------------------
+Pobre             Fraco            6                        0 (0,0%)              4,00                  0,33
+Pobre             Mediano          8                        0 (0,0%)              5,00                  0,13
+Pobre             Alto             7                       3 (42,9%)              6,14                  1,14
+Média             Fraco            3                        0 (0,0%)              4,33                  0,67
+Média             Mediano          9                        0 (0,0%)              5,22                  0,56
+Média             Alto             6                       3 (50,0%)              6,50                  1,50
+Rica              Fraco            1                        0 (0,0%)              5,00                  1,00
+Rica              Mediano          5                       1 (20,0%)              5,60                  0,20
+Rica              Alto             5                       3 (60,0%)              6,40                  1,20
+Qualquer renda    Fraco           10                        0 (0,0%)              4,20                  0,50
+Qualquer renda    Mediano         22                        1 (4,5%)              5,23                  0,32
+Qualquer renda    Alto            18                       9 (50,0%)              6,33                  1,28
+
+Potencial na criação: mínimo 81 · 1º quartil 87 · mediana 89 · 3º quartil 92 · máximo 97.
+Carreiras por potencial: 81: 1 · 83: 3 · 84: 2 · 85: 3 · 86: 1 · 87: 4 · 88: 7 · 89: 9 · 90: 2 · 91: 2 · 92: 6 · 93: 3 · 94: 1 · 95: 3 · 96: 2 · 97: 1.
+Faixas de talento: fraco até 86 · alto a partir de 91 · mediano entre os dois. Faixas de renda (de 2 a 6): pobre até 3 · rica a partir de 5 · média entre as duas.
+
+Perfil do piloto  Carreiras  Potencial  Fraco  Mediano  Alto
+----------------  ---------  ---------  -----  -------  ----
+Talento natural          19    89 a 97      0        4    15
+Piloto técnico           14    81 a 90      8        6     0
+Lutador                  17    85 a 93      2       12     3
+
+Temporadas de piloto na nota × resultado: 750 (só as da amostra: uma geração).
+
+Nota no começo da temporada  Temporadas  Posição média  Entre os 3  Com título
+---------------------------  ----------  -------------  ----------  ----------
+Abaixo de 70                        193           14,2        1,0%        0,0%
+De 70 a 75                          115            7,6       15,7%        0,9%
+De 75 a 80                          149            6,2       25,5%        5,4%
+De 80 a 85                          206            7,5       18,4%        3,4%
+De 85 a 90                           81            5,2       44,4%       18,5%
+De 90 a 95                            6            1,7       83,3%       66,7%
+95 ou mais                            0              -           -           -
+
+Vantagem sobre o grid  Temporadas  Posição média  Entre os 3  Com título
+---------------------  ----------  -------------  ----------  ----------
+Até −5                         78           16,7        0,0%        0,0%
+De −5 a 0                      91           13,3        0,0%        0,0%
+De 0 a 5                      248            9,0        5,2%        0,4%
+De 5 a 10                     296            5,5       35,8%        9,1%
+De 10 a 15                     36            4,1       47,2%       19,4%
+Acima de 15                     1            2,0      100,0%        0,0%
+
+Correlação de postos (Spearman) entre a vantagem sobre o grid e a posição final: −0,71. A posição média melhora a cada faixa de vantagem com pelo menos 30 temporadas: sim.
+Nota 90+: 6 temporadas, 4 com título (1ª geração: 6 temporadas, 66,7% com título).
+Nunca automático: 1 carreira com 5 ou mais temporadas 90+; com título em todas elas: 0. Maior sequência de títulos seguidos numa carreira: 3. Na faixa mais alta (95 ou mais): 0 temporadas.
+
+Tempo de uma etapa jogada      Etapas  10% mais curtas     Mediana  10% mais longas  Na faixa  Passos  Corrida  Lances  Cartões
+-----------------------------  ------  ---------------  ----------  ---------------  --------  ------  -------  ------  -------
+Todas as categorias              7665       3 min 00 s  3 min 20 s       4 min 00 s     93,4%    65 s     67 s    33 s     43 s
+Campeonato Regional de Kart      3115       3 min 00 s  3 min 20 s       3 min 50 s     93,4%    61 s     67 s    33 s     43 s
+Campeonato Brasileiro de Kart    1540       3 min 00 s  3 min 20 s       3 min 50 s     93,9%    61 s     67 s    33 s     43 s
+Campeonato Mundial de Kart        180       3 min 00 s  3 min 20 s       3 min 50 s     95,0%    61 s     67 s    34 s     41 s
+Fórmula Júnior                   1110       3 min 10 s  3 min 30 s       4 min 00 s     93,8%    71 s     68 s    32 s     42 s
+Fórmula Sprint                    920       3 min 10 s  3 min 30 s       4 min 00 s     92,7%    71 s     67 s    33 s     42 s
+Fórmula Elite                     492       3 min 10 s  3 min 30 s       4 min 00 s     94,3%    71 s     67 s    33 s     43 s
+Grand Prix Mundial                308       3 min 10 s  3 min 30 s       4 min 00 s     89,6%    71 s     70 s    30 s     41 s
+
+As faixas e os cortes desta seção estão em BALANCE_TARGETS (src/config/balance.ts): mexer lá muda o que conta como
+"dentro" e "fora", não o jogo. "Sem dados" é a meta que esta amostra não tem como medir (nenhuma carreira no grupo, uma
+geração só). As três primeiras metas e a grade de renda e talento contam as carreiras da 1ª geração nas temporadas da
+amostra, como a seção 4: chegar ao Grand Prix Mundial é disputar uma temporada lá. "Talento" é o potencial do piloto na
+criação (o do perfil mais o bônus do nascimento, sem o bônus de talento do simulador); "renda", a soma das faixas de
+renda da mãe e do pai. O perfil dá a base do potencial e o nascimento soma ou tira até 5 pontos: a tabela dos perfis
+mostra quantas carreiras de cada um caem em cada faixa. A nota × resultado conta as temporadas de piloto das duas
+gerações, a 1ª com a vida de piloto inteira (com --generations 1, só as temporadas da amostra): a nota é a geral no
+começo da temporada, e a vantagem sobre o grid é ela menos o nível médio dos pilotos da categoria (a nota sozinha se
+confunde com a categoria, porque quem melhora sobe de degrau; por isso a meta de atributos olha a vantagem). "Entre os
+3" e "com título" são as parcelas das temporadas terminadas no pódio do campeonato e em 1º. "Nunca automático" olha cada
+geração de cada carreira como uma carreira de piloto. As temporadas sem porta e a 2ª geração repetem as medidas das
+seções 8 e 11. O tempo de uma etapa jogada é uma estimativa para cada etapa disputada nas temporadas da amostra (etapa
+sem o piloto, por lesão ou suspensão, fica de fora): os passos do fim de semana (abrir, treino, classificação,
+estratégia de pneus onde há parada, resultado, mensagens e classificação), a corrida na tela em 1× com as voltas que ela
+teve, a decisão de cada lance e a leitura de cada cartão que a etapa deixou; os segundos de cada passo estão em
+ROUND_PACING, no mesmo arquivo. Quem abandona assiste até a volta do abandono e pula para o resultado. As quatro últimas
+colunas são as médias de cada parcela: é por elas que se vê onde cortar quando a etapa passa da faixa.

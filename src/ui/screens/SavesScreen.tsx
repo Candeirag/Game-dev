@@ -3,15 +3,15 @@ import { feedback } from '../feedback/feedback';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardPaste, Copy, Download, FileUp } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID } from '@/domain/categoryNames';
-import { SAVE_SLOTS, type OriginalCopyInfo, type SaveSlotId } from '@/persistence/saveService';
+import { SAVE_SLOTS, SLOT_LABELS, isPremiumSlot, type OriginalCopyInfo, type SaveSlotId } from '@/persistence/saveService';
 import { deliverTextFile } from '@/platform/exportFile';
 import { isNativeApp } from '@/platform/native';
 import { useGameStore } from '@/store/gameStore';
+import { usePremium } from '@/store/shopStore';
 import { Button, Card, cx, PageHeader } from '@/ui/kit';
 import { ExportReminder } from '../components/SaveNotices';
 import { formatDateTime } from '../format';
 
-const SLOT_LABELS: Record<SaveSlotId, string> = { auto: 'Save automático', slot1: 'Slot 1', slot2: 'Slot 2', slot3: 'Slot 3' };
 const STORAGE_LABELS = {
   device: 'Armazenamento do aparelho',
   indexeddb: 'IndexedDB do navegador',
@@ -22,6 +22,9 @@ const STORAGE_LABELS = {
 export function SavesScreen() {
   const { slots, storage, refreshSlots, saveToSlot, loadSlot, removeSlot, exportJson, importJson, markExported, career } = useGameStore();
   const { originalCopies, refreshOriginalCopies, exportOriginalCopy } = useGameStore();
+  // Os slots a mais são do premium (flag e compra no aparelho). Sem o direito, um slot a mais vazio não
+  // aparece e "Salvar aqui" some dos que têm carreira; carregar, exportar e apagar continuam valendo.
+  const extraSlots = usePremium();
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -103,6 +106,8 @@ export function SavesScreen() {
             {SAVE_SLOTS.map((id) => {
               const slot = slots.find((s) => s.slot === id);
               const empty = !slot || slot.status === 'empty';
+              const locked = isPremiumSlot(id) && !extraSlots;
+              if (locked && empty) return null;
               const summary = slot?.status === 'ok' ? slot.summary : undefined;
               return (
                 // Slot vazio cabe numa linha; com carreira, o resumo fica em cima e os botões embaixo (ou ao lado, quando há largura).
@@ -124,9 +129,14 @@ export function SavesScreen() {
                       {slot?.status === 'corrupted' && <span className="text-gold-400">Danificado: {slot.error}</span>}
                       {slot?.status === 'newer' && <span className="text-gold-400">{slot.error}</span>}
                     </div>
+                    {locked && (
+                      <div className="text-xs text-ink-400">Espaço do Dinastia: carregar e apagar continuam valendo; salvar aqui faz parte do Dinastia.</div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    {id !== 'auto' && <Button onClick={() => void run(() => saveToSlot(id), `Carreira salva em ${SLOT_LABELS[id]}.`)}>Salvar aqui</Button>}
+                    {id !== 'auto' && !locked && (
+                      <Button onClick={() => void run(() => saveToSlot(id), `Carreira salva em ${SLOT_LABELS[id]}.`)}>Salvar aqui</Button>
+                    )}
                     <Button
                       disabled={empty || slot?.status === 'newer'}
                       onClick={() =>

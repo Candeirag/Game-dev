@@ -29,7 +29,7 @@ import { computeDriverStandings } from '../championship/standings';
 import { addRoundStoryEvents } from '../story/select';
 import { markSeen } from '../story/memory';
 import { createRng, hashSeed } from '../rng';
-import { conditionAfterRace, recoverInjury, rollInjury } from './condition';
+import { conditionAfterRace, recoverInjury, rollInjury, shortenInjury } from './condition';
 import { INTENSITY_GAIN, developAfterRound, type AttributeDelta } from './development';
 import { LIFESTYLE_RULES } from '@/data/assets';
 import { partnerMoraleEffect } from '../dynasty/family';
@@ -38,7 +38,7 @@ import { pressureRound } from '../dynasty/surname';
 import { hasPersonalProperty, settleAssetsRound } from '../economy/assets';
 import { post, settleRound } from './economy';
 import { economyTrainingFactor } from './hubs';
-import { BIRTH, HISTORY_LIMITS } from '@/config/balance';
+import { BIRTH, HISTORY_LIMITS, INJURY_RULES } from '@/config/balance';
 import { birthTrainingFactor, interiorWeighs, sponsorSatisfactionBonus } from '../birth/effects';
 import { moveEventFor } from '../birth/move';
 import { revealTraits } from '../birth/reveal';
@@ -132,7 +132,7 @@ export function applyRoundEffects(input: CareerState, record: RoundRecord, gridD
     let injury = recoverInjury(d.injury, !raced);
     if (e?.injured) injury = rollInjury(hashSeed(career.seed, season, round, 'injury', d.id));
     // Com um parceiro da área da saúde, a recuperação do jogador leva uma etapa a menos.
-    if (d.isPlayer && healthPartner && e?.injured && injury) injury = { ...injury, roundsRemaining: Math.max(1, injury.roundsRemaining - 1) };
+    if (d.isPlayer && healthPartner && e?.injured && injury) injury = shortenInjury(injury, INJURY_RULES.HEALTH_PARTNER_ROUNDS);
     if (d.isPlayer) {
       if (lifeMorale !== 0) condition = { ...condition, morale: clamp(condition.morale + lifeMorale) };
       // Intensidade do treino: o leve recupera a fase; o intenso desgasta e pode lesionar.

@@ -20,15 +20,16 @@ Abra o endereço mostrado no terminal (normalmente http://localhost:5173).
 
 ### Outros comandos
 
-| Comando             | O que faz                                                                                                                                                                                                                                                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`     | Checa os tipos e gera o build de produção em `dist/`                                                                                                                                                                                                                                                                                            |
-| `npm run preview`   | Serve o build de produção localmente                                                                                                                                                                                                                                                                                                            |
-| `npm test`          | Roda os testes automatizados (Vitest, mais de 350); leva cerca de 30 segundos                                                                                                                                                                                                                                                                   |
-| `npm run typecheck` | Só a checagem de tipos                                                                                                                                                                                                                                                                                                                          |
-| `npm run sim`       | Simulador sem interface: joga carreiras com o robô e imprime o relatório de equilíbrio (posição por categoria, caixa por temporada, idade em cada degrau, carreiras que chegam ao topo, títulos e temporadas sem vaga). `npm run sim -- --seeds 50 --seasons 15` é o padrão e leva cerca de 25 s; `--help` lista as opções                      |
-| `npm run calibrate` | Imprime os relatórios de balanceamento (carreiras, vidas inteiras, equipes, investimentos em 40 temporadas, saúde do mundo em 60 temporadas) e roda os testes de estresse (vidas com políticas variadas e um "macaco" que aperta botões ao acaso); leva cerca de 6 minutos (no Windows: `set CALIBRATE=1 && npx vitest run --reporter=verbose`) |
-| `npm run bench`     | Mede o desempenho do motor e dos saves                                                                                                                                                                                                                                                                                                          |
+| Comando               | O que faz                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`       | Checa os tipos e gera o build de produção em `dist/`                                                                                                                                                                                                                                                                                                                                                 |
+| `npm run build:teste` | O build de teste: o mesmo jogo, com a loja, o premium e os anúncios ligados e a loja simulada (nada é cobrado), em `dist/`                                                                                                                                                                                                                                                                           |
+| `npm run preview`     | Serve o build de produção localmente                                                                                                                                                                                                                                                                                                                                                                 |
+| `npm test`            | Roda os testes automatizados (Vitest, mais de 350); leva cerca de 30 segundos                                                                                                                                                                                                                                                                                                                        |
+| `npm run typecheck`   | Só a checagem de tipos                                                                                                                                                                                                                                                                                                                                                                               |
+| `npm run sim`         | Simulador sem interface: joga carreiras com o robô e imprime o relatório de equilíbrio (posição por categoria, caixa por temporada, idade em cada degrau, carreiras que chegam ao topo, títulos e temporadas sem vaga). `npm run sim -- --seeds 50 --seasons 15` é o padrão e leva cerca de 25 s; `--origin <id>` joga todas as carreiras com uma origem da versão premium; `--help` lista as opções |
+| `npm run calibrate`   | Imprime os relatórios de balanceamento (carreiras, vidas inteiras, equipes, investimentos em 40 temporadas, saúde do mundo em 60 temporadas) e roda os testes de estresse (vidas com políticas variadas e um "macaco" que aperta botões ao acaso); leva cerca de 6 minutos (no Windows: `set CALIBRATE=1 && npx vitest run --reporter=verbose`)                                                      |
+| `npm run bench`       | Mede o desempenho do motor e dos saves                                                                                                                                                                                                                                                                                                                                                               |
 
 O build usa caminhos relativos, então a pasta `dist/` funciona em qualquer servidor estático.
 
@@ -37,7 +38,7 @@ O build usa caminhos relativos, então a pasta `dist/` funciona em qualquer serv
 - **Sete categorias:** Kart Regional, Nacional e Internacional, Fórmula Júnior, Fórmula Sprint, Fórmula Elite e Grand Prix Mundial, cada uma com as próprias regras de corrida, custos e exigências.
 - **Promoção por mérito:** licença (pontos pela posição final), reputação, experiência, idade, dinheiro e uma equipe interessada.
 - **Contratos:** duração, salário, custo da vaga, bônus, multa rescisória e cláusula de desempenho; propostas no fim do ano, negociação com margem e paciência, renovação e rescisão; mercado de pilotos entre as temporadas.
-- **Nascimento sorteado:** família (cidade, profissão dos pais e quanto podem ajudar), cinco aptidões de corpo e mente ligadas aos atributos e três talentos ou defeitos ocultos, revelados pela pista; quem nasce no interior começa na equipe menor e decide cedo a mudança para São Paulo. As outras origens aparecem com cadeado (versão premium, ainda sem compra).
+- **Nascimento sorteado:** família (cidade, profissão dos pais e quanto podem ajudar), cinco aptidões de corpo e mente ligadas aos atributos e três talentos ou defeitos ocultos, revelados pela pista; quem nasce no interior começa na equipe menor e decide cedo a mudança para São Paulo. As outras origens (família de piloto, de empresários, de mecânicos, nascer em outro país) ficam com a versão premium.
 - **Piloto:** nove atributos, treino com foco e intensidade, fase, confiança e moral, lesões e recuperação, envelhecimento e declínio.
 - **Corrida:** classificação (eliminatória no Grand Prix Mundial), largada, ultrapassagens e defesa, erros e acidentes, danos, quebras, safety car, safety car virtual, bandeira vermelha, punições, clima que muda durante a prova, compostos de pneu, desgaste, paradas, estratégia e combustível.
 - **Corrida visual:** a corrida acontece num circuito visto de cima, com os carros (pintura de cada equipe, capacete e número de cada piloto) andando no tempo real da simulação: largada com luzes, disputas lado a lado, ultrapassagens, paradas no pit lane, rodadas, abandonos, safety car, bandeira vermelha com relargada e chuva. Há torre de tempos, câmera geral ou acompanhando um carro, pausa e velocidades de 1× a 8×.
@@ -50,6 +51,7 @@ O build usa caminhos relativos, então a pasta `dist/` funciona em qualquer serv
 - **Eventos:** entrevistas, polêmicas, rivalidades, investigações, protestos, problemas contratuais, pressão de patrocinadores, imprevistos, vida em família e decisões de gestão, todos com consequências sobre os outros sistemas.
 - **Família e dinastia:** relacionamento, casamento e divórcio, filhos com personalidade e talento herdado em parte, formação no kart, carreira própria dos filhos (que você pode bancar) e linhagem.
 - **Aposentadoria e gestão:** ao parar de correr, você investe, aceita o comando de uma equipe, compra uma ou funda a sua. Decide pilotos, equipe técnica, departamentos, instalações, patrocinadores e a pesquisa do carro (aerodinâmica, chassi, motor, suspensão e fabricação), dentro do regulamento de cada categoria.
+- **Versão premium, loja e anúncios (Fase 9, prontas e desligadas):** premium "Dinastia" (origem e país, nascimentos a mais da mesma semente, desafios e desafio semanal, sem anúncio entre temporadas, seis slots), visual (capacete, macacão, pintura, número, comemoração e coleções), anúncios com recompensa opcionais, anúncio curto entre temporadas e pacotes de dinheiro do jogo com limite de três por save. Controle dos responsáveis com PIN, privacidade e "Restaurar compras" em Ajustes. Nada pago é sorteado. Tudo só aparece no build de teste, com a loja simulada: nada é cobrado.
 - **Morte e sucessão:** o personagem envelhece e morre; um herdeiro assume nas pistas ou nos negócios, com herança, imposto e a equipe da família. O save nunca acaba.
 
 ## Como jogar
@@ -71,7 +73,7 @@ O painel traz uma lista de primeiros passos, e a tela "Como jogar" resume as reg
 
 Dicas:
 
-- Cada carreira começa com um nascimento sorteado: cidade, profissão dos pais, quanto a família pode ajudar, cinco aptidões de corpo e mente e três talentos ou defeitos ocultos, que a pista revela. Dá para sortear de novo três vezes antes de começar.
+- Cada carreira começa com um nascimento sorteado: cidade, profissão dos pais, quanto a família pode ajudar, cinco aptidões de corpo e mente e três talentos ou defeitos ocultos, que a pista revela. Dá para sortear de novo três vezes antes de começar (a versão premium mostra mais nascimentos e deixa escolher entre eles).
 - No começo, o dinheiro é curto: a família ajuda pouco e por poucos anos, e bons resultados atraem patrocinadores maiores. Uma categoria cara sem patrocínio vira dívida.
 - Terminar entre os três primeiros dá bolsa na vaga do degrau de cima.
 - Do Kart Brasileiro dá para ir direto para a Fórmula Júnior.
@@ -93,24 +95,29 @@ Os testes travam o comportamento do jogo: a simulação com semente fixa é comp
 ### Saves
 
 - **Save automático** depois de cada sessão e de cada decisão.
-- **Três slots manuais**, mais exportação e importação de arquivo `.json`.
+- **Três slots manuais** (seis com a versão premium; um slot extra já gravado continua abrindo sem ela), mais exportação e importação de arquivo `.json`.
 - Cada save é validado (estrutura, consistência e checksum) ao ser gravado e ao ser carregado, e a versão anterior do slot fica como cópia de segurança.
 - **Saves das fases anteriores continuam funcionando:** são convertidos ao abrir, mantendo o piloto, os resultados, o dinheiro, o contrato e o histórico, com os sistemas novos no estado inicial. Uma carreira encerrada na Fase 2 pode voltar como dirigente.
-- **O formato do save tem versão** (hoje, a 6). Um save antigo passa por todas as migrações, uma a uma, até a versão atual; um save gravado por uma versão mais nova do jogo não é aberto nem substituído pela cópia de segurança: o jogo pede para atualizar. Quando um save antigo é convertido, o original fica guardado intacto no aparelho (tela Saves, "Cópias de formatos anteriores") e pode ser exportado para a versão que o gravou.
+- **O formato do save tem versão** (hoje, a 13). Um save antigo passa por todas as migrações, uma a uma, até a versão atual; um save gravado por uma versão mais nova do jogo não é aberto nem substituído pela cópia de segurança: o jogo pede para atualizar. Quando um save antigo é convertido, o original fica guardado intacto no aparelho (tela Saves, "Cópias de formatos anteriores") e pode ser exportado para a versão que o gravou.
 - **Corrida interrompida:** a corrida ao vivo não entra no save, mas o navegador guarda os comandos dados a cada volta. Se a página recarrega no meio da prova, o jogo oferece "Continuar de onde parou" ou "Ver resultado"; a corrida é refeita com os mesmos comandos e dá no mesmo.
 - **No aplicativo**, os saves ficam em arquivos do próprio aparelho (não no navegador), entram no backup do sistema e a exportação abre a folha de compartilhamento (salvar em Arquivos, enviar por mensagem ou e-mail).
 - No navegador, os saves moram nele, que pode apagá-los: a tela Saves e o fechamento de cada temporada lembram de exportar o `.json` e mostram a data da última exportação. Se o navegador bloquear a gravação, o jogo segue na memória e avisa que o progresso será perdido ao fechar.
 
+### Loja em modo de teste
+
+`npm run build:teste` e `npm run preview` abrem o jogo com a monetização ligada e a loja simulada: a compra abre uma folha "Loja de teste" com Confirmar, Cancelar, "Simular pagamento pendente" e "Simular falha", e o anúncio é uma tela do próprio jogo marcada "Anúncio de teste". Em Ajustes, o painel "Modo de teste" simula estorno, aprova pagamento pendente, escolhe a faixa de idade que a loja informaria e limpa as compras do aparelho. Para o aparelho, `npm run app:sync:teste`. Nada é cobrado enquanto `STORE_MODE` (`src/config/store.ts`) for `'sandbox'`; o que falta para ligar as lojas de verdade está em [docs/fase-9/pendencias.md](docs/fase-9/pendencias.md).
+
 ## Aplicativo (Android e iOS)
 
-O jogo vira aplicativo com o [Capacitor](https://capacitorjs.com): o build de produção vai dentro do aplicativo e nada vem da rede. A tela fica travada na horizontal, em tela cheia, respeitando o recorte da câmera e a barra de gestos.
+O jogo vira aplicativo com o [Capacitor](https://capacitorjs.com): o build de produção vai dentro do aplicativo e o jogo funciona inteiro sem conexão: nenhuma imagem, fonte ou dado vem da rede. Só o que depende das lojas usa a rede, e só quando estiver ligado (compras, anúncios e ranking; hoje tudo no modo de teste, sem falar com loja nenhuma: ver [docs/fase-9/plataforma.md](docs/fase-9/plataforma.md)). A tela fica travada na horizontal, em tela cheia, respeitando o recorte da câmera e a barra de gestos.
 
-| Comando               | O que faz                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm run app:sync`    | Faz o build e copia para os projetos `android/` e `ios/`.                                       |
-| `npm run app:android` | O mesmo, e abre o projeto no Android Studio (precisa do Android Studio e do SDK do Android 36). |
-| `npm run app:ios`     | O mesmo, e abre o projeto no Xcode (precisa de um Mac com uma versão recente do Xcode).         |
-| `npm run app:icons`   | Regenera o ícone e a tela de abertura provisórios.                                              |
+| Comando                  | O que faz                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `npm run app:sync`       | Faz o build e copia para os projetos `android/` e `ios/`.                                       |
+| `npm run app:android`    | O mesmo, e abre o projeto no Android Studio (precisa do Android Studio e do SDK do Android 36). |
+| `npm run app:ios`        | O mesmo, e abre o projeto no Xcode (precisa de um Mac com uma versão recente do Xcode).         |
+| `npm run app:sync:teste` | O mesmo, com o build de teste (loja simulada).                                                  |
+| `npm run app:icons`      | Regenera o ícone e a tela de abertura provisórios.                                              |
 
 Para testar num aparelho: rode `npm run app:android` ou `npm run app:ios`, conecte o aparelho (ou escolha um emulador) e use o botão de executar do Android Studio ou do Xcode. Antes de publicar é preciso trocar o identificador provisório (`appId` em `capacitor.config.ts`, e nos projetos nativos), assinar o aplicativo e substituir o ícone e a abertura; a lista das imagens que faltam está em [ASSETS.md](ASSETS.md).
 
@@ -131,10 +138,13 @@ src/
     dynasty/      família, carreira dos filhos, morte e sucessão
     management/   gestão de equipe, pesquisa e modo dirigente
     events/       eventos dinâmicos e seus efeitos
+    shop/         pacotes de dinheiro do jogo e recompensas de anúncio (Fase 9)
+    challenges/   desafios e desafio semanal (Fase 9)
     world/        geração de grids
-  persistence/  IndexedDB, checksum, integridade, migrações e saves
-  config/       configuração de balanceamento e feature flags (premium, anúncios, conquistas da loja; tudo desligado)
-  store/        Zustand (camada fina sobre o motor + autosave)
+  persistence/  IndexedDB, checksum, integridade, migrações e saves; compras do aparelho e responsáveis (fora do save)
+  config/       configuração de balanceamento e feature flags (premium, anúncios, conquistas da loja, loja; tudo desligado) e da loja (`store.ts`)
+  store/        Zustand (camada fina sobre o motor + autosave) e a store da loja
+  platform/     o que muda no aplicativo: saves em arquivos, vibração e as pontes da loja, dos anúncios e do sinal de idade
   ui/           telas, componentes e layout
     race/         corrida visual: canvas, pintura dos carros, torre de tempos, controles
   assets/race/  sprites vistos de cima: um veículo por categoria, safety car e cenário
@@ -150,6 +160,8 @@ Documentação detalhada:
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): camadas, motor de corrida, fluxo de dados, determinismo, persistência, compatibilidade de saves e como estender.
 - [GAME_DESIGN.md](GAME_DESIGN.md): todas as regras e fórmulas, tabelas de balanceamento, limitações e próximos passos.
+- [docs/legal/](docs/legal/): rascunhos da Política de Privacidade, dos Termos de Uso e dos formulários de privacidade das lojas (com `[PREENCHER]`; precisam de revisão jurídica).
+- [docs/fase-9/pendencias.md](docs/fase-9/pendencias.md): o que falta configurar nas lojas e o que precisa de advogado ou contador antes de cobrar de verdade.
 
 ## Sobre a pasta `legacy/simdev`
 

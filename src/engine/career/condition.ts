@@ -6,6 +6,7 @@
  * equipamento (a meta da equipe). Os efeitos na pista estão em
  * simulation/performance.ts (conditionEffects).
  */
+import { INJURY_RULES } from '@/config/balance';
 import type { Condition, Driver, Injury, RaceEntryResult } from '@/domain/schemas';
 import { createRng } from '../rng';
 
@@ -67,18 +68,25 @@ const INJURIES: Record<Injury['severity'], readonly string[]> = {
 /**
  * Lesão sofrida em um acidente. 65% são leves (1 a 2 etapas de recuperação; o
  * piloto pode correr com perda de rendimento) e 35% são graves (2 a 5 etapas
- * fora).
+ * fora). Os números estão em `INJURY_RULES` (`src/config/balance.ts`).
  */
 export function rollInjury(seed: number): Injury {
   const rng = createRng(seed);
-  const serious = rng.next() < 0.35;
+  const serious = rng.next() < INJURY_RULES.SERIOUS_SHARE;
   const severity: Injury['severity'] = serious ? 'serious' : 'minor';
   const list = INJURIES[severity];
-  return {
-    description: list[Math.floor(rng.next() * list.length)] ?? 'Lesão',
-    severity,
-    roundsRemaining: serious ? 2 + Math.floor(rng.next() * 4) : 1 + Math.floor(rng.next() * 2),
-  };
+  const description = list[Math.floor(rng.next() * list.length)] ?? 'Lesão';
+  const [shortest, longest] = serious ? INJURY_RULES.SERIOUS_ROUNDS : INJURY_RULES.MINOR_ROUNDS;
+  return { description, severity, roundsRemaining: shortest + Math.floor(rng.next() * (longest - shortest + 1)) };
+}
+
+/**
+ * Encurta uma lesão em `rounds` etapas, sem nunca baixar de `INJURY_RULES.MIN_ROUNDS`: é a conta do
+ * parceiro da área da saúde e da recuperação mais rápida (Fase 9). Quem cura de vez é o tempo
+ * (`recoverInjury`).
+ */
+export function shortenInjury(injury: Injury, rounds: number): Injury {
+  return { ...injury, roundsRemaining: Math.max(INJURY_RULES.MIN_ROUNDS, injury.roundsRemaining - rounds) };
 }
 
 /** Avança a recuperação em uma etapa. `rested` indica que o piloto não correu. */

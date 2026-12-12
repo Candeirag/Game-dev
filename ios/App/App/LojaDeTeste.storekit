@@ -1,0 +1,332 @@
+{
+  "identifier": "A9F1C200",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "24.90",
+      "familyShareable": false,
+      "internalID": "A9F1C201",
+      "localizations": [
+        {
+          "description": "A versão completa do jogo, numa compra só. O caminho até o topo continua o mesmo de quem joga de graça.",
+          "displayName": "Dinastia",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "premium_dinastia",
+      "referenceName": "Dinastia",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C202",
+      "localizations": [
+        {
+          "description": "Metade verde-mar, metade branca, com um fio azul-escuro.",
+          "displayName": "Capacete Maré",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "capacete_mare",
+      "referenceName": "Capacete Maré",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C203",
+      "localizations": [
+        {
+          "description": "Grafite com chamas laranja e pontas amarelas.",
+          "displayName": "Capacete Brasa",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "capacete_brasa",
+      "referenceName": "Capacete Brasa",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C204",
+      "localizations": [
+        {
+          "description": "Xadrez preto e branco, com um toque de vermelho.",
+          "displayName": "Capacete Bandeirada",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "capacete_bandeirada",
+      "referenceName": "Capacete Bandeirada",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C205",
+      "localizations": [
+        {
+          "description": "Violeta escuro cortado por uma faixa verde-clara.",
+          "displayName": "Capacete Boreal",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "capacete_boreal",
+      "referenceName": "Capacete Boreal",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C206",
+      "localizations": [
+        {
+          "description": "Verde-mar de um lado, branco do outro.",
+          "displayName": "Macacão Maré",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "macacao_mare",
+      "referenceName": "Macacão Maré",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C207",
+      "localizations": [
+        {
+          "description": "Grafite com chamas laranja.",
+          "displayName": "Macacão Brasa",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "macacao_brasa",
+      "referenceName": "Macacão Brasa",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.90",
+      "familyShareable": false,
+      "internalID": "A9F1C208",
+      "localizations": [
+        {
+          "description": "Violeta escuro com uma faixa verde-clara.",
+          "displayName": "Macacão Boreal",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "macacao_boreal",
+      "referenceName": "Macacão Boreal",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "6.90",
+      "familyShareable": false,
+      "internalID": "A9F1C209",
+      "localizations": [
+        {
+          "description": "Verde-mar e branco, meio a meio. Vale para o kart e para o carro.",
+          "displayName": "Pintura Maré",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "pintura_mare",
+      "referenceName": "Pintura Maré",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "6.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20A",
+      "localizations": [
+        {
+          "description": "Grafite com chamas laranja saindo do bico. Vale para o kart e para o carro.",
+          "displayName": "Pintura Brasa",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "pintura_brasa",
+      "referenceName": "Pintura Brasa",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "6.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20B",
+      "localizations": [
+        {
+          "description": "Xadrez preto e branco com detalhes em vermelho. Vale para o kart e para o carro.",
+          "displayName": "Pintura Bandeirada",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "pintura_bandeirada",
+      "referenceName": "Pintura Bandeirada",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "6.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20C",
+      "localizations": [
+        {
+          "description": "Violeta escuro com uma faixa verde-clara de ponta a ponta. Vale para o kart e para o carro.",
+          "displayName": "Pintura Boreal",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "pintura_boreal",
+      "referenceName": "Pintura Boreal",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20D",
+      "localizations": [
+        {
+          "description": "Escolha o número que vai no carro, de 2 a 99.",
+          "displayName": "Número à escolha",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "numero_a_escolha",
+      "referenceName": "Número à escolha",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20E",
+      "localizations": [
+        {
+          "description": "Confete colorido caindo na tela de comemoração.",
+          "displayName": "Chuva de confete",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "comemoracao_confete",
+      "referenceName": "Chuva de confete",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.90",
+      "familyShareable": false,
+      "internalID": "A9F1C20F",
+      "localizations": [
+        {
+          "description": "Faíscas douradas subindo pela tela de comemoração.",
+          "displayName": "Faíscas douradas",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "comemoracao_faiscas",
+      "referenceName": "Faíscas douradas",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.90",
+      "familyShareable": false,
+      "internalID": "A9F1C210",
+      "localizations": [
+        {
+          "description": "A bandeira quadriculada tremulando na tela de comemoração.",
+          "displayName": "Bandeira quadriculada",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "comemoracao_bandeira",
+      "referenceName": "Bandeira quadriculada",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "12.90",
+      "familyShareable": false,
+      "internalID": "A9F1C211",
+      "localizations": [
+        {
+          "description": "O capacete, o macacão e a pintura Maré.",
+          "displayName": "Coleção Maré",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "colecao_mare",
+      "referenceName": "Coleção Maré",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "12.90",
+      "familyShareable": false,
+      "internalID": "A9F1C212",
+      "localizations": [
+        {
+          "description": "O capacete, o macacão e a pintura Brasa.",
+          "displayName": "Coleção Brasa",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "colecao_brasa",
+      "referenceName": "Coleção Brasa",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "19.90",
+      "familyShareable": false,
+      "internalID": "A9F1C213",
+      "localizations": [
+        {
+          "description": "Dinheiro do jogo: metade do preço da vaga mais cara da categoria em que a carreira está.",
+          "displayName": "Investimento",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "investimento",
+      "referenceName": "Investimento",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "34.90",
+      "familyShareable": false,
+      "internalID": "A9F1C214",
+      "localizations": [
+        {
+          "description": "Dinheiro do jogo: o preço da vaga mais cara da categoria em que a carreira está.",
+          "displayName": "Investimento grande",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "investimento_grande",
+      "referenceName": "Investimento grande",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "59.90",
+      "familyShareable": false,
+      "internalID": "A9F1C215",
+      "localizations": [
+        {
+          "description": "Dinheiro do jogo: 2 vezes o preço da vaga mais cara da categoria em que a carreira está.",
+          "displayName": "Patrocinador da família",
+          "locale": "pt_BR"
+        }
+      ],
+      "productID": "patrocinador_da_familia",
+      "referenceName": "Patrocinador da família",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "pt_BR",
+    "_storefront": "BRA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

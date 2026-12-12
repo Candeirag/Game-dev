@@ -168,6 +168,7 @@ export const LEDGER_LABELS: Record<import('./schemas').LedgerKey, string> = {
   investor: 'Investidor',
   crowdfund: 'Vaquinha da cidade',
   transition: 'Ano de transição',
+  'store-investment': 'Investimento comprado na loja',
 };
 
 export const ROLE_LABELS: Record<import('./schemas').DriverRole, string> = {

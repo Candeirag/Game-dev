@@ -2,7 +2,7 @@
 import { accessSync, constants, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { counted } from '@/domain/text';
-import { CAREER_SCHEMA_VERSION } from '@/domain/schemas';
+import { BIRTH_ORIGINS, CAREER_SCHEMA_VERSION } from '@/domain/schemas';
 import type { MomentPolicy } from './policy';
 import { SIM_DYNASTY } from './dynasty';
 import { MAX_DEFAULT_JOBS, MAX_JOBS, defaultJobs, runParallel } from './parallel';
@@ -47,6 +47,9 @@ Uso: npm run sim -- [opções]
   --generations N  gerações por carreira: 1 (só as temporadas pedidas) ou 2 (depois delas, a
                    carreira segue até a 2ª geração e o relatório ganha a seção 11; padrão: ${DEFAULT_SIM_OPTIONS.generations}).
                    Com 2, --seasons vai até ${MAX_DYNASTY_SEASONS}
+  --origin O       origem da família de todas as carreiras: ${BIRTH_ORIGINS.join(', ')}
+                   (padrão: ${DEFAULT_SIM_OPTIONS.origin}, a família humilde do jogo grátis; as outras servem para
+                   comparar com ela, de preferência com --generations 1)
   --jobs N         carreiras simuladas ao mesmo tempo, de 1 a ${MAX_JOBS} (padrão: os núcleos da
                    máquina, até ${MAX_DEFAULT_JOBS}; 1 = uma de cada vez, sem trabalhadores). Só muda o
                    tempo: o relatório e o JSON saem iguais com qualquer valor
@@ -107,6 +110,11 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       const generations = GENERATIONS.find((g) => String(g) === text);
       if (!generations) throw new Error(`${name} precisa ser ${GENERATIONS.join(' ou ')} (veio "${text}").`);
       options.generations = generations;
+    } else if (name === '--origin') {
+      const text = value();
+      const origin = BIRTH_ORIGINS.find((o) => o === text);
+      if (!origin) throw new Error(`${name} precisa ser ${BIRTH_ORIGINS.slice(0, -1).join(', ')} ou ${BIRTH_ORIGINS.at(-1)} (veio "${text}").`);
+      options.origin = origin;
     } else if (name === '--json') options.json = true;
     else if (name === '--out') options.out = value();
     else if (name === '--help' || name === '-h') options.help = true;

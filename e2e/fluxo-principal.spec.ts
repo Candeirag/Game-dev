@@ -4,7 +4,7 @@
  * barra fixa), concluir a etapa e recarregar a página para abrir o save automático.
  */
 import { expect, test } from '@playwright/test';
-import { NOMES_ANTIGOS, SAVES, abrirSave, irPara, responderLance, responderLances, tarjaDoLance, vigiarErros } from './apoio';
+import { NOMES_ANTIGOS, SAVES, abrirSave, conferirTela, gravarNoAparelho, irPara, responderLance, responderLances, tarjaDoLance, vigiarErros } from './apoio';
 
 test.use({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
@@ -80,6 +80,35 @@ test('criar carreira, disputar uma etapa inteira e recarregar o save', async ({ 
   await expect(page.getByRole('banner').first()).toContainText('Etapa 2 de 10');
   await irPara(page, 'Calendário');
   await expect(page.getByText('1 de 10 etapas disputadas')).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('a "Nova carreira" com o salvamento automático ocupado pede confirmação antes de tirar a carreira de lá', async ({ page }) => {
+  const erros = vigiarErros(page);
+  // A carreira que o jogador vinha jogando, no salvamento automático (Ana Teste).
+  await gravarNoAparelho(page, 'auto', SAVES.formula);
+  await page.getByRole('button', { name: 'Nova carreira' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel(/^Nome/).first().fill('Rui');
+  await page.getByLabel(/Sobrenome/).fill('Prado');
+  const comecar = page.getByRole('button', { name: /Começar|Iniciar|Assinar/ }).last();
+  await comecar.click();
+  // Em vez de gravar por cima, o cartão: de quem é a carreira e três botões do mesmo peso.
+  const cartao = page.getByRole('dialog', { name: 'Antes de começar a carreira nova' });
+  await expect(cartao).toBeVisible();
+  await expect(cartao).toContainText('A carreira nova usa o salvamento automático: a carreira de Ana Teste sai de lá.');
+  await expect(cartao.getByRole('button', { name: 'Guardar no Slot 1 e começar' })).toBeVisible();
+  await conferirTela(page, 'nova-carreira-salvamento-automatico', 'deitado');
+  // Voltar não muda nada: o formulário continua, e o salvamento automático continua com a Ana.
+  await cartao.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(cartao).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/new\/piloto/);
+  // Começar mesmo assim: a carreira nova ocupa o salvamento automático.
+  await comecar.click();
+  await cartao.getByRole('button', { name: 'Começar mesmo assim' }).click();
+  await page.waitForURL(/#\/dashboard/);
+  await irPara(page, 'Saves');
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Save automático' }).first()).toContainText('Rui Prado');
   expect(erros).toEqual([]);
 });
 

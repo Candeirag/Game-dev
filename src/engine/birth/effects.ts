@@ -14,6 +14,7 @@ import type { CategoryDefinition } from '@/data/categories';
 import { raceLaps, referenceLapTime } from '@/data/tracks';
 import type { Track } from '@/domain/schemas';
 import { neutralRaceProfile, type DriverRaceProfile } from '../simulation/race/types';
+import { originSponsorValueFactor, originTrainingFactor } from './origins';
 
 /** Os campos que um talento ou defeito pode ter em TRAIT_EFFECTS; os ausentes são neutros. */
 type TraitEffect = Readonly<
@@ -66,12 +67,15 @@ export function interiorWeighs(career: CareerState): boolean {
   return livesInInterior(career) && (BIRTH.INTERIOR_CATEGORIES as readonly string[]).includes(career.categoryId);
 }
 
-/** Multiplicador do ganho de treino do jogador: aprende rápido ou devagar e, no interior, menos estrutura. */
+/**
+ * Multiplicador do ganho de treino do jogador: aprende rápido ou devagar, no interior tem menos
+ * estrutura e, na Fase 9, a origem do fundador (quem cresceu na oficina treina melhor).
+ */
 export function birthTrainingFactor(career: CareerState): number {
   const birth = activeBirth(career);
   if (!birth) return 1;
   const traits = birth.traits.reduce((factor, t) => factor * (traitEffect(t.id).training ?? 1), 1);
-  return traits * (interiorWeighs(career) ? BIRTH.INTERIOR_TRAINING_FACTOR : 1);
+  return traits * (interiorWeighs(career) ? BIRTH.INTERIOR_TRAINING_FACTOR : 1) * originTrainingFactor(career);
 }
 
 /** Multiplicador do valor das propostas de patrocínio para um carisma (0 a 100). */
@@ -79,10 +83,15 @@ export function charismaSponsorFactor(charisma: number): number {
   return 1 + ((charisma - 50) / 50) * APTITUDE_EFFECTS.CHARISMA_SPONSOR_VALUE;
 }
 
-/** Multiplicador do valor das propostas de patrocínio do jogador, pelo carisma de nascença. */
-export function sponsorValueFactor(career: CareerState): number {
+/**
+ * Multiplicador do valor das propostas de patrocínio do jogador: o carisma de nascença e, na Fase 9,
+ * a origem do fundador, que pesa conforme o porte do patrocinador (`tier`; sem ele, só o carisma).
+ */
+export function sponsorValueFactor(career: CareerState, tier?: number): number {
   const birth = activeBirth(career);
-  return birth ? charismaSponsorFactor(birth.aptitudes.charisma) : 1;
+  if (!birth) return 1;
+  const charisma = charismaSponsorFactor(birth.aptitudes.charisma);
+  return tier === undefined ? charisma : charisma * originSponsorValueFactor(career, tier);
 }
 
 /** Pontos de satisfação que o carisma soma (ou tira) a cada patrocinador por etapa. */

@@ -8,9 +8,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CareerStateSchema } from '@/domain/schemas';
+import { ENTITLEMENTS_KEY } from '@/persistence/entitlements';
 import { PROGRESS_KEY } from '@/persistence/progress';
 import { SAVE_SLOTS, listSaves, loadCareer, parseEnvelope, saveCareer } from '@/persistence/saveService';
 import { MemoryStorage, type StorageAdapter } from '@/persistence/storage';
+
+/**
+ * O que fica no aparelho fora dos saves, cada um na sua chave: o progresso (Fase 7) e as compras
+ * (Fase 9). São gravados à parte, só quando mudam, e não contam como gravação de save.
+ */
+const DEVICE_KEYS: readonly string[] = [PROGRESS_KEY, ENTITLEMENTS_KEY];
 
 /** Armazenamento em memória que anota cada leitura e cada gravação. */
 class CountingStorage implements StorageAdapter {
@@ -18,7 +25,7 @@ class CountingStorage implements StorageAdapter {
   /** Outro `CountingStorage` sobre o mesmo `inner` faz as vezes de outra sessão do jogo. */
   constructor(readonly inner = new MemoryStorage()) {}
   reads: string[] = [];
-  /** As gravações de saves (o progresso do aparelho, gravado à parte, fica de fora). */
+  /** As gravações de saves (o progresso e as compras do aparelho, gravados à parte, ficam de fora). */
   writes: string[][] = [];
   get(key: string): Promise<unknown> {
     this.reads.push(key);
@@ -26,7 +33,7 @@ class CountingStorage implements StorageAdapter {
   }
   setMany(entries: Record<string, unknown>): Promise<void> {
     const keys = Object.keys(entries);
-    if (keys.some((key) => key !== PROGRESS_KEY)) this.writes.push(keys);
+    if (keys.some((key) => !DEVICE_KEYS.includes(key))) this.writes.push(keys);
     return this.inner.setMany(entries);
   }
   delete(keys: string[]): Promise<void> {
@@ -43,7 +50,7 @@ describe('gravação automática', () => {
     const store = () => useGameStore.getState();
     const storage = new CountingStorage();
     useGameStore.setState({ storage, slots: SAVE_SLOTS.map((slot) => ({ slot, status: 'empty' as const })) });
-    await store().importJson(readFileSync('tests/fixtures/v12/kart-na-largada.json', 'utf8'));
+    await store().importJson(readFileSync('tests/fixtures/v13/kart-na-largada.json', 'utf8'));
     expect(storage.writes).toEqual([['auto']]);
 
     // Três jogadas sem esperar: enquanto a tela nova é desenhada, nada é gravado.
@@ -72,7 +79,7 @@ describe('gravação automática', () => {
     const store = () => useGameStore.getState();
     const storage = new CountingStorage();
     useGameStore.setState({ storage, slots: [] });
-    await store().importJson(readFileSync('tests/fixtures/v12/kart-na-largada.json', 'utf8'));
+    await store().importJson(readFileSync('tests/fixtures/v13/kart-na-largada.json', 'utf8'));
     store().setTrainingFocus('wet');
     // Sem esperar a gravação: a lista relida já traz o passo novo.
     await store().refreshSlots();
@@ -118,7 +125,7 @@ describe('cópia de segurança', () => {
   it('uma cópia de formato anterior deixada por outra sessão continua sendo guardada', async () => {
     const storage = new CountingStorage();
     const antigo = lerSave('tests/fixtures/v11/kart-na-largada.json');
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const { career } = await loadCareer(storage, 'auto');
     await saveCareer(storage, 'auto', career, NOW);
     await saveCareer(storage, 'auto', career, NOW);
@@ -132,7 +139,7 @@ describe('cópia de segurança', () => {
 describe('abrir o save automático pelo menu', () => {
   it('o "Continuar" aproveita a validação que a lista de saves acabou de fazer sobre o mesmo conteúdo', async () => {
     const storage = new CountingStorage();
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const validacoes = vi.spyOn(CareerStateSchema, 'safeParse');
     try {
       await listSaves(storage);
@@ -157,7 +164,7 @@ describe('abrir o save automático pelo menu', () => {
 
   it('conteúdo mexido depois da lista não passa pelo atalho: o checksum é conferido de novo', async () => {
     const storage = new CountingStorage();
-    const save = lerSave('tests/fixtures/v12/kart-na-largada.json') as { career: { reputation: number } };
+    const save = lerSave('tests/fixtures/v13/kart-na-largada.json') as { career: { reputation: number } };
     storage.inner.rawSet('auto', save);
     await listSaves(storage);
     // O mesmo envelope (o mesmo checksum anotado), com o conteúdo alterado.
@@ -169,7 +176,7 @@ describe('abrir o save automático pelo menu', () => {
 describe('gravação em etapas', () => {
   it('a validação não roda no mesmo trecho do checksum: a gravação devolve a vez ao navegador entre os dois', async () => {
     const storage = new CountingStorage();
-    storage.inner.rawSet('auto', lerSave('tests/fixtures/v12/kart-na-largada.json'));
+    storage.inner.rawSet('auto', lerSave('tests/fixtures/v13/kart-na-largada.json'));
     const { career } = await loadCareer(storage, 'auto');
     const validacoes = vi.spyOn(CareerStateSchema, 'safeParse');
     try {

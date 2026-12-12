@@ -1,0 +1,421 @@
+{
+ "itens": [
+  {
+   "tema": "Regra 6: compras só pelo In-App Purchase, sem link ou botão para pagar por fora (3.1.1, 3.1.1(a), 3.1.3) e as exceções regionais: EUA, União Europeia e Brasil (acordo com o Cade)",
+   "situacao": "mudou",
+   "resumo": "App Review Guidelines (página marcada \"Last Updated: October 16, 2026\"). A 3.1.1 continua exigindo In-App Purchase (IAP) para desbloquear conteúdo digital: moeda do jogo, conteúdo premium, versão completa. A 3.1.1(a) e a 3.1.3 dizem que, fora da vitrine dos EUA, app e metadados não podem ter botões, links ou chamadas para outro meio de compra, salvo com um 'entitlement' nas vitrines habilitadas. EUA: a proibição não se aplica na vitrine americana, sem entitlement. União Europeia: regime próprio; desde 1/10/2026 (contrato de desenvolvedor de 18/08/2026) o app pode oferecer pagamento alternativo e ofertas externas ao lado do IAP, com a escolha mantida por 12 meses. BRASIL: o Cade homologou o TCC com a Apple em 23/12/2025 (prazo de até 105 dias para implementar; vigência de três anos). A Apple pôs as mudanças no ar em 18/06/2026, a partir do iOS 26.5 segundo as páginas de desenvolvedor: (a) pagamento alternativo dentro do app, (b) ofertas fora do app, com ou sem link, (c) lojas alternativas. Tudo isso é OPCIONAL, exige o 'StoreKit External Purchases or Offers Entitlement' e o IAP mostrado lado a lado. Para quem usa só IAP, a Apple escreve que nada muda. Proteção de menores no Brasil: para usuários com menos de 18 anos, o pagamento alternativo dentro do app só atrás de 'parental gate', e a oferta de compra em site é proibida. O que mudou para todos no Brasil foi o preço: comissão da App Store de 10% (Small Business Program e casos listados) ou 21%, mais uma taxa separada de 5% de processamento quando o pagamento é pelo IAP.",
+   "citacoes": [
+    {
+     "trecho": "If you want to unlock features or functionality within your app, (by way of example: subscriptions, in-game currencies, game levels, access to premium content, or unlocking a full version), you must use in-app purchase.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The entitlements are limited to use only in specific storefronts of the App Store, and only on certain platforms in each of those storefronts. In all other storefronts, except for the United States storefront, where this prohibition does not apply, apps and their metadata may not include buttons, external links, or other calls to action that direct customers to purchasing mechanisms other than in-app purchase.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps in this section cannot, within the app, encourage users to use a purchasing method other than in-app purchase, except for apps on the United States storefront and as set forth in 3.1.1(a) and 3.1.3(a).",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Beginning with iOS 26.5, developers can distribute apps on alternative app marketplaces, operate alternative app marketplaces, process app payments for digital goods and services outside of Apple In-App Purchase in iOS, and more.",
+     "url": "https://developer.apple.com/news/?id=dhwadr2x",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You can continue using Apple In-App Purchase, which is convenient and easy for users. It offers worldwide end-to-end payment processing, foreign currency exchange, tax support, customer service, and more. No changes are required on your part.",
+     "url": "https://developer.apple.com/support/payment-options-on-the-app-store-in-brazil/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "For users under 18 years old, your app can offer purchase flows within your app using an alternative payment processor. It must provide those options behind a parental gate. It cannot provide an out-of-app offer to purchase on a website.",
+     "url": "https://developer.apple.com/support/payment-options-on-the-app-store-in-brazil/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The total charge when using Apple In-App Purchase consists of two primary components—a commission and a separate payment processing fee (for payment processing and related commerce services).",
+     "url": "https://developer.apple.com/support/payment-options-on-the-app-store-in-brazil/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Pelo acordo, a Apple deverá permitir que os desenvolvedores de aplicativos promovam ofertas externas, podendo, inclusive, direcionar o usuário para realizar transações fora do aplicativo.",
+     "url": "https://www.gov.br/cade/pt-br/assuntos/noticias/cade-forma-maioria-pela-homologacao-de-tcc-em-investigacao-sobre-praticas-da-apple-no-ios",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "No caso de usuários menores de 18 anos, os aplicativos da App Store não podem conter links para sites para concluir transações",
+     "url": "https://www.apple.com/br/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Effective October 1, 2026, the primary updates include: Commission rates for Apple In-App Purchase and alternative payment options have been adjusted. Apps can now offer alternative payment methods and offers alongside Apple In-App Purchase.",
+     "url": "https://developer.apple.com/support/payment-options-on-the-app-store-in-the-eu/",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "O dono escreveu a proibição de link ou botão externo como regra absoluta da loja. Como regra da Apple, isso deixou de valer no Brasil em 18/06/2026 (e não vale nos EUA nem na UE): pagamento alternativo e oferta externa passaram a ser permitidos, de forma opcional e com condições. A frase continua correta como ESCOLHA do jogo, e a obrigação de usar IAP para conteúdo digital (3.1.1) segue igual. Três detalhes: (1) o texto das diretrizes não cita o Brasil pelo nome; a abertura vem pelo entitlement da 3.1.1(a) e pelo contrato de desenvolvedor, descritos nas páginas de suporte; (2) há divergência de versão entre fontes da própria Apple: as páginas de desenvolvedor dizem iOS 26.5 e o comunicado em português da Newsroom diz iOS 26.2; (3) as comissões no Brasil mudaram (10% ou 21%, mais 5% de processamento no IAP).",
+   "implicacao_para_o_jogo": "Manter só IAP (StoreKit) para o premium, os itens de visual e os pacotes de moeda: é o caminho em que a Apple diz que nada precisa mudar. Não pôr link, botão, texto nem menção a compra fora do app em nenhuma tela, nem na página da loja. Não pedir o entitlement de compras externas. Como o público provável inclui menores, a oferta em site já seria proibida para quem tem menos de 18 anos. Refazer a conta de receita com a estrutura brasileira: somando os dois componentes, 15% ou 26% do preço pago pelo IAP (a soma é minha, a partir da tabela da Apple). Conferir na conta de desenvolvedor se o contrato atualizado foi aceito (o prazo era 6/7/2026). Se o jogo for publicado também na UE ou nos EUA, as regras de lá são outras, mas IAP exclusivo continua aceito em todas."
+  },
+  {
+   "tema": "Regra 7: botão Restaurar compras para o premium e os itens de visual (não consumíveis)",
+   "situacao": "confirmado",
+   "resumo": "A 3.1.1 pede um mecanismo de restauração para toda compra restaurável. Premium de compra única e itens de visual são não consumíveis, portanto restauráveis. Os pacotes de moeda são consumíveis e não entram na restauração. A página de design da Apple sobre In-App Purchase, que abri, só trata de 'restore' no contexto de assinaturas; a obrigação para o jogo vem da 3.1.1.",
+   "citacoes": [
+    {
+     "trecho": "Any credits or in-game currencies purchased via in-app purchase may not expire, and you should make sure you have a restore mechanism for any restorable in-app purchases.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "Pôr um botão 'Restaurar compras' visível na tela da loja do jogo e em Ajustes, funcionando sem login (5.1.1(v)). Ele consulta o StoreKit e devolve o premium e os visuais comprados. Como o jogo não tem conta nem servidor, o que foi comprado deve ser lido do StoreKit e guardado no aparelho fora dos saves (como já se faz com conquistas e capacete em src/persistence/progress.ts), para que apagar um save nunca apague uma compra. Na revisão da Apple, botão de restaurar ausente ou que não devolve os itens é motivo comum de rejeição pela 3.1.1."
+  },
+  {
+   "tema": "Regra 8: o dinheiro do jogo comprado não pode expirar",
+   "situacao": "confirmado",
+   "resumo": "A 3.1.1 diz que créditos e moedas comprados por IAP não podem expirar. A 3.2.1(iii) reforça: só conteúdo de aluguel aprovado pode perder o acesso; todos os outros itens e serviços não podem expirar. A regra fala da moeda COMPRADA; a moeda ganha jogando não é citada.",
+   "citacoes": [
+    {
+     "trecho": "Any credits or in-game currencies purchased via in-app purchase may not expire, and you should make sure you have a restore mechanism for any restorable in-app purchases.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Disabling access to specific approved rental content (such as films, television programs, music, books) after the rental period has expired; all other items and services may not expire.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "Nenhum prazo de validade, perda por inatividade ou zeragem por temporada para a moeda comprada. Ponto de projeto, que é recomendação minha e não texto da Apple: pacote de moeda é consumível e o StoreKit não o restaura. Se o saldo comprado ficar dentro de um save de carreira, apagar o save ou trocar de personagem na sucessão destruiria o que o jogador pagou. Guardar a carteira de moeda comprada fora do save (no armazenamento do aparelho que deleteSave não toca) e nunca descontá-la por regra de tempo. Avisar na tela de compra que o saldo fica no aparelho, se não houver sincronização."
+  },
+  {
+   "tema": "Item 8b: caixas de recompensa (loot boxes): o que a 3.1.1 diz e se há regra nova da Apple para menores ou para o Brasil (ECA Digital, novas classificações etárias)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "(1) A 3.1.1 continua pedindo apenas a divulgação das chances de cada tipo de item antes da compra. (2) Não encontrei no texto das diretrizes uma proibição de loot box para menores; as diretrizes não citam o Brasil nem o ECA Digital. (3) A regra nova da Apple está na classificação etária. O sistema hoje é 4+, 9+, 13+, 16+, 18+ e o questionário ganhou perguntas novas, entre elas 'Loot Boxes', 'Advertising', 'Parental Controls' e 'Age Assurance'. Para o Brasil, a Apple informou em 24/02/2026 que declarar loot boxes no questionário leva o app a 18+ na vitrine brasileira, e que desde essa data bloqueia o download de apps 18+ por quem não foi confirmado como adulto. Na tabela brasileira de autoclassificação (AL, A6, A10, A12, A14, A16, A18), 'Loot boxes' aparece em A18. (4) A lei brasileira vai além da Apple: a Lei 15.211/2025 (em vigor desde 17/03/2026) veda loot boxes em jogos dirigidos a crianças e adolescentes ou de acesso provável por eles (art. 20), e o Decreto 12.880/2026 (art. 23) exige verificação de idade para quem as oferece, dispensada se a versão não tiver loot boxes.",
+   "citacoes": [
+    {
+     "trecho": "Apps offering “loot boxes” or other mechanisms that provide randomized virtual items for purchase must disclose the odds of receiving each type of item to customers prior to purchase.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "For developers distributing their apps in Brazil, if you identify your app as containing loot boxes through the age rating questionnaire, the age rating of your app on the Brazil storefront will be updated to 18+.",
+     "url": "https://developer.apple.com/news/?id=f5zj08ey",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Starting February 24, 2026, Apple will block users in Australia, Brazil, and Singapore from downloading apps rated 18+ unless they have been confirmed to be adults through reasonable methods.",
+     "url": "https://developer.apple.com/news/?id=f5zj08ey",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Loot Boxes: Virtual containers that provide players with randomized virtual items for purchase. May include: randomized functional cards or cosmetic items for purchase.",
+     "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Art. 20. São vedadas as caixas de recompensa (loot boxes) oferecidas em jogos eletrônicos direcionados a crianças e a adolescentes ou de acesso provável por eles, nos termos da respectiva classificação indicativa.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Os jogos eletrônicos referidos no caput poderão oferecer versões desprovidas de caixas de recompensa (loot boxes) ou restringir totalmente por padrão o acesso à funcionalidade de caixas de recompensa (loot boxes), hipótese em que será dispensada a verificação de idade.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/Decreto/D12880.htm",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Divulgar as chances (3.1.1) deixou de ser suficiente no Brasil. Pela Apple, loot box declarada vira 18+ na vitrine brasileira e o download fica bloqueado para quem não é adulto confirmado. Pela lei, loot box é vedada em jogo de acesso provável por menores. Não há diretriz da App Review com esse veto; ele vem da classificação etária da Apple e da lei brasileira.",
+   "implicacao_para_o_jogo": "O jogo não deve ter nenhuma caixa de recompensa: nada de item, visual ou vantagem sorteada que se compre com dinheiro real. Por interpretação minha da definição legal (art. 2º, IV: aquisição mediante pagamento, sem conhecimento prévio do conteúdo), isso inclui o que se compra com a moeda vendida no jogo. Visuais e pacotes de moeda devem ser vendidos com conteúdo e preço fixos e visíveis antes da compra. A recompensa do anúncio também deve ser fixa e mostrada antes. Assim a resposta 'não' à pergunta de loot boxes do questionário fica verdadeira (2.3.6 exige respostas honestas), o jogo não cai em 18+/A18 e a verificação de idade do art. 23 do decreto fica dispensada. Os sorteios do motor (nascimento, eventos, metas) não são compra e não entram nessa definição, desde que nenhum deles possa ser comprado ou refeito pagando."
+  },
+  {
+   "tema": "Regra 9: nenhuma função paga depende de aceitar coleta ou rastreamento; nenhuma recompensa exige ligar rastreamento ou notificações; consentimento fácil de retirar. ATT, apps com público infantil, IDFA e SDKs de anúncio (5.1.1, 5.1.2(i), 4.5.4, 1.3, 5.1.4)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "O conteúdo confere; o que precisa de atenção é a numeração. 5.1.1(ii): função paga não pode depender de o usuário conceder acesso a dados, e o app tem de dar um jeito fácil de retirar o consentimento. 5.1.2(i): rastrear só com permissão pelo App Tracking Transparency (ATT); o app não pode exigir que o usuário ligue notificações push, localização ou rastreamento para acessar função, conteúdo, usar o app ou receber compensação. 5.1.1(iv): não manipular nem forçar consentimento. 4.5.4: push não pode ser exigido para o app funcionar; push de promoção só com opt-in explícito e opção de sair dentro do app. A 3.2.2(vi), onde essa regra ficava, hoje diz 'Intentionally omitted'. ATT: a permissão é exigida para rastrear ou para acessar o identificador de publicidade (IDFA); sem ela, o IDFA vem zerado. 'Rastrear' é ligar dados do app a dados de outras empresas para publicidade direcionada ou medição, ou compartilhar com corretores de dados; a Apple dá como exemplo o SDK de terceiros que combina dados entre apps, mesmo que o desenvolvedor não o use para isso. O desenvolvedor responde por todo SDK incluído. Não encontrei frase da Apple mandando OMITIR o aviso do ATT quando o app não rastreia; as fontes só dizem quando ele é obrigatório. Público infantil: a 2.5.18 proíbe publicidade direcionada ou comportamental com dados de crianças; 1.3 e 5.1.4 dizem que app da categoria Kids, ou voltado principalmente a crianças, não deve ter análise nem publicidade de terceiros, com exceção limitada para publicidade contextual com revisão humana dos anúncios e sem envio de IDFA ou dado identificável. O Google documenta que o tratamento 'dirigido a crianças' no SDK desliga anúncios por interesse e impede o envio do IDFA.",
+   "citacoes": [
+    {
+     "trecho": "Paid functionality must not be dependent on or require a user to grant access to this data. Apps must also provide the customer with an easily accessible and understandable way to withdraw consent.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Your app may not require users to enable system functionalities (such as push notifications, location services, tracking) in order to access functionality, content, use the app, or receive monetary or other compensation, including but not limited to gift cards and codes.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps must respect the user’s permission settings and not attempt to manipulate, trick, or force people to consent to unnecessary data access.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Push Notifications must not be required for the app to function, and should not be used to send sensitive personal or confidential information.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "you need to receive the user’s permission through the App Tracking Transparency (ATT) framework in order to track them or access their device’s advertising identifier. Tracking refers to the act of linking user or device data collected from your app with user or device data collected from other companies’ apps, websites, or offline properties for targeted advertising or advertising measurement purposes.",
+     "url": "https://developer.apple.com/app-store/user-privacy-and-data-use/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Can I gate functionality on agreeing to allow tracking, or incentivize users to agree to allow tracking in the App Tracking Transparency prompt? No, per the App Review Guidelines: 5.1.2(i).",
+     "url": "https://developer.apple.com/app-store/user-privacy-and-data-use/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Your app needs to use the App Tracking Transparency framework if it collects data about people and shares it with other companies to track them across apps and websites.",
+     "url": "https://developer.apple.com/documentation/apptrackingtransparency",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Kids Category apps may not send personally identifiable information or device information to third parties. Apps in the Kids Category should not include third-party analytics or third-party advertising.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps intended primarily for kids should not include third-party analytics or third-party advertising.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This prevents the transmission of the Advertising Identifier, IDFA.",
+     "url": "https://developers.google.com/admob/ios/targeting",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "O conteúdo da regra do dono confere. Diverge a referência: a 3.2.2(vi) está vazia ('Intentionally omitted'); a proibição de condicionar função ou recompensa a rastreamento, notificações ou localização está na 5.1.2(i), e a parte de função paga e retirada de consentimento está na 5.1.1(ii). Ressalva: a afirmação 'se o app não rastreia, o aviso do ATT deve ser omitido' não tem frase literal da Apple que eu tenha encontrado; decorre de o aviso ser exigido só para rastrear ou acessar o IDFA e da 5.1.1(iv), que veda forçar consentimento desnecessário.",
+   "implicacao_para_o_jogo": "(1) Não rastrear e não mostrar o aviso do ATT: não chamar o pedido de autorização, não pôr a chave NSUserTrackingUsageDescription no Info.plist (hoje ela não existe, e deve continuar assim) e configurar o SDK de anúncios para não usar o IDFA. (2) Anúncios só contextuais, não personalizados, para todos os jogadores; isso também atende os arts. 22 e 26 da Lei 15.211. (3) O premium e qualquer item pago funcionam igual, aceite o jogador ou não qualquer coleta. (4) A recompensa do anúncio nunca exige ligar rastreamento, notificações ou localização; o cartão que pede permissão de avisos (src/ui/notifications) não pode oferecer prêmio por aceitar. (5) Em Ajustes, um lugar claro para rever e retirar consentimentos (anúncios, avisos, relatório de travamentos se for ligado), com o link da política de privacidade, que precisa explicar como retirar o consentimento e pedir exclusão de dados (5.1.1(i)). (6) Avisos locais só relacionados ao jogo (2.5.16), sem anúncio nem promoção. (7) Não marcar o jogo como 'Made for Kids' nem usar termos como 'para crianças' na loja (2.3.8 e 5.1.4): na categoria Kids, publicidade de terceiros é em regra vedada. Mesmo fora da categoria, se o jogo for considerado voltado principalmente a crianças, a 5.1.4 desaconselha publicidade de terceiros; o posicionamento deve ser de jogo de gestão para público geral e adolescente."
+  },
+  {
+   "tema": "Regra 10: anúncios claramente marcados, botão de fechar visível, adequados à classificação etária, opção de denunciar anúncio impróprio; nunca em notificações ou widgets (2.5.18)",
+   "situacao": "confirmado",
+   "resumo": "Tudo o que o dono listou está na 2.5.18: anúncio de exibição só no binário principal, nunca em extensões, App Clips, widgets, notificações, teclados ou apps de watchOS; adequado à classificação etária; intersticial ou anúncio que interrompe tem de se identificar como anúncio, não pode enganar para provocar toque e precisa de botão de fechar ou pular acessível, visível e grande; app com anúncios tem de permitir denunciar anúncio impróprio ou inadequado à idade. A mesma diretriz traz dois pontos que o dono não listou: deixar o usuário ver, sem sair do app, todas as informações usadas para direcionar o anúncio a ele; e a proibição de publicidade direcionada ou comportamental baseada em dados sensíveis ou de crianças. Efeito na classificação: no questionário novo, 'Advertising' é uma capacidade declarada; na tabela global pode ficar em 4+, mas na tabela brasileira de autoclassificação da Apple ela aparece na faixa A12.",
+   "citacoes": [
+    {
+     "trecho": "Display advertising should be limited to your main app binary, and should not be included in extensions, App Clips, widgets, notifications, keyboards, watchOS apps, etc.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Interstitial ads or ads that interrupt or block the user experience must clearly indicate that they are an ad, must not manipulate or trick users into tapping into them, and must provide easily accessible and visible close/skip buttons large enough for people to easily dismiss the ad.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps that contain ads must also include the ability for users to report any inappropriate or age-inappropriate ads.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Ads displayed in an app must be appropriate for the app’s age rating, allow the user to see all information used to target them for that ad (without requiring the user to leave the app), and may not engage in targeted or behavioral advertising based on sensitive user data",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Advertising: Paid promotion of products or services within the app. May include: banner ads, video and playable ads, rich media ads, or native ad formats.",
+     "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "A12 | Apps that contain: Capabilities: Advertising; Messaging and chat (linha da tabela 'Brazil age rating values', condensada)",
+     "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nada diverge. Complementos que o dono não listou: (1) transparência do direcionamento dentro do app; (2) veto a publicidade comportamental com dados de crianças; (3) declarar publicidade no questionário põe o app em A12 na tabela brasileira de autoclassificação da Apple, o que convém conferir na classificação calculada pelo App Store Connect.",
+   "implicacao_para_o_jogo": "(1) Só anúncio com recompensa em tela cheia dentro do app; nada de anúncio em aviso local, widget ou extensão. (2) O formato tem de mostrar que é anúncio e ter botão de fechar ou pular visível; não cobrir nem atrasar esse botão com interface do jogo. (3) Criar um caminho próprio 'Denunciar anúncio' (por exemplo em Ajustes e na tela que aparece depois do anúncio), que registre e encaminhe a denúncia; não confirmei em fonte oficial se o controle embutido da rede de anúncios basta, então não depender dele. (4) Limitar o conteúdo dos anúncios à faixa mais baixa na configuração da rede (maxAdContentRating em 'General' no SDK do Google) e usar o tratamento de idade restrita. (5) Como os anúncios serão contextuais, a tela 'Sobre os anúncios' pode dizer que nenhum dado pessoal é usado para direcionar, o que atende à exigência de transparência. (6) Responder 'sim' a Advertising no questionário e contar com A12 na vitrine brasileira da Apple; se a meta for uma faixa menor no Brasil, isso precisa ser reavaliado antes do envio."
+  },
+  {
+   "tema": "Regra 11: anúncio com recompensa é permitido desde que opcional",
+   "situacao": "confirmado",
+   "resumo": "A 3.2.2(x) permite expressamente incentivar o usuário a uma ação dentro do app, e cita assistir a um anúncio. Os limites são: não forçar avaliação, review, download de outros apps ou ações de loja para acessar função (3.2.2(x)); o app não pode ser feito predominantemente para exibir anúncios nem inflar impressões (3.2.2(iii)); a recompensa não pode exigir ligar rastreamento ou notificações (5.1.2(i)); e valem as exigências de formato da 2.5.18. A palavra 'opcional' não aparece no texto; a Apple fala em 'incentivar' e proíbe 'forçar'.",
+   "citacoes": [
+    {
+     "trecho": "Apps must not force users to rate the app, review the app, download other apps, or other store-related actions in order to access functionality, content, or use of the app. Apps may otherwise incentivize users to take specific actions within apps (such as by completing a level or watching an ad).",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Artificially increasing the number of impressions or click-throughs of ads, as well as apps that are designed predominantly for the display of ads.",
+     "url": "https://developer.apple.com/app-store/review/guidelines/",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "",
+   "implicacao_para_o_jogo": "O anúncio com recompensa só começa por um botão que o jogador toca, com a recompensa fixa escrita antes ('Assistir e ganhar X'). Recusar não tira nada nem trava a carreira, e todo o jogo é jogável sem assistir a nenhum anúncio. A recompensa é a mesma com ou sem rastreamento e não é sorteada (ver o item 8b). Se o anúncio não carregar (sem rede), o botão some ou explica, sem punir o jogador. Limitar a frequência para que o jogo não pareça feito para exibir anúncios."
+  },
+  {
+   "tema": "Sinal de idade: Declared Age Range API (iOS 26): o que é, disponibilidade, Brasil, como um app Capacitor chama e se cumpre a exigência legal brasileira",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "É o framework DeclaredAgeRange (iOS, iPadOS e macOS 26.0+), que pede ao sistema a FAIXA de idade do usuário, não a data de nascimento. O app passa até três idades de corte (até quatro faixas, cada uma com pelo menos dois anos) e recebe 'compartilhou' (com limite inferior e superior) ou 'recusou'. Para crianças em Compartilhamento Familiar, o responsável decide se compartilha sempre, pergunta a cada vez ou nunca. Exige o entitlement com.apple.developer.declared-age-range. A Apple diz que a API está disponível no mundo todo. Brasil: desde 24/02/2026 quem distribui no Brasil pode usar a API atualizada para obter a categoria de idade, compartilhada quando o usuário ou o responsável concorda, com um sinal sobre o método de garantia de idade. A propriedade isEligibleForAgeFeatures indica região regulada; requiredRegulatoryFeatures (iOS 26.4+) lista as obrigações da região; em regiões reguladas o sistema pode usar cortes de idade próprios, diferentes dos pedidos. Requisitos de build: SDK do iOS 26.2 ou posterior com Xcode 26.2 ou posterior. Capacitor: não há plugin oficial. Existe um plugin de terceiros (@capgo/capacitor-age-range, linha 8.x para Capacitor 8) que expõe requestAgeRange({ ageGates }) e devolve status, ageLower, ageUpper e declarationSource, mas pelo README não expõe isEligibleForAgeFeatures nem requiredRegulatoryFeatures; a alternativa é um pequeno plugin Swift próprio. Exigência legal: a Lei 15.211 obriga lojas e sistemas operacionais a fornecer o sinal de idade por API (art. 12) e obriga o fornecedor do app a adotar medidas para recebê-lo (art. 14). A API da Apple é o canal para isso no iPhone, mas a Apple diz que o desenvolvedor continua responsável e manda consultar advogado.",
+   "citacoes": [
+    {
+     "trecho": "Use the Declared Age Range API to request that people share their age range with your app. For children in a Family Sharing group, a parent or guardian or the Family Organizer can decide whether to always share a child’s age information with your app, ask the child every time, or never share",
+     "url": "https://developer.apple.com/documentation/declaredagerange",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Developers who are distributing apps in Brazil can use the updated Declared Age Range API to obtain a user’s age category. Age categories for users in Brazil will be shared when the user or a parent or guardian (where relevant) agrees to share the age category with you. The API will also return a signal from the user’s device about the method of age assurance.",
+     "url": "https://developer.apple.com/news/?id=f5zj08ey",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "When `isEligibleForAgeFeatures` returns `true`, the person is in a regulated region that requires age assurance. In some regulated regions, the system automatically provides the person’s age range — they can’t decline sharing. These regions determine the age gates that the system uses to return age ranges, and it may differ from the age gates you specify in your request.",
+     "url": "https://developer.apple.com/documentation/declaredagerange/requesting-people-share-their-age-range-with-your-app",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Yes, the Declared Age Range API is available worldwide, and people using your app can decide whether their age information is shared.",
+     "url": "https://developer.apple.com/support/age-assurance",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Yes, developers are responsible for their own age restrictions. In certain regions, where legally required, Apple uses age assurance methods to confirm an Apple Account holder’s age and shares age categories with you through the Declared Age Range API. In those regions, you must check the age of the people using your app. For questions about your compliance obligations, consult your legal counsel.",
+     "url": "https://developer.apple.com/support/age-assurance",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "you must build your app against the iOS 26.2 and iPadOS 26.2 SDKs, or later, with Xcode 26.2 (17C52) or later",
+     "url": "https://developer.apple.com/support/age-assurance",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Art. 14. Os fornecedores de produtos ou serviços de tecnologia da informação direcionados a crianças e a adolescentes ou de acesso provável por eles deverão adotar medidas técnicas e organizacionais para garantir o recebimento das informações de idade de que trata o art. 12 desta Lei.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "iOS 26+ for actual age range functionality (README do plugin de terceiros @capgo/capacitor-age-range; requer o entitlement com.apple.developer.declared-age-range em ios/App/App/App.entitlements)",
+     "url": "https://raw.githubusercontent.com/Cap-go/capacitor-age-range/main/README.md",
+     "fonte_oficial": false
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nada contraria o que o dono perguntou, mas há três ressalvas. (1) No Brasil o compartilhamento depende de o usuário ou o responsável concordar, então o jogo precisa funcionar corretamente quando a resposta for 'recusou' ou quando o aparelho estiver abaixo do iOS 26. (2) A Apple não afirma que usar a API cumpre sozinho a lei brasileira; diz que o desenvolvedor é responsável. Se isso basta para o art. 14 é pergunta jurídica que as fontes oficiais não respondem. (3) O caminho por Capacitor passa por plugin de terceiros, que não é fonte oficial, ou por código Swift próprio.",
+   "implicacao_para_o_jogo": "(1) Projetar o jogo para ser seguro para qualquer idade por padrão (sem loot boxes, anúncios só contextuais, sem chat, sem link de compra externa). Assim o sinal de idade só ajusta detalhes e a recusa não quebra nada. (2) Ler o sinal na abertura, por um módulo em src/platform (a única pasta que pode importar código nativo), com três resultados: faixa recebida, recusado, indisponível. 'Recusado' e 'indisponível' recebem o tratamento mais protetivo. (3) Usar a faixa para escolher o tratamento de idade do SDK de anúncios (criança, adolescente, não especificado) e para registrar que o sinal foi recebido, sem guardar mais do que a faixa. (4) Tratar faixas arbitrárias (limite inferior e superior), porque em região regulada o sistema pode ignorar os cortes pedidos; cortes sugeridos: 13, 16 e 18, alinhados às classificações da Apple (para refletir o limite de 12 anos da lei brasileira entre criança e adolescente, 12, 16 e 18 também respeita o mínimo de dois anos por faixa). (5) Trabalho de projeto: criar ios/App/App/App.entitlements com com.apple.developer.declared-age-range, ligar a capacidade no identificador do app e compilar com Xcode 26.2 ou posterior; hoje o projeto iOS não tem arquivo de entitlements. (6) Decidir entre o plugin de terceiros (versão 8 para o Capacitor 8.6 do projeto) e um plugin Swift próprio que exponha também isEligibleForAgeFeatures e requiredRegulatoryFeatures; o segundo dá mais controle e tira uma dependência. (7) Responder 'Age Assurance' no questionário de classificação de acordo com o que for implementado. (8) Levar ao advogado a pergunta sobre a suficiência do sinal da loja para o art. 14."
+  },
+  {
+   "tema": "Formulário App Privacy (rótulo de privacidade): tipos de dados, finalidades, definição de rastreamento e o que declarar com SDK de anúncios do Google em modo não personalizado, compras pelo StoreKit e Game Center",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Tipos de dados do formulário hoje: Contact Info; Health & Fitness; Financial Info (Payment Info, Credit Info, Other); Location (Precise, Coarse); Sensitive Info; Contacts; User Content (inclui Gameplay Content e Customer Support); Browsing History; Search History; Identifiers (User ID, Device ID); Purchases (Purchase History); Usage Data (Product Interaction, Advertising Data, Other Usage Data); Diagnostics (Crash Data, Performance Data, Other Diagnostic Data); Surroundings; Body; Other Data. Finalidades: Third-Party Advertising; Developer’s Advertising or Marketing; Analytics; Product Personalization; App Functionality; Other Purposes. Para cada tipo declara-se também se é vinculado ao usuário e se é usado para rastrear. 'Coletar' é transmitir para fora do aparelho de modo que o desenvolvedor ou parceiros acessem por mais tempo que o necessário para atender ao pedido; dado processado só no aparelho não é coleta. O desenvolvedor declara tudo o que ele E os parceiros (SDKs) coletam. StoreKit e Game Center: o que a própria Apple coleta não é declarado pelo desenvolvedor, e dados de pagamento digitados fora do app e nunca acessados por ele não são coleta; só entra o que o app tirar desses serviços e enviar para fora do aparelho. SDK de anúncios do Google (página oficial, referente ao SDK 13.12.0): pode coletar dados de travamento, dados de desempenho, Device ID, dados de publicidade, localização aproximada (inclusive derivada do IP) e outras interações com o produto, para publicidade de terceiros e análise. Link de política de privacidade é obrigatório. Não consegui confirmar em fonte oficial se, com o SDK em modo criança e não personalizado, a resposta sobre rastreamento pode ser 'não'.",
+   "citacoes": [
+    {
+     "trecho": "“Tracking” refers to linking data collected from your app about a particular end-user or device, such as a user ID, device ID, or profile, with Third-Party Data for targeted advertising or advertising measurement purposes, or sharing data collected from your app about a particular end-user or device with a data broker.",
+     "url": "https://developer.apple.com/app-store/app-privacy-details/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "“Collect” refers to transmitting data off the device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to service the transmitted request in real time.",
+     "url": "https://developer.apple.com/app-store/app-privacy-details/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If you collect data about your app from Apple frameworks or services, you should indicate what data you collect and how you use it. You are not responsible for disclosing data collected by Apple.",
+     "url": "https://developer.apple.com/app-store/app-privacy-details/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If your app uses a payment service, the payment information is entered outside your app, and you as the developer never have access to the payment information, it is not collected and does not need to be disclosed.",
+     "url": "https://developer.apple.com/app-store/app-privacy-details/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Placing a third-party SDK in your app that combines user data from your app with user data from other developers’ apps to target advertising or measure advertising efficiency, even if you don’t use the SDK for these purposes.",
+     "url": "https://developer.apple.com/app-store/user-privacy-and-data-use/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "A Device ID, such as the device's advertising identifier or other app- or developer-bounded device identifiers, which may be used for the purpose of third-party advertising and analytics",
+     "url": "https://developers.google.com/admob/ios/privacy/data-disclosure",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Coarse location, including location derived from IP address or collected from the Approximate Location Services API",
+     "url": "https://developers.google.com/admob/ios/privacy/data-disclosure",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Google Mobile Ads SDK version 11.2.0 and higher supports privacy manifest declarations. You are responsible for checking the privacy manifest and ensuring that your application's data disclosures are up to date.",
+     "url": "https://developers.google.com/admob/ios/privacy/data-disclosure",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The privacy report is organized in a similar way to Privacy Nutrition Labels. Refer to this report when you provide your app’s privacy details in App Store Connect.",
+     "url": "https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "As categorias e definições estão confirmadas. Fica em aberto um ponto: se o rótulo deve marcar 'Data Used to Track You' quando o SDK do Google roda em modo criança e não personalizado. A Apple trata como rastreamento o SDK que combina dados entre apps mesmo sem o desenvolvedor usar essa função; só encontrei relatos não oficiais, em fóruns, de que o manifesto do SDK do Google declara o Device ID como usado para rastrear. Não abri o manifesto oficial do SDK, então não afirmo nem que sim nem que não.",
+   "implicacao_para_o_jogo": "Rascunho do rótulo para o jogo como está planejado (sem conta, sem servidor próprio, saves no aparelho). (1) Dados coletados pelo SDK de anúncios, a declarar: Identifiers > Device ID; Usage Data > Advertising Data e Product Interaction; Diagnostics > Crash Data e Performance Data; Location > Coarse Location, a não ser que a coleta de localização aproximada seja desligada no SDK (está ligada por padrão desde a versão 13.12.0) e o IP não seja usado para isso. Finalidades: Third-Party Advertising e Analytics, seguindo a página do Google da versão efetivamente usada. (2) Compras: não declarar Payment Info; não declarar Purchase History se o jogo só ler o StoreKit no aparelho e não enviar nada a servidor. (3) Game Center: nada a declarar se o jogo não enviar o identificador do jogador para fora do aparelho. (4) Saves, conquistas e ajustes ficam no aparelho e não são coleta. (5) Se o relatório de travamentos (hoje preparado e desligado) for ligado, acrescentar Diagnostics > Crash Data com a finalidade correspondente. (6) Antes de responder a pergunta de rastreamento: gerar o relatório de privacidade do Xcode (Product > Archive > Generate Privacy Report) com o SDK real e copiar dele; se o relatório indicar rastreamento, ou se muda a configuração/SDK até não indicar, ou se declara e se usa o ATT. Para um jogo com público menor, o objetivo é chegar a 'não rastreia' de verdade. (7) Publicar a política de privacidade e pôr o link no App Store Connect e dentro do jogo. (8) Repetir a conferência a cada atualização do SDK."
+  },
+  {
+   "tema": "Privacy manifest (PrivacyInfo.xcprivacy) e APIs com motivo obrigatório: o que o app precisa incluir",
+   "situacao": "confirmado",
+   "resumo": "O arquivo tem de se chamar PrivacyInfo.xcprivacy e fica no alvo do app. Chaves: NSPrivacyTracking (se verdadeiro, exige a lista NSPrivacyTrackingDomains; sem permissão do ATT, as chamadas a esses domínios falham), NSPrivacyTrackingDomains, NSPrivacyCollectedDataTypes (tipo, vinculado ou não, usado para rastrear ou não, finalidades) e NSPrivacyAccessedAPITypes (categoria de API e códigos de motivo). Categorias de API com motivo obrigatório: data/hora de arquivo (FileTimestamp: DDA9.1, C617.1, 3B52.1, 0A2A.1), tempo desde a inicialização (SystemBootTime), espaço em disco (DiskSpace), teclados ativos (ActiveKeyboards) e UserDefaults (CA92.1, 1C8F.1, C56D.1, AC6B.1). Regra de quem declara: uso no código do app vai no manifesto do app; uso no código de um SDK vai no manifesto do SDK. Capacitor está na lista da Apple de SDKs que exigem manifesto e assinatura; a documentação do Capacitor avisa que plugins como @capacitor/filesystem e @capacitor/preferences podem exigir o manifesto no app e dá o modelo com UserDefaults/CA92.1. Conferi no projeto: não existe ios/App/App/PrivacyInfo.xcprivacy; os manifestos que vêm com o Capacitor (node_modules/@capacitor/ios) estão com as listas vazias; o plugin de preferências usa UserDefaults e o de arquivos lê datas de criação e modificação de arquivos.",
+   "citacoes": [
+    {
+     "trecho": "If you use the API in your app’s code, then you need to report the API in your app’s privacy manifest file. If you use the API in your third-party SDK’s code, then you need to report the API in your third-party SDK’s privacy manifest file.",
+     "url": "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If the user has not granted tracking permission through the App Tracking Transparency framework, network requests to these domains fail and your app receives an error.",
+     "url": "https://developer.apple.com/documentation/bundleresources/privacy-manifest-files",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You must include the privacy manifest for any SDK listed below when you submit new apps in App Store Connect that include those SDKs",
+     "url": "https://developer.apple.com/support/third-party-SDK-requirements/",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Regardless of whether a user gives your app permission to track, fingerprinting is not allowed.",
+     "url": "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "certain plugins such as `@capacitor/filesystem` and `@capacitor/preferences` may necessitate a Privacy Manifest File",
+     "url": "https://capacitorjs.com/docs/ios/privacy-manifest",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "access user defaults to read and write information that is only accessible to the app itself (motivo CA92.1 da categoria NSPrivacyAccessedAPICategoryUserDefaults)",
+     "url": "https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nada diverge da pergunta. Constatação no repositório: o projeto iOS ainda não tem o arquivo PrivacyInfo.xcprivacy, embora já use dois plugins que acessam APIs com motivo obrigatório.",
+   "implicacao_para_o_jogo": "Criar ios/App/App/PrivacyInfo.xcprivacy pelo Xcode (File > New File > App Privacy), no alvo App, e versioná-lo. Conteúdo inicial: NSPrivacyTracking = false; NSPrivacyTrackingDomains = lista vazia; NSPrivacyCollectedDataTypes = lista vazia enquanto o código do próprio jogo não coletar nada (o SDK de anúncios traz o manifesto dele); NSPrivacyAccessedAPITypes com UserDefaults/CA92.1 (plugin de preferências) e FileTimestamp/C617.1 (plugin de arquivos, que lê datas de arquivos dentro do contêiner do app). Não declarar DiskSpace, SystemBootTime ou ActiveKeyboards sem uso real. Depois de adicionar os SDKs de anúncios e de compras, gerar o relatório de privacidade do Xcode e conferir se o resultado bate com o rótulo da loja; se o relatório indicar rastreamento, resolver antes do envio (ver o item do formulário). Avisos de API sem motivo declarado chegam por e-mail no envio e podem barrar a versão."
+  }
+ ],
+ "alertas_extras": [
+  "Taxas da App Store no Brasil mudaram em 2026: comissão de 10% (Small Business Program, programas parceiros e assinaturas após o 1º ano) ou 21%, mais uma taxa separada de 5% de processamento quando o pagamento é pelo In-App Purchase. Fonte: developer.apple.com/support/payment-options-on-the-app-store-in-brazil/. Rever o plano de preços do premium, dos visuais e dos pacotes de moeda.",
+  "Contrato de desenvolvedor: a Apple exigiu aceitar a versão atualizada do Apple Developer Program License Agreement até 6/7/2026 (developer.apple.com/news/?id=dhwadr2x). Conferir se a conta que vai publicar o jogo já aceitou.",
+  "Desde 24/02/2026 a Apple bloqueia no Brasil o download de apps 18+ por quem não foi confirmado como adulto, e loot box declarada leva a 18+ na vitrine brasileira. Somado ao art. 20 da Lei 15.211/2025, isso torna qualquer caixa de recompensa paga inviável para este jogo.",
+  "Classificação etária da Apple: o questionário novo tem perguntas que o jogo precisa responder (Advertising, Parental Controls, Age Assurance, Loot Boxes, entre outras). Pela tabela brasileira de autoclassificação da Apple, declarar publicidade põe o app na faixa A12. Conferir a classificação calculada no App Store Connect antes de escrever os textos da loja e os termos.",
+  "Não usar termos como 'para crianças' no nome, subtítulo, ícone, capturas de tela ou descrição, e não marcar 'Made for Kids': essas expressões são reservadas à categoria Kids (2.3.8 e 5.1.4), e nela publicidade de terceiros é em regra vedada.",
+  "SDK de anúncios do Google no iOS, três padrões que jogam contra o jogo e precisam ser desligados: (1) anúncios personalizados vêm ligados por padrão ('By default, ad requests to Google are served personalized ads'); (2) a coleta de localização aproximada vem ligada por padrão a partir da versão 13.12.0; (3) o identificador próprio do editor vem ligado por padrão. Fontes: developers.google.com/admob/ios/targeting e /privacy/strategies.",
+  "As marcações antigas de público infantil do SDK do Google (TFCD e TFUA) foram substituídas pela configuração de tratamento de idade (ageRestrictedTreatment: child, teen, unspecified). O plugin comunitário de AdMob para Capacitor, pelo README, expõe só as marcações antigas, maxAdContentRating e a opção npa, e a linha 8 é a que serve ao Capacitor 8 do projeto. Antes de adotar, conferir se a versão escolhida aplica o tratamento de idade no SDK atual; se não aplicar, será preciso código nativo próprio.",
+  "Lei 15.211/2025, arts. 22 e 26: é vedado usar perfilamento para direcionar publicidade a crianças e adolescentes. Isso coincide com a 2.5.18 da Apple e reforça que os anúncios do jogo devem ser só contextuais para todos os jogadores.",
+  "Estado atual do projeto iOS, conferido no repositório: não há PrivacyInfo.xcprivacy nem arquivo de entitlements em ios/App/App, e nenhum plugin de anúncios, compras, ATT ou faixa de idade está instalado. Tudo isso é trabalho novo da fase.",
+  "Conflito com uma regra do projeto: hoje 'nada vem da rede' no aplicativo (tests/offline.test.ts). SDK de anúncios e compras pelo StoreKit fazem chamadas de rede. É preciso decidir como o teste e a regra passam a tratar essas duas exceções, mantendo o jogo jogável sem conexão.",
+  "Requisitos de ferramenta para as APIs de idade: compilar com Xcode 26.2 ou posterior e SDK do iOS 26.2 ou posterior; requiredRegulatoryFeatures só existe a partir do iOS 26.4. Em regiões reguladas, essa propriedade pode indicar obrigações extras, como consentimento do responsável em mudança significativa do app. Não confirmei quais delas valem para o Brasil.",
+  "Mudanças anunciadas para o iOS 27.2: folha de aviso fornecida pelo sistema para pagamentos alternativos no Brasil e aviso alternativo do ATT na União Europeia. Não afetam um jogo que usa só IAP e não rastreia, mas mostram que essas páginas mudam com frequência; vale conferir de novo na semana do envio.",
+  "Divergência entre fontes da própria Apple sobre a versão do sistema das mudanças no Brasil: as páginas de desenvolvedor dizem iOS 26.5 e o comunicado em português da Newsroom diz iOS 26.2. Usei iOS 26.5, que é o que as páginas técnicas trazem.",
+  "As diretrizes foram atualizadas em 16/10/2026. As mudanças listadas pela Apple nessa data (1.2, 2.3.14, 2.5.19, 3.1.1(a) e seção 5) não alteram nenhuma das regras 6 a 11, mas a 3.1.1(a) foi reescrita: os links com entitlement agora vão a um 'permitted destination'.",
+  "Se o lançamento for só no Brasil, restringir a disponibilidade à vitrine brasileira evita cair em regras de outros países que não foram verificadas aqui (por exemplo, a tabela da Austrália, onde loot box leva a 16+, e as regras de pagamento da União Europeia em vigor desde 1/10/2026).",
+  "Decreto 12.880/2026, art. 12, § 4º: os termos de uso devem informar a classificação indicativa em português. Fica fora da frente Apple, mas afeta os documentos legais do jogo."
+ ],
+ "nao_consegui_abrir": [
+  "https://www.apple.com/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/ (versão em inglês do comunicado: o host não estava liberado na ferramenta de busca direta; abri a versão oficial em português, https://www.apple.com/br/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/)",
+  "Texto integral do Apple Developer Program License Agreement e de seus anexos sobre o Brasil: não abri; usei as páginas oficiais de suporte da Apple que o resumem",
+  "Texto integral do Termo de Compromisso de Cessação no sistema do Cade: não abri; usei a nota oficial do Cade de 23/12/2025",
+  "Manifesto de privacidade (PrivacyInfo.xcprivacy) que vem dentro do SDK de anúncios do Google: não abri; por isso a pergunta 'o rótulo precisa declarar rastreamento com o SDK em modo criança e não personalizado?' ficou sem confirmação oficial",
+  "Documentação da Apple específica sobre dados coletados pelo Game Center: não abri; a conclusão sobre o Game Center vem da regra geral da página App Privacy Details",
+  "https://developer.apple.com/support/storekit-external-entitlement/ : abriu, mas o conteúdo trata só de apps de namoro na Holanda; não serviu para o Brasil",
+  "Página de política do Google sobre o controle de denúncia embutido nos anúncios: não procurei em fonte oficial; por isso recomendo um caminho próprio de denúncia dentro do jogo"
+ ]
+}

@@ -857,6 +857,25 @@ test.describe('ajustes de acessibilidade em 844×390', () => {
     await expect(page.getByRole('button', { name: 'Nova carreira' })).toBeVisible();
     await expect(page).toHaveURL(/#\/$/);
   });
+
+  test('a Loja não existe no build de produção: nem a rota, nem a entrada no menu e no "Mais"', async ({ page }) => {
+    // Sem as flags `premium` e `shop` (o build publicado), as rotas da loja não são registradas.
+    for (const rota of ['/#/menu/loja', '/#/menu/loja?tab=visual']) {
+      await page.goto(rota);
+      await expect(page.getByRole('button', { name: 'Nova carreira' })).toBeVisible();
+      await expect(page).toHaveURL(/#\/$/);
+    }
+    await expect(page.getByRole('button', { name: 'Loja' })).toHaveCount(0);
+    await abrirSave(page, SAVES.formula);
+    await page.goto('/#/loja?tab=investimento');
+    await expect(page).not.toHaveURL(/loja/);
+    await expect(page.getByRole('link', { name: /^Loja/ })).toHaveCount(0);
+    const mais = page.getByRole('button', { name: 'Mais', exact: true });
+    if (await mais.count()) {
+      await mais.click();
+      await expect(page.getByRole('dialog', { name: 'Mais telas' }).getByRole('link', { name: /^Loja/ })).toHaveCount(0);
+    }
+  });
 });
 
 test.describe('torre da corrida em 844×390', () => {

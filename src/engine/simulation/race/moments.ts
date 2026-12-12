@@ -11,6 +11,9 @@
  *   incidente. `stepRaceLap` aplica o plano ao carro do jogador.
  * - O sorteio é próprio (`hashSeed(semente, volta, 'moment', lance)`) e tem sempre o mesmo número
  *   de valores: a escolha do jogador não mexe na sorte dos outros carros.
+ * - Lance revisto (Fase 9): com `PlayerRaceInput.momentRetry`, o desfecho sai de outro sorteio
+ *   (`hashSeed(semente, volta, 'moment-retry', lance, revisão)`), com a mesma chance e o mesmo número
+ *   de valores. Sem o campo, tudo corre como sempre.
  *
  * Só o piloto do jogador tem lances. Sem ele no grid (dirigente, etapa cumprindo suspensão), a
  * corrida corre como sempre.
@@ -474,6 +477,12 @@ function validChoice(moment: RaceMoment, choice: MomentChoice | null | undefined
   return { option: choice.option, ...(compound ? { compound } : {}) };
 }
 
+/** Número da revisão pedida no comando: 0 quando o lance é resolvido pela primeira vez. */
+function momentRetryOf(input: PlayerRaceInput): number {
+  const retry = input.momentRetry;
+  return retry !== undefined && Number.isInteger(retry) && retry > 0 ? retry : 0;
+}
+
 /**
  * Resolve o lance pendente para a volta `lap`. Devolve null se não há lance ou se o jogador já não
  * está na pista. Sem resposta válida do jogador (é o caso de "simular até o fim", que não responde
@@ -492,8 +501,12 @@ export function resolveMoment(state: RaceSimState, ctx: RaceContext, input: Play
   const rule = ruleOf(pending.kind, option.id);
   const rival = sideOf(state, ctx, pending.rivalId ?? undefined);
 
-  // Sempre os mesmos sorteios, na mesma ordem, qualquer que seja a opção.
-  const rng = createRng(hashSeed(state.seed, lap, 'moment', pending.kind));
+  // Sempre os mesmos sorteios, na mesma ordem, qualquer que seja a opção. Um lance revisto (Fase 9)
+  // tira os seus de outro sorteio, com nome próprio e o número da revisão: a chance é a mesma que a
+  // tela mostrou, a sorte é nova, e o sorteio da primeira tentativa (e o dos outros carros) fica
+  // onde estava.
+  const retry = momentRetryOf(input);
+  const rng = createRng(retry === 0 ? hashSeed(state.seed, lap, 'moment', pending.kind) : hashSeed(state.seed, lap, 'moment-retry', pending.kind, retry));
   const successRoll = rng.next();
   const consequenceRoll = rng.next();
   const rolls = {

@@ -238,11 +238,17 @@ export interface OriginInfo {
   /** O que a origem dá e o que ela cobra, para os cards. */
   perks: readonly string[];
   drawbacks: readonly string[];
-  /** Só na versão premium (ainda bloqueada). */
+  /** Só na versão premium. */
   premium: boolean;
 }
 
-/** As origens possíveis. No jogo grátis só a família humilde está aberta. */
+/**
+ * As origens possíveis. No jogo grátis só a família humilde está aberta; as outras vêm com o premium
+ * (Fase 9). Cada texto diz o que a regra faz de verdade: os números estão em `ORIGIN_RULES`
+ * (`src/config/balance.ts`) e as regras, em `src/engine/birth/origins.ts`. Nenhuma origem leva mais
+ * longe do que a família humilde: cada uma troca uma coisa por outra. Todas começam no kart
+ * regional, numa equipe de estreante. Textos sem gênero (`tests/birth.test.ts` confere).
+ */
 export const BIRTH_ORIGIN_INFO: Readonly<Record<BirthOrigin, OriginInfo>> = {
   humble: {
     id: 'humble',
@@ -255,33 +261,37 @@ export const BIRTH_ORIGIN_INFO: Readonly<Record<BirthOrigin, OriginInfo>> = {
   'racer-parent': {
     id: 'racer-parent',
     name: 'Família de piloto',
-    summary: 'O sobrenome abre portas no paddock.',
-    perks: ['Contatos nas equipes', 'Reputação inicial maior'],
-    drawbacks: ['Comparação constante com quem correu antes na família'],
+    summary: 'O sobrenome já é conhecido no paddock. A estreia é no kart regional, como a de todo mundo.',
+    perks: ['Reputação inicial maior', 'Nas primeiras temporadas, as equipes olham para você com mais interesse'],
+    drawbacks: ['Nas primeiras temporadas, a comparação com quem correu antes na família: um bom resultado rende menos reputação'],
     premium: true,
   },
   'business-parent': {
     id: 'business-parent',
     name: 'Família de empresários',
-    summary: 'Dinheiro não falta para começar.',
-    perks: ['Muito dinheiro inicial'],
-    drawbacks: ['Fama de quem só corre com o dinheiro da família'],
+    summary: 'A família banca o começo da carreira, e o paddock sabe disso.',
+    perks: ['Mais economias no primeiro dia', 'Ajuda da família por mais temporadas'],
+    drawbacks: [
+      'Enquanto a família ajudar, a reputação sobe mais devagar: é a fama de quem corre com o dinheiro de casa',
+      'Enquanto a família ajudar, os patrocinadores ficam um porte abaixo do que o resultado atrairia',
+    ],
     premium: true,
   },
   'mechanic-parent': {
     id: 'mechanic-parent',
     name: 'Família de mecânicos',
-    summary: 'Cresceu dentro da oficina.',
-    perks: ['Aprende acerto mais rápido'],
-    drawbacks: ['Pouco dinheiro'],
+    summary: 'Você cresceu dentro da oficina.',
+    perks: ['O treino rende um pouco mais, a carreira toda', 'O equipamento do kart custa menos: a revisão é feita em casa'],
+    drawbacks: ['Menos economias no primeiro dia', 'A ajuda da família dura uma temporada a menos'],
     premium: true,
   },
   abroad: {
     id: 'abroad',
     name: 'Nascer em outro país',
-    summary: 'Começa a carreira longe do Brasil.',
-    perks: ['Escolha do país de nascimento'],
-    drawbacks: ['Outra moeda, outra escada'],
+    summary:
+      'Você nasce em outro país e cresce no Brasil. A carreira começa no kart regional, como a de todo mundo; o dinheiro aparece na moeda de fora, com os mesmos números.',
+    perks: ['Você escolhe o país de nascimento', 'Mudar para um polo de fora do país custa menos'],
+    drawbacks: ['O comércio do bairro paga menos a quem não é dali'],
     premium: true,
   },
 };

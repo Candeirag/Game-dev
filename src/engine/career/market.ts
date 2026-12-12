@@ -14,6 +14,7 @@ import { overallRating } from '../simulation/performance';
 import { generateDriver, rankTeams } from '../world/generation';
 import { driverStandings, fullName, getPlayer, teamKey } from './selectors';
 import { familyContactsInterest } from '../dynasty/surname';
+import { originContactsInterest } from '../birth/origins';
 import { scoutInterest } from '../goals/scoutInterest';
 
 const clamp = (v: number, min = 0, max = 100) => Math.min(max, Math.max(min, v));
@@ -85,6 +86,9 @@ export function targetInterest(
   // Fase 6: o sobrenome e os parentes nos boxes abrem portas (zero na primeira geração).
   const contacts = familyContactsInterest(career);
   if (contacts > 0) value += contacts;
+  // Fase 9: os contatos de quem escolheu a família de piloto, nas primeiras temporadas (zero nas outras origens).
+  const originContacts = originContactsInterest(career);
+  if (originContacts > 0) value += originContacts;
   // Fase 7: o olheiro que gostou do que viu nesta temporada e os prêmios do fechamento (`recognition`).
   value += scoutInterest(career, teamKey(category.id, team.id)) + recognition;
   if (category.id === career.categoryId && team.id === player.teamId) value = 0.6 * value + 0.4 * career.relations.teamTrust;

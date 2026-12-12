@@ -48,10 +48,13 @@ describe('aplicativo 100% local', () => {
     expect(readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8')).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
   });
 
-  it('só a pasta src/platform conhece o Capacitor', () => {
+  it('só a pasta src/platform conhece o Capacitor e os plugins das lojas', () => {
+    // Vale para o `import` comum e para o `import()` sob demanda, e para os plugins de fora da
+    // família do Capacitor (compras, anúncios e sinal de idade, da Fase 9).
+    const plugin = /(?:from\s+|import\s*\(\s*)['"]@(?:capacitor(?:-community)?|capgo|capawesome)\//;
     const outside = walk(join(ROOT, 'src'))
       .filter((file) => /\.(ts|tsx)$/.test(file) && !file.includes(`${join('src', 'platform')}`))
-      .filter((file) => /from\s+['"]@capacitor\//.test(readFileSync(file, 'utf8')))
+      .filter((file) => plugin.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(ROOT.length + 1));
     expect(outside).toEqual([]);
   });

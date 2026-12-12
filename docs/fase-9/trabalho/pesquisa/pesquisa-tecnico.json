@@ -1,0 +1,722 @@
+{
+ "itens": [
+  {
+   "tema": "A.1 Compras: comparação de @capgo/native-purchases, cordova-plugin-purchase (com Capacitor) e @revenuecat/purchases-capacitor",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Lido no registro do npm e dentro dos pacotes publicados em 05/12/2026. (1) @capgo/native-purchases: a 'latest' é 9.0.0 (01/12/2026) e exige @capacitor/core ^9; a última da linha 8 é 8.11.2 (30/11/2026, peer '>=8.0.0'). iOS: StoreKit 2 (iOS 15+). Android: o build.gradle usa Play Billing 9.1.0. Não depende de servidor nem de conta de terceiros. Licença MPL-2.0. (2) cordova-plugin-purchase 13.20.0 (27/10/2026, MIT): a edição Cordova usa StoreKit 1; existe agora a edição oficial para Capacitor, capacitor-plugin-cdv-purchase 13.20.0 (peer '^6.0.0 || ^7.0.0 || ^8.0.0', MIT), com StoreKit 2 e billing 9.0.0 no build.gradle. Não exige servidor; a validação de recibo pelo serviço iaptic é opcional (terceiro). (3) @revenuecat/purchases-capacitor 15.1.0 (03/12/2026, MIT, peer '>=8.0.0'): exige projeto e chave de API da RevenueCat (os dados de compra passam pelo servidor deles), SPM obrigatório no iOS e launchMode standard/singleTop no Android. Recomendado para o requisito 'sem servidor de terceiros': @capgo/native-purchases na linha 8 (8.11.2).",
+   "citacoes": [
+    {
+     "trecho": "Sell in-app purchases and subscriptions in your Capacitor app with StoreKit on iOS and Google Play Billing on Android, without a third-party payments service.",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "- **StoreKit 2 (iOS)** - Uses Apple's latest purchase APIs for iOS 15+",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "def billing_version = \"9.1.0\"",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "\"@capacitor/core\": \">=8.0.0\" (peerDependencies da 8.11.2); \"license\": \"MPL-2.0\"; na 9.0.0 o peer é \"@capacitor/core\": \"^9.0.0\"",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "In-App Purchase plugin for Capacitor 6+ — iOS (StoreKit 2) and Android (Google Play Billing).",
+     "url": "https://registry.npmjs.org/capacitor-plugin-cdv-purchase/-/capacitor-plugin-cdv-purchase-13.20.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "implementation 'com.android.billingclient:billing:9.0.0'",
+     "url": "https://registry.npmjs.org/capacitor-plugin-cdv-purchase/-/capacitor-plugin-cdv-purchase-13.20.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The Cordova build used StoreKit 1, which only re-delivers *unfinished* transactions at launch. The Capacitor build uses StoreKit 2",
+     "url": "https://registry.npmjs.org/capacitor-plugin-cdv-purchase/-/capacitor-plugin-cdv-purchase-13.20.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Configure the SDK with the public API key for each platform.",
+     "url": "https://registry.npmjs.org/@revenuecat/purchases-capacitor/-/purchases-capacitor-15.1.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The SDK requires Swift Package Manager (SPM) on iOS.",
+     "url": "https://registry.npmjs.org/@revenuecat/purchases-capacitor/-/purchases-capacitor-15.1.0.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Três pontos mudaram em relação a uma pesquisa de dias atrás: (a) o Capacitor 9 saiu por volta de 01/12/2026 e as tags 'latest' de @capgo/native-purchases e @capacitor-community/admob passaram para 9.0.0, que não instala em Capacitor 8: é preciso fixar a linha 8; (b) os READMEs estão atrasados quanto ao Play Billing: o do @capgo diz '7.x' e o do capacitor-plugin-cdv-purchase diz '8.3', mas os build.gradle usam 9.1.0 e 9.0.0; (c) 'cordova-plugin-purchase com Capacitor' hoje é um pacote próprio (capacitor-plugin-cdv-purchase), e é só ele que usa StoreKit 2.",
+   "implicacao_para_o_jogo": "Instalar com versão fixa: npm install @capgo/native-purchases@8.11.2 (o jogo usa @capacitor/core ^8.6). O plugin só deve ser importado em src/platform, atrás da flag premium. A MPL-2.0 é copyleft por arquivo: usar o plugin sem alterá-lo não obriga a abrir o código do jogo, mas a licença deve constar na lista de licenças de terceiros. Se a licença for um problema, a alternativa MIT sem servidor é capacitor-plugin-cdv-purchase 13.20.0. RevenueCat fica de fora pelo requisito de não depender de conta de terceiros."
+  },
+  {
+   "tema": "A.2 Versão mínima da Play Billing Library exigida pelo Google em 2026",
+   "situacao": "confirmado",
+   "resumo": "A tabela oficial de descontinuação lista: versão 7, prazo para apps novos e atualizações em 31/08/2026, com extensão até 01/11/2026 (os dois prazos já passaram em 05/12/2026); versão 8, 31/08/2027 (extensão 01/11/2027); versão 9, 31/08/2028 (extensão 01/11/2028). Portanto hoje o mínimo para publicar app novo ou atualização é a versão 8; a mais recente é a 9.1.0 (18/06/2026). O plugin recomendado usa 9.1.0.",
+   "citacoes": [
+    {
+     "trecho": "7 | August 31, 2026 | November 1, 2026 (colunas: Version | New app and update deadline | Extension deadline)",
+     "url": "https://developer.android.com/google/play/billing/deprecation-faq",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "8 | August 31, 2027 | November 1, 2027",
+     "url": "https://developer.android.com/google/play/billing/deprecation-faq",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "existing apps still work, but new apps and updates must use supported versions.",
+     "url": "https://developer.android.com/google/play/billing/deprecation-faq",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Google Play Billing Library 9.1.0 Release (2026-06-18)",
+     "url": "https://developer.android.com/google/play/billing/release-notes",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Se a lista do dono ainda citar a versão 7 como aceita, isso deixou de valer em 01/11/2026.",
+   "implicacao_para_o_jogo": "Qualquer plugin de compra escolhido precisa trazer Play Billing 8 ou superior. Os três comparados já estão na 9. A versão 8.1.0 subiu o minSdk da biblioteca para 23; o plugin recomendado pede minSdk 24."
+  },
+  {
+   "tema": "A.3 API exata do plugin recomendado (@capgo/native-purchases 8.11.2)",
+   "situacao": "confirmado",
+   "resumo": "Assinaturas copiadas de dist/esm/definitions.d.ts do pacote 8.11.2 (quebras de linha e comentários removidos). Listar produtos com preço localizado: getProducts, lendo Product.title e Product.priceString. Comprar não consumível: purchaseProduct com productType INAPP; no Android a compra precisa ser reconhecida em até 3 dias (opção autoAcknowledgePurchases ou acknowledgePurchase). Comprar consumível: no Android, isConsumable: true (o token é consumido depois de conceder) ou consumePurchase; no iOS o tipo vem do cadastro do produto, e com autoFinishTransactions: false o app chama finishTransaction. Restaurar: restorePurchases (no iOS chama AppStore.sync(), que pode pedir login: usar só no botão 'Restaurar compras'). Compras atuais: getPurchases, com onlyCurrentEntitlements no iOS. Ouvir atualizações: evento 'transactionUpdated' (iOS: Transaction.updates; Android: PurchasesUpdatedListener mais nova consulta ao voltar ao primeiro plano).",
+   "citacoes": [
+    {
+     "trecho": "getProducts(options: { productIdentifiers: string[]; productType?: PURCHASE_TYPE; }): Promise<{ products: Product[]; }>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "readonly title: string; readonly priceString: string; (comentário: Formatted price of the item, including its currency sign, such as €3.99.)",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "purchaseProduct(options: { productIdentifier: string; planIdentifier?: string; offerToken?: string; productType?: PURCHASE_TYPE; quantity?: number; billingPlanType?: 'monthly' | 'upFront'; appAccountToken?: string; isConsumable?: boolean; autoAcknowledgePurchases?: boolean; oldPurchaseToken?: string; oldProductIdentifier?: string; replacementMode?: SubscriptionReplacementMode; }): Promise<Transaction>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "restorePurchases(): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "getPurchases(options?: { productType?: PURCHASE_TYPE; appAccountToken?: string; onlyCurrentEntitlements?: boolean; }): Promise<{ purchases: Transaction[]; }>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "addListener(eventName: 'transactionUpdated', listenerFunc: (transaction: Transaction) => void): Promise<PluginListenerHandle>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "consumePurchase(options: { purchaseToken: string; }): Promise<void>; acknowledgePurchase(options: { purchaseToken: string; }): Promise<void>; finishTransaction(options: { transactionId: string; allowUnverified?: boolean; }): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "configure(options?: { autoFinishTransactions?: boolean; }): Promise<void>; isBillingSupported(): Promise<{ isBillingSupported: boolean; }>; getUnfinishedTransactions(options?: { includeUnverified?: boolean; }): Promise<{ transactions: Transaction[]; }>;",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export declare enum PURCHASE_TYPE { INAPP = \"inapp\", SUBS = \"subs\" }",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "must be done within three days so that the purchase isn't automatically refunded and entitlement revoked",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If your app is client-only without a backend, use `consumeAsync()` from the Google Play Billing Library.",
+     "url": "https://developer.android.com/google/play/billing/integrate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "In rare cases when a user suspects the app isn’t showing all the transactions, call `sync()`. By calling `sync()`, you force the app to obtain transaction information and subscription status from the App Store.",
+     "url": "https://developer.apple.com/documentation/storekit/appstore/sync()",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nada diverge. Detalhes a observar: quantity só existe no iOS; isConsumable só tem efeito no Android; no Android o transactionId do plugin é o purchase token. Não conferi o valor padrão de autoAcknowledgePurchases: passar a opção de forma explícita.",
+   "implicacao_para_o_jogo": "Envolver o plugin num módulo de src/platform com cinco funções (listar, comprar premium, comprar pacote de moeda, restaurar, compras atuais) mais um ouvinte. O nome e o preço mostrados na loja do jogo devem vir de Product.title e Product.priceString, não de texto fixo nem de formatMoney. Conceder o item só depois da transação confirmada e, no Android, reconhecer ou consumir em seguida; guardar localmente os identificadores de transação já concedidos para não conceder duas vezes quando o evento 'transactionUpdated' repetir a transação."
+  },
+  {
+   "tema": "A.4 Estorno e chargeback no cliente, sem servidor: iOS",
+   "situacao": "confirmado",
+   "resumo": "A documentação da Apple diz que produtos estornados ou revogados não aparecem em Transaction.currentEntitlements; que revocationDate é a data em que a App Store estornou ou revogou a transação (revocationReason dá o motivo); que Transaction.updates é onde o app recebe transações novas ou alteradas, e o próprio exemplo da Apple remove o acesso quando revocationDate existe; e que Transaction.all inclui consumíveis finalizados que foram estornados ou revogados. O plugin expõe tudo isso: Transaction.revocationDate e revocationReason, getPurchases({ onlyCurrentEntitlements: true }) para Transaction.currentEntitlements, getPurchases() padrão para Transaction.all, e o evento 'transactionUpdated' ligado a Transaction.updates. Ou seja: no iOS o cliente consegue saber, sem servidor, do estorno do premium e também do estorno de um pacote de moeda já consumido.",
+   "citacoes": [
+    {
+     "trecho": "Products that the App Store has refunded or revoked don’t appear in the current entitlements. Consumable Apple In-App Purchases also don’t appear in the current entitlements.",
+     "url": "https://developer.apple.com/documentation/storekit/transaction/currententitlements",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "let revocationDate: Date? / The date that the App Store refunded or revoked the transaction.",
+     "url": "https://developer.apple.com/documentation/storekit/transaction/revocationdate",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "if let revocationDate = transaction.revocationDate { // Remove access to the product identified by transaction.productID.",
+     "url": "https://developer.apple.com/documentation/storekit/transaction/updates",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The transaction history includes the following Apple In-App Purchases: Unfinished consumables / Finished consumables that are refunded or revoked / Non-consumables",
+     "url": "https://developer.apple.com/documentation/storekit/transaction/all",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "revocationDate?: string; revocationReason?: 'developerIssue' | 'other' | 'unknown';",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "iOS only. When `false` (default), uses `Transaction.all` ... When `true`, uses `Transaction.currentEntitlements` which is scoped to the signed-in Apple ID and only includes currently active entitlements.",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Um ponto a favor que talvez não esteja na lista do dono: no iOS o estorno de consumível já consumido é visível no cliente (Transaction.all). O README do plugin sugere validar recibo em servidor para estornos; a documentação da Apple mostra que o StoreKit 2 já entrega revocationDate no aparelho.",
+   "implicacao_para_o_jogo": "Na abertura e ao voltar ao primeiro plano: (1) premium ativo somente se o produto estiver em getPurchases({ onlyCurrentEntitlements: true }); (2) percorrer getPurchases() e, para cada transação com revocationDate ainda não tratada, retirar o que ela concedeu (premium, cosmético ou moeda, sem deixar o saldo negativo); (3) manter o ouvinte 'transactionUpdated' ligado desde o início do app. Guardar no aparelho, fora do save, os identificadores de transação já revertidos. Sem resposta da loja (sem rede ou sem conta), não revogar nada."
+  },
+  {
+   "tema": "A.5 Estorno e chargeback no cliente, sem servidor: Android",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "A referência oficial diz que queryPurchasesAsync devolve só assinaturas ativas e compras avulsas não consumidas. A Voided Purchases API (lista de compras anuladas por estorno, cancelamento ou chargeback) exige autorização por cliente OAuth ou conta de serviço com permissão de ver dados financeiros, e só cobre os últimos 30 dias: é coisa de servidor. A Play Billing 8 removeu queryPurchaseHistory(). Consequência: (a) não consumível estornado e revogado deixa de aparecer em getPurchases() do plugin, e o app detecta pela ausência; (b) consumível já consumido e depois estornado NÃO é detectável no cliente. O plugin não tem evento de estorno no Android; ele refaz a consulta quando o app volta ao primeiro plano.",
+   "citacoes": [
+    {
+     "trecho": "Returns purchases details for currently owned items bought within your app. Only active subscriptions and non-consumed one-time purchases are returned.",
+     "url": "https://developer.android.com/reference/com/android/billingclient/api/BillingClient",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "To work with the Voided Purchases API, you need to have permission to view financial information. You provide authorization using an OAuth client or a service account.",
+     "url": "https://developers.google.com/android-publisher/voided-purchases",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The API can only show voided purchases that have occurred during the past 30 days.",
+     "url": "https://developers.google.com/android-publisher/voided-purchases",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Removed the `queryPurchaseHistory()` method.",
+     "url": "https://developer.android.com/google/play/billing/release-notes",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Refunded purchases typically disappear from getPurchases() rather than showing a different state.",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "**Important:** In Google Play Billing Library 8.x, consumed purchases can no longer be queried via getPurchases(). Once consumed, the purchase is gone.",
+     "url": "https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.11.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "To perform multiple test purchases for the same non-consumable product, you can refund and revoke purchases using Google Play Console",
+     "url": "https://developer.android.com/google/play/billing/test",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Ressalva: a frase 'a compra estornada some de queryPurchasesAsync' não está escrita assim na documentação do Google que abri; ela decorre de 'currently owned items' e está afirmada na documentação do plugin. A página de testes do Google fala em 'refund and revoke', o que indica que um reembolso sem revogação pode deixar a compra com o usuário: não achei texto oficial detalhando isso. Não confirmei o que a consulta devolve com o aparelho sem rede.",
+   "implicacao_para_o_jogo": "Premium e cosméticos (não consumíveis): a cada abertura e volta ao primeiro plano, chamar getPurchases({ productType: PURCHASE_TYPE.INAPP }) e retirar o direito quando a consulta teve sucesso e o produto não veio; em erro ou sem rede, manter o estado anterior. Pacotes de moeda no Android: sem servidor, o estorno depois do consumo não é recuperável; aceitar o risco e documentá-lo, ou deixar anotado como pendência um serviço mínimo de servidor (Voided Purchases API ou notificações em tempo real) para uma fase futura. Lembrar que compra não reconhecida em 3 dias é reembolsada automaticamente."
+  },
+  {
+   "tema": "A.6 Como testar compras (StoreKit no Xcode, Sandbox, TestFlight; testadores de licença e faixa de teste interno)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "iOS: (1) StoreKit Testing no Xcode: arquivo .storekit local ou sincronizado com o App Store Connect, ativado em Edit Scheme > Run > StoreKit Configuration; funciona sem rede e sem cadastro na loja. (2) Sandbox: produtos cadastrados no App Store Connect e conta Sandbox, que aparece em Ajustes > Desenvolvedor depois da primeira tentativa de compra num build de desenvolvimento. (3) TestFlight: os apps baixados por ele rodam sempre no sandbox. Os dois ambientes aceitam teste de pedido de reembolso, aprovado automaticamente, e o app recebe a transação com revocationDate e revocationReason. Android: testadores de licença (Play Console) podem instalar por fora da loja, inclusive build de depuração, desde que o nome do pacote seja o do app configurado no Google Play; têm formas de pagamento de teste (aprova sempre, recusa, aprova e depois sofre chargeback, cartão lento); compra de testador não reconhecida é reembolsada em 3 minutos; para repetir a compra de um não consumível, reembolsar e revogar pelo Play Console; o app precisa estar publicado numa faixa de teste (a interna serve) e a propagação pode levar algumas horas.",
+   "citacoes": [
+    {
+     "trecho": "StoreKit Testing in Xcode is a local test environment for testing in-app purchases without requiring a connection to App Store servers.",
+     "url": "https://developer.apple.com/documentation/xcode/setting-up-storekit-testing-in-xcode",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "For the StoreKit Configuration option, select a configuration file and click Close.",
+     "url": "https://developer.apple.com/documentation/xcode/setting-up-storekit-testing-in-xcode",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Apps that you download from TestFlight always run in the sandbox environment.",
+     "url": "https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "In iOS and iPadOS, the sandbox account appears in Settings > Developer after the first time you use the device to attempt a purchase in a development-signed app.",
+     "url": "https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The sandbox environment and StoreKit Testing in Xcode both support testing refund requests",
+     "url": "https://developer.apple.com/documentation/storekit/testing-refund-requests",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Your app receives a `Transaction` with refund information in the `revocationDate` and `revocationReason` properties.",
+     "url": "https://developer.apple.com/documentation/storekit/testing-refund-requests",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "License testers can bypass this check, meaning you can sideload apps for testing, even for apps using debug builds with debug signatures",
+     "url": "https://developer.android.com/google/play/billing/test",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "For purchases from license testers, a purchase will be refunded after 3 minutes if your app does not acknowledge the purchase",
+     "url": "https://developer.android.com/google/play/billing/test",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Os 'produtos de teste' estáticos antigos (ids reservados do tipo android.test.purchased) não aparecem na página oficial de testes atual; o caminho documentado hoje é testador de licença, formas de pagamento de teste e Play Billing Lab. Os guias de teste do próprio plugin (docs/iOS_TESTING_GUIDE.md e docs/ANDROID_TESTING_GUIDE.md) não vêm no pacote npm e eu não os abri.",
+   "implicacao_para_o_jogo": "Roteiro de teste da flag premium: primeiro um arquivo .storekit local no Xcode (cobre compra, restauração e reembolso sem conta); depois Sandbox e TestFlight com os produtos reais; no Android, subir um build para a faixa de teste interno, cadastrar as contas como testadoras de licença e testar aprovação, recusa, compra pendente (cartão lento) e chargeback. Incluir nos critérios de pronto: reembolso retira o premium nas duas lojas, e compra não reconhecida não fica pendurada."
+  },
+  {
+   "tema": "B.1 Anúncios: versão de @capacitor-community/admob para Capacitor 8",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "A 'latest' é 9.0.0 (02/12/2026), que mira Capacitor 9, iOS 16+ e Android API 26+ e usa o SDK Next-Gen no Android. Para Capacitor 8 a versão é a 8.5.1 (28/11/2026, MIT): pede Capacitor 8.5 ou superior dentro da linha 8, iOS 15+, Android API 24+, e fixa o Google Mobile Ads SDK 25.4.x no Android, 13.11.0 no iOS e UMP 4.0.0. O próprio README da 9.0.0 manda instalar '@capacitor-community/admob@8' em apps que ficam no Capacitor 8.",
+   "citacoes": [
+    {
+     "trecho": "This plugin targets `@capacitor-community/admob` **v8.2.0** and Capacitor 8.5 or later (within v8). It supports iOS 15 or later and Android API 24 or later.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This major version pins Google Mobile Ads SDK **25.4.x** on Android and **13.11.0** on iOS (Swift Package Manager and CocoaPods).",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "userMessagingPlatformVersion = project.hasProperty('userMessagingPlatformVersion') ? rootProject.ext.userMessagingPlatformVersion : '4.0.0'",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "AdMob 9.0.0 targets Capacitor 9, iOS 16 or later, and Android API 26 or later.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-9.0.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "For apps staying on Capacitor 8, install the v8 plugin with `npm install @capacitor-community/admob@8`",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-9.0.0.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "A versão 9.0.0 foi publicada em 02/12/2026, um dia antes da pesquisa do dono: 'npm install @capacitor-community/admob' sem versão agora traz a 9 e conflita com o Capacitor 8. A 8.5.1 traz uma dependência nova, @webview-native-ui/engine; em projeto iOS com CocoaPods é preciso acrescentar o pod dela (com SPM resolve sozinho).",
+   "implicacao_para_o_jogo": "Instalar @capacitor-community/admob@8.5.1 fixo, só importado em src/platform e atrás da flag de anúncios. O jogo já usa @capacitor/core ^8.6.2, então atende ao mínimo 8.5. Conferir se o projeto ios/ usa SPM ou CocoaPods antes de sincronizar."
+  },
+  {
+   "tema": "B.2 Anúncios: API exata (initialize, intersticial, premiado, npa, consentimento, ATT)",
+   "situacao": "confirmado",
+   "resumo": "Assinaturas copiadas dos .d.ts do pacote 8.5.1 (quebras de linha e comentários removidos). Ordem recomendada pela documentação do plugin: requestConsentInfo, depois showConsentForm se o formulário estiver disponível e o status for REQUIRED, depois initialize quando canRequestAds for verdadeiro. As opções isTesting, npa e immersiveMode vão em cada pedido de anúncio, não em initialize. showRewardVideoAd resolve com a recompensa e rejeita com o código REWARDED_AD_CANCELLED se o anúncio for fechado antes; a recompensa deve ser dada uma vez só, pelo retorno ou pelo evento Rewarded, nunca pelo Dismissed. Com isTesting: true o código nativo troca o id pela unidade de teste do Google. No Android, initialize pode rejeitar depois de 5 s se a tela nativa ainda não existir: tratar o erro.",
+   "citacoes": [
+    {
+     "trecho": "initialize(options?: AdMobInitializationOptions): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export interface AdMobInitializationOptions { testingDevices?: string[]; initializeForTesting?: boolean; tagForChildDirectedTreatment?: boolean; tagForUnderAgeOfConsent?: boolean; maxAdContentRating?: MaxAdContentRating; }",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export interface AdOptions { adId: string; isTesting?: boolean; margin?: number; npa?: boolean; immersiveMode?: boolean; }",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "prepareInterstitial(options: AdOptions): Promise<AdLoadInfo>; showInterstitial(options?: AdShowOptions): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "prepareRewardVideoAd(options: RewardAdOptions): Promise<AdLoadInfo>; showRewardVideoAd(options?: AdShowOptions): Promise<AdMobRewardItem>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export declare enum RewardAdPluginEvents { adClicked = \"onRewardedVideoAdClicked\", Loaded = \"onRewardedVideoAdLoaded\", FailedToLoad = \"onRewardedVideoAdFailedToLoad\", Showed = \"onRewardedVideoAdShowed\", FailedToShow = \"onRewardedVideoAdFailedToShow\", Dismissed = \"onRewardedVideoAdDismissed\", Rewarded = \"onRewardedVideoAdReward\", AdImpression = \"onRewardedVideoAdImpression\" }",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "addListener(eventName: RewardAdPluginEvents.Rewarded, listenerFunc: (reward: AdMobRewardItem) => void): Promise<PluginListenerHandle>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "requestConsentInfo(options?: AdmobConsentRequestOptions): Promise<AdmobConsentInfo>; showConsentForm(): Promise<AdmobConsentInfo>; showPrivacyOptionsForm(): Promise<void>; resetConsentInfo(): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "trackingAuthorizationStatus(): Promise<TrackingAuthorizationStatusInterface>; requestTrackingAuthorization(): Promise<void>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If the ad is dismissed before a reward is earned, the promise rejects with code `REWARDED_AD_CANCELLED`.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Grant the reward only from the returned result or the `Rewarded` event, not from `Dismissed`.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "After collecting consent and checking `canRequestAds`, call the plugin's `initialize` once before requesting ads.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Os nomes pedidos conferem. Diferenças de detalhe: npa não é opção de initialize, é de cada pedido (AdOptions.npa; no Android o plugin envia o extra npa=1); os tipos auxiliares são AdmobConsentInfo { status, isConsentFormAvailable?, canRequestAds, privacyOptionsRequirementStatus } e AdMobRewardItem { type, amount }; o status de ATT é 'authorized' | 'denied' | 'notDetermined' | 'restricted'. Não abri página do Google que documente hoje o parâmetro npa; só confirmei que o plugin o envia.",
+   "implicacao_para_o_jogo": "Um módulo único em src/platform expõe 'preparar' e 'mostrar anúncio premiado' devolvendo um resultado fechado (recompensado, cancelado, indisponível); a tela chama o módulo e o motor não sabe de anúncio. Tratar REWARDED_AD_CANCELLED como cancelamento normal (reabilitar o botão), não como erro. A recompensa é concedida uma vez, a partir do retorno da promessa. Se o público for tratado como infantil, não chamar requestTrackingAuthorization."
+  },
+  {
+   "tema": "B.3 Anúncios: IDs de TESTE oficiais do Google (app e unidades, Android e iOS)",
+   "situacao": "confirmado",
+   "resumo": "App id de exemplo: Android ca-app-pub-3940256099942544~3347511713; iOS ca-app-pub-3940256099942544~1458002511. Unidades de demonstração no Android: intersticial ca-app-pub-3940256099942544/1033173712; premiado ca-app-pub-3940256099942544/5224354917. No iOS: intersticial ca-app-pub-3940256099942544/4411468910; premiado ca-app-pub-3940256099942544/1712485313. O Google informa que essas unidades não estão ligadas à conta do desenvolvedor e não geram tráfego inválido.",
+   "citacoes": [
+    {
+     "trecho": "Interstitial | ca-app-pub-3940256099942544/1033173712",
+     "url": "https://developers.google.com/admob/android/test-ads",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Rewarded Ads | ca-app-pub-3940256099942544/5224354917",
+     "url": "https://developers.google.com/admob/android/test-ads",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "These ad units are not associated with your AdMob account, so there's no risk of your account generating invalid traffic",
+     "url": "https://developers.google.com/admob/android/test-ads",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Interstitial | ca-app-pub-3940256099942544/4411468910",
+     "url": "https://developers.google.com/admob/ios/test-ads",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Rewarded Ads | ca-app-pub-3940256099942544/1712485313",
+     "url": "https://developers.google.com/admob/ios/test-ads",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "<!-- Sample AdMob app ID: ca-app-pub-3940256099942544~3347511713 -->",
+     "url": "https://developers.google.com/admob/android/quick-start",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "<!-- Sample AdMob app ID: ca-app-pub-3940256099942544~1458002511 -->",
+     "url": "https://developers.google.com/admob/ios/quick-start",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Nenhuma divergência encontrada. Existem também unidades de teste de 'Rewarded Interstitial' (Android .../5354046379; iOS .../6978759866), caso o dono tenha listado esse formato.",
+   "implicacao_para_o_jogo": "Enquanto a conta de anúncios não existir, usar os app ids de exemplo no AndroidManifest e no Info.plist e as unidades de demonstração (ou isTesting: true, que faz a troca sozinho). Os ids reais entram por configuração de build, nunca soltos nas telas. Não publicar com initializeForTesting: true."
+  },
+  {
+   "tema": "B.4 Anúncios: configuração nativa (AndroidManifest, GADApplicationIdentifier, SKAdNetworkItems)",
+   "situacao": "confirmado",
+   "resumo": "Android: dentro de <application>, meta-data com nome com.google.android.gms.ads.APPLICATION_ID e o app id como valor; sem ela o app fecha com a mensagem 'Missing application ID'. iOS: no Info.plist, a chave GADApplicationIdentifier com o app id e a chave SKAdNetworkItems com os identificadores do Google (cstr6suwn9.skadnetwork) e de compradores terceiros da lista oficial. O README do plugin pede ainda GADIsAdManagerApp e, somente se o app for pedir rastreamento, NSUserTrackingUsageDescription.",
+   "citacoes": [
+    {
+     "trecho": "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"SAMPLE_APP_ID\"/>",
+     "url": "https://developers.google.com/admob/android/quick-start",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "failure to add the `<meta-data>` tag exactly as shown results in a crash with the message: Missing application ID.",
+     "url": "https://developers.google.com/admob/android/quick-start",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "<key>GADApplicationIdentifier</key>",
+     "url": "https://developers.google.com/admob/ios/quick-start",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "A `SKAdNetworkItems` key. This key includes `SKAdNetworkIdentifier` values for Google `cstr6suwn9.skadnetwork` and select third-party buyers",
+     "url": "https://developers.google.com/admob/ios/quick-start",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "android:name=\"com.google.android.gms.ads.APPLICATION_ID\"",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "A página de início rápido do Android agora se chama 'Set up Google Mobile Ads SDK (Legacy)' e avisa que esse SDK está em modo de manutenção. A lista completa de SKAdNetworkItems tem cerca de 50 identificadores e muda com o tempo: copiar da página oficial no dia de configurar.",
+   "implicacao_para_o_jogo": "As pastas android/ e ios/ são versionadas e só mexidas para configuração: este é um desses casos. Incluir a meta-data e as chaves do Info.plist no mesmo PR que liga o plugin, e rodar npm run app:sync. Sem a meta-data o app Android fecha na abertura mesmo com a flag de anúncios desligada, porque o SDK nativo inicia junto com o app: testar o build com a flag desligada."
+  },
+  {
+   "tema": "B.5 Anúncios: público infantil (setTagForChildDirectedTreatment, setTagForUnderAgeOfConsent, setMaxAdContentRating)",
+   "situacao": "mudou",
+   "resumo": "O Google passou a tratar TFCD e TFUA como descontinuados: a página oficial de segmentação diz que a configuração de 'age treatment' (setAgeRestrictedTreatment, com valores CHILD, TEEN e UNSPECIFIED; no iOS, requestConfiguration.ageRestrictedTreatment) substitui as duas, envia o parâmetro tfat nos pedidos e, se TFCD ou TFUA também forem usados, vale o tratamento mais conservador. As marcações antigas continuam documentadas: com TFCD verdadeiro o Google desativa anúncios por interesse e remarketing e não transmite o identificador de publicidade (AAID no Android, IDFA no iOS); TFUA desativa a personalização e os pedidos a fornecedores terceiros; TFCD e TFUA não devem estar verdadeiros ao mesmo tempo (o TFCD prevalece). A classificação máxima continua existindo (G, PG, T, MA). O plugin, tanto na 8.5.1 quanto na 9.0.0, só expõe as opções antigas, em initialize.",
+   "citacoes": [
+    {
+     "trecho": "The age treatment setting replaces the deprecated `.setTagForChildDirectedTreatment()` (TFCD) and `.setTagForUnderAgeOfConsent()` (TFUA) settings.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If you set age treatment setting and TFCD or TFUA settings, Google applies the most conservative treatment.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If you indicate that you want Google to treat your content as child-directed, we take steps to disable IBA and remarketing ads on that ad request.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This prevents the transmission of the Android advertising identifier (AAID).",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This prevents the transmission of the Advertising Identifier, IDFA.",
+     "url": "https://developers.google.com/admob/ios/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The tags to enable the Child-directed setting and `setTagForUnderAgeOfConsent()` shouldn't both simultaneously be set to `true`. If they are, the child-directed setting takes precedence.",
+     "url": "https://developers.google.com/admob/android/targeting",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "tagForChildDirectedTreatment?: boolean; tagForUnderAgeOfConsent?: boolean; maxAdContentRating?: MaxAdContentRating;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export declare enum MaxAdContentRating { General = \"General\", ParentalGuidance = \"ParentalGuidance\", Teen = \"Teen\", MatureAudience = \"MatureAudience\" }",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "This major version keeps Google Mobile Ads SDK APIs that are deprecated but still supported. Replacing them can change banner sizing and age-restricted treatment, so that work waits for the next major.",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "O dono listou setTagForChildDirectedTreatment e setTagForUnderAgeOfConsent como a forma de configurar; o Google agora os chama de descontinuados e indica setAgeRestrictedTreatment. Na prática nada quebra hoje: as marcações antigas seguem aceitas e o plugin ainda não oferece a nova. A afirmação 'TFCD desativa o identificador de publicidade e a personalização' está confirmada na página oficial de segmentação. Não abri os artigos da Ajuda do AdMob sobre o tema (6223431 e 6219315).",
+   "implicacao_para_o_jogo": "Com o plugin 8.5.1: initialize({ tagForChildDirectedTreatment: true, maxAdContentRating: MaxAdContentRating.General }) e tagForUnderAgeOfConsent sem definir (não ligar as duas juntas). A configuração precisa ser aplicada antes de iniciar o SDK, e o plugin faz isso dentro de initialize. Registrar como pendência a troca para 'age treatment' quando o plugin a expuser, ou um pequeno plugin próprio em android/ e ios/ que chame setAgeRestrictedTreatment(CHILD). A classificação máxima dos anúncios deve acompanhar a classificação indicativa do app nas lojas."
+  },
+  {
+   "tema": "B.6 Anúncios: como remover a permissão AD_ID",
+   "situacao": "confirmado",
+   "resumo": "A referência oficial do Google Play services dá o trecho exato para impedir que a permissão venha por dependência: declarar a permissão com tools:node=\"remove\" no manifesto do app. A Ajuda do Play Console confirma que SDKs como o Google Mobile Ads declaram a permissão e que ela entra no manifesto final por padrão; o início rápido do AdMob diz que o SDK a declara sozinho desde a versão 20.4.0. Sem a permissão, o identificador de publicidade é devolvido zerado. O manifesto do plugin em si só declara INTERNET e ACCESS_NETWORK_STATE; a AD_ID vem do SDK do Google.",
+   "citacoes": [
+    {
+     "trecho": "If you need to prevent the permission from getting merged into your app through dependencies such as SDKs, include the below element in your manifest instead. <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\" tools:node=\"remove\"/>",
+     "url": "https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If this permission is not declared, the returned value will be `00000000-0000-0000-0000-000000000000` starting early 2022.",
+     "url": "https://developers.google.com/android/reference/com/google/android/gms/ads/identifier/AdvertisingIdClient.Info",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "If your app uses these SDKs as dependencies, the AD_ID permission from the SDK’s library manifest will be merged with your app’s main manifest by default, even if you don’t explicitly declare the permission in your app’s main manifest.",
+     "url": "https://support.google.com/googleplay/android-developer/answer/6048248?hl=en",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "Remove this element from the merged manifest. Used when you discover an element in your merged manifest that you don't need that was provided by a lower-priority manifest file that's out of your control (such as an imported library).",
+     "url": "https://developer.android.com/build/manage-manifests",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "O artigo da Ajuda do Play Console (6048248), como está hoje, não traz o trecho com tools:node=\"remove\"; ele está na referência de AdvertisingIdClient.Info. O resultado é o mesmo.",
+   "implicacao_para_o_jogo": "Em android/app/src/main/AndroidManifest.xml: declarar xmlns:tools no elemento manifest e acrescentar a linha de remoção. Depois conferir o manifesto final gerado pelo build (a permissão não pode aparecer) e responder 'não usa ID de publicidade' na declaração do Play Console de forma coerente. É mudança de configuração nativa, permitida pelas regras do repositório."
+  },
+  {
+   "tema": "B.7 Anúncios: o formulário de consentimento (UMP) aparece para público infantil?",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "O que a fonte oficial diz é sobre TFUA no pedido do UMP, não sobre TFCD: quando setTagForUnderAgeOfConsent é verdadeiro nos parâmetros do pedido de consentimento, o UMP SDK não pede consentimento ao usuário, e o Google recomenda isso para usuários crianças em apps de público misto. O UMP não tem parâmetro de TFCD. No plugin, isso corresponde a requestConsentInfo({ tagForUnderAgeOfConsent: true }). O Google também manda atualizar a informação de consentimento a cada abertura do app.",
+   "citacoes": [
+    {
+     "trecho": "When you set TFUA to `true`, the UMP SDK doesn't request consent from the user. If your app has a mixed audience, set this parameter for child users to ensure consent is not requested.",
+     "url": "https://developers.google.com/admob/android/privacy/gdpr",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You should request an update of the user's consent information at every app launch, using `requestConsentInfoUpdate()`",
+     "url": "https://developers.google.com/admob/android/privacy",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "requestConsentInfo(options?: AdmobConsentRequestOptions): Promise<AdmobConsentInfo>;",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "export declare enum AdmobConsentStatus { NOT_REQUIRED = \"NOT_REQUIRED\", OBTAINED = \"OBTAINED\", REQUIRED = \"REQUIRED\", UNKNOWN = \"UNKNOWN\" }",
+     "url": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.5.1.tgz",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Não encontrei texto oficial dizendo que TFCD verdadeiro, sozinho, suprime o formulário: isso fica NÃO CONFIRMADO. O que está documentado é a supressão pelo TFUA passado no pedido do UMP. Também não confirmei em fonte oficial se o UMP mostra algum formulário para usuários no Brasil (as páginas abertas tratam de EEE, Reino Unido, Suíça e estados dos EUA).",
+   "implicacao_para_o_jogo": "Fluxo para público tratado como infantil: requestConsentInfo({ tagForUnderAgeOfConsent: true }) a cada abertura; mostrar formulário só se o status vier REQUIRED e houver formulário disponível (não deve acontecer com TFUA no pedido); chamar initialize com tagForChildDirectedTreatment: true somente quando canRequestAds for verdadeiro. O TFUA do pedido do UMP e o TFCD do pedido de anúncio são parâmetros de lugares diferentes, então não entram na regra de 'não ligar os dois juntos', que vale para a configuração dos pedidos de anúncio. Testar com debugGeography EEA num aparelho de teste para ver o comportamento real antes de publicar."
+  },
+  {
+   "tema": "C. Ranking: plugin Capacitor 8 para Game Center e Play Games Services v2 (placares e conquistas)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Opções encontradas no npm: (1) @idleflowgames/capacitor-play-games 0.3.4 (05/12/2026, MIT, peer @capacitor/core ^8.5.1): cobre as duas lojas, Play Games Services v2 (play-services-games-v2) no Android e GameKit/Game Center no iOS, com conquistas, placares e saves na nuvem; na web não faz nada, sem erro. É um pacote novo (primeira versão em 20/06/2026, ainda 0.x). (2) Derivados do capacitor-game-connect para Capacitor 8: @osmanraifgunes/capacitor-game-connect 8.1.0 (23/02/2026), capacitor-game-connect-8 8.0.0 e @ni2khanna/capacitor-game-connect 8.0.1; o original @openforge/capacitor-game-connect parou na 5.0.2 (peer ^5.0.0) e não serve. (3) Só uma loja: @modbender/capacitor-play-games 0.5.1 (só Android) e @bavrk/capacitor-game-center 0.1.0 (só iOS). Do lado oficial do Google: dependência play-services-games-v2, meta-data com.google.android.gms.games.APP_ID, e a API v1 foi removida a partir de play-services-games 25.0.0.",
+   "citacoes": [
+    {
+     "trecho": "| Android  | Google Play Games Services v2 (`play-services-games-v2`) | Requires PGS configured in the Google Play Console. |",
+     "url": "https://registry.npmjs.org/@idleflowgames/capacitor-play-games/-/capacitor-play-games-0.3.4.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "| iOS      | Apple GameKit / Game Center                          | Requires the Game Center capability + App Store Connect setup. |",
+     "url": "https://registry.npmjs.org/@idleflowgames/capacitor-play-games/-/capacitor-play-games-0.3.4.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "initialize() => Promise<void>; signIn(opts?: { silent?: boolean }) => Promise<SignInResult>; isSignedIn() => Promise<{ signedIn: boolean; }>; getPlayer() => Promise<PlayerInfo>",
+     "url": "https://registry.npmjs.org/@idleflowgames/capacitor-play-games/-/capacitor-play-games-0.3.4.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "unlockAchievement(opts: { id: string; }) => Promise<void>; incrementAchievement(opts: { id: string; steps: number; }) => Promise<void>; showAchievements() => Promise<void>",
+     "url": "https://registry.npmjs.org/@idleflowgames/capacitor-play-games/-/capacitor-play-games-0.3.4.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "submitScore(opts: { leaderboardId: string; score: number; }) => Promise<void>; showLeaderboard(opts: { leaderboardId: string; }) => Promise<void>; showAllLeaderboards() => Promise<void>",
+     "url": "https://registry.npmjs.org/@idleflowgames/capacitor-play-games/-/capacitor-play-games-0.3.4.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "submitScore(options: { leaderboardID: string; totalScoreAmount: number; }) => Promise<void>; unlockAchievement(options: { achievementID: string; }) => Promise<void>",
+     "url": "https://registry.npmjs.org/@osmanraifgunes/capacitor-game-connect/-/capacitor-game-connect-8.1.0.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "implementation \"com.google.android.gms:play-services-games-v2:+\"",
+     "url": "https://developer.android.com/games/pgs/android/android-signin",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "<meta-data android:name=\"com.google.android.gms.games.APP_ID\" android:value=\"@string/game_services_project_id\"/>",
+     "url": "https://developer.android.com/games/pgs/android/android-signin",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You shouldn't upgrade to com.google.android.gms:play-services-games:25.0.0 because the games v1 API has been removed.",
+     "url": "https://developer.android.com/games/pgs/android/migrate-to-v2",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "Não existe plugin oficial da equipe do Capacitor nem do Google para isso; todas as opções são de terceiros, pequenas e recentes. A única que cobre as duas lojas com Play Games v2 e segue ativa é um pacote 0.x com menos de seis meses. Os derivados do game-connect usam 'play-services-games-v2:+' (versão aberta), o que tira a previsibilidade do build. Não abri a documentação da Apple sobre GameKit; do lado do iOS só tenho o que os READMEs dizem.",
+   "implicacao_para_o_jogo": "O repositório já tem a camada src/platform/gameServices.ts atrás da flag storeAchievements: ligar nela @idleflowgames/capacitor-play-games@0.3.4 com versão fixa e manter a interface própria do jogo por cima, para poder trocar de plugin. Como o Hall da Fama e as conquistas ficam no aparelho, o plugin só espelha (envia pontuação e desbloqueio); falha de login ou de rede não pode travar nem alterar nada do jogo. Android: criar games-ids.xml com game_services_project_id e a meta-data APP_ID; iOS: ligar a capacidade Game Center e cadastrar placares e conquistas no App Store Connect. Se o risco de um pacote 0.x incomodar, a alternativa é um plugin próprio pequeno em android/ e ios/ (entrar, enviar pontuação, desbloquear, abrir as telas nativas)."
+  },
+  {
+   "tema": "D. Sinal de idade: plugin Capacitor para Declared Age Range (Apple) e Play Age Signals (Google)",
+   "situacao": "confirmado_com_ressalva",
+   "resumo": "Existem plugins, então não é obrigatório escrever um próprio: (1) @capawesome/capacitor-age-signals 0.5.2 (24/11/2026, Apache-2.0, peer @capacitor/core >=8.0.0): Android com com.google.android.play:age-signals e iOS com DeclaredAgeRange; métodos isAvailable, requestAgeRange (com ageGates no iOS, padrão [13, 15, 18]), getAgeRange (só Android), getRegulatoryRequirements, e um gerenciador falso para testes em build de depuração. (2) @capgo/capacitor-age-range: a 'latest' é 9.0.0 (Capacitor 9); para Capacitor 8 é a 8.2.7 (14/11/2026, MPL-2.0). Do lado oficial: a Declared Age Range API da Apple existe a partir do iOS 26.0, exige a capacidade e o entitlement com.apple.developer.declared-age-range, e o sistema pode sobrepor as faixas pedidas conforme a regra local; a Play Age Signals API está em beta, roda do Android 6.0 em diante, devolve por padrão as faixas 0-12, 13-15, 16-17 e 18+, e os termos proíbem usar o sinal para publicidade, marketing, perfil de usuário ou análise.",
+   "citacoes": [
+    {
+     "trecho": "isAvailable(): Promise<IsAvailableResult>; requestAgeRange(options?: RequestAgeRangeOptions): Promise<RequestAgeRangeResult>; getAgeRange(): Promise<GetAgeRangeResult>; getRegulatoryRequirements(): Promise<GetRegulatoryRequirementsResult>;",
+     "url": "https://registry.npmjs.org/@capawesome/capacitor-age-signals/-/capacitor-age-signals-0.5.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "To use the DeclaredAgeRange API, you must enable the `com.apple.developer.declared-age-range` entitlement in your app's entitlements file by adding the following key:",
+     "url": "https://registry.npmjs.org/@capawesome/capacitor-age-signals/-/capacitor-age-signals-0.5.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "On **iOS**, this checks whether the device runs iOS 26.0 or later.",
+     "url": "https://registry.npmjs.org/@capawesome/capacitor-age-signals/-/capacitor-age-signals-0.5.2.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "requestAgeRange(options?: RequestAgeRangeOptions): Promise<AgeRangeResult>;",
+     "url": "https://registry.npmjs.org/@capgo/capacitor-age-range/-/capacitor-age-range-8.2.7.tgz",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "To use the Declared Age Range API, add the `com.apple.developer.declared-age-range` entitlement to your app by enabling the Declared Age Range capability on your target in Xcode.",
+     "url": "https://developer.apple.com/documentation/declaredagerange",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "func requestAgeRange(ageGates: Int, Int?, Int?, in: UIViewController) async throws -> AgeRangeService.Response",
+     "url": "https://developer.apple.com/documentation/declaredagerange/agerangeservice",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The system may override your age gates based on the local regulations of the person’s geographic location.",
+     "url": "https://developer.apple.com/documentation/declaredagerange/agerangeservice",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "You may only use information from the Play Age Signals API to provide age-appropriate content and experiences in compliance with laws. You may not use the Play Age Signals API for any other purpose including, but not limited to, advertising, marketing, user profiling, or analytics.",
+     "url": "https://developer.android.com/google/play/age-signals/overview",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "The default age ranges the API returns are 0-12, 13-15, 16-17, and 18+",
+     "url": "https://developer.android.com/google/play/age-signals/use-age-signals-api",
+     "fonte_oficial": true
+    },
+    {
+     "trecho": "implementation 'com.google.android.play:age-signals:0.0.6'",
+     "url": "https://developer.android.com/google/play/age-signals/use-age-signals-api",
+     "fonte_oficial": true
+    }
+   ],
+   "o_que_mudou_ou_diverge": "A pergunta admitia que talvez não houvesse plugin: há dois, ambos de terceiros e recentes (um deles ainda 0.x). NÃO CONFIRMADO em fonte oficial: se as duas APIs devolvem faixa de idade para usuários no Brasil hoje. As páginas abertas não listam países; o README do @capgo cita o Brasil apenas a respeito da confirmação de maioridade feita pela Apple para apps 18+, o que é afirmação de terceiro, não verificada na Apple. A biblioteca do Google continua em beta (0.0.6).",
+   "implicacao_para_o_jogo": "Usar @capawesome/capacitor-age-signals@0.5.2 dentro de src/platform, por trás de uma interface do jogo que devolve só o necessário e trata 'indisponível' como caso normal (iOS abaixo de 26, API sem dados, usuário que não compartilha): nesses casos vale o tratamento mais protetivo. Se preferir plugin próprio, a interface mínima proposta (desenho meu, não vem de fonte) é: isAvailable(): Promise<{ available: boolean }> e requestAgeRange(options?: { ageGates?: number[] }): Promise<{ status: 'shared' | 'declined' | 'unavailable'; lowerBound?: number; upperBound?: number; supervised?: boolean }>; no iOS chamando AgeRangeService.shared.requestAgeRange e no Android o cliente do Age Signals. Atenção aos termos do Google: o sinal serve para adequar conteúdo e experiência à idade; ligar o sinal de idade à decisão de publicidade ou a métricas é ponto para revisão jurídica antes de implementar. O sinal não deve ir para o save nem para análise."
+  }
+ ],
+ "alertas_extras": [
+  "Capacitor 9 foi lançado por volta de 01/12/2026 (@capacitor/core 9.1.0 em 04/12/2026; a tag latest-8 aponta para 8.6.3). As tags 'latest' de @capgo/native-purchases, @capacitor-community/admob e @capgo/capacitor-age-range já são 9.0.0 e exigem Capacitor 9. Como o jogo está em @capacitor/core ^8.6, todo plugin novo precisa ser instalado com versão fixa da linha 8 (ou com versão que ainda aceite Capacitor 8).",
+  "O Google Mobile Ads SDK para Android usado pelo plugin 8.x agora é chamado de 'Legacy' e está em modo de manutenção; a página oficial indica migrar para o GMA Next-Gen SDK. Pela tabela oficial, a v25.x segue 'Supported', com descontinuação em 30/06/2027 e encerramento em 30/06/2028. O plugin só adota o Next-Gen na 9.0.0 (Capacitor 9, iOS 16+, Android API 26+): há tempo, mas a subida para Capacitor 9 passa a ter prazo.",
+  "TFCD e TFUA foram marcados como descontinuados pelo Google em favor de 'age treatment' (setAgeRestrictedTreatment, parâmetro tfat). Continuam aceitos e o plugin ainda não expõe a opção nova. Acompanhar.",
+  "Play Billing Library 7 venceu (31/08/2026, extensão até 01/11/2026). O README do @capgo/native-purchases ainda diz '7.x' e o do capacitor-plugin-cdv-purchase diz '8.3', mas os build.gradle usam 9.1.0 e 9.0.0: conferir sempre o build.gradle, não o README.",
+  "No Android, compra não reconhecida (acknowledge ou consume) em 3 dias é reembolsada automaticamente; para testadores de licença o prazo é de 3 minutos. O fluxo de compra precisa reconhecer logo depois de conceder o item.",
+  "Pacote de moeda estornado depois de consumido não é detectável no Android sem servidor (Voided Purchases API exige OAuth ou conta de serviço). No iOS é detectável no aparelho (Transaction.all e revocationDate). Decidir de forma explícita se o jogo aceita esse risco no Android.",
+  "Licenças: @capgo/native-purchases e @capgo/capacitor-age-range são MPL-2.0 (copyleft por arquivo); admob, RevenueCat, cdv-purchase e o plugin de jogos são MIT; @capawesome/capacitor-age-signals é Apache-2.0. Registrar as licenças de terceiros que entrarem.",
+  "Anúncio premiado: showRewardVideoAd rejeita com REWARDED_AD_CANCELLED quando o jogador fecha antes da recompensa, e a recompensa deve ser concedida uma vez só (retorno da promessa ou evento Rewarded, não os dois). No Android, initialize do plugin pode rejeitar depois de 5 s.",
+  "iOS: a partir do Google Mobile Ads SDK 13.12.0 a coleta de localização aproximada vem ligada por padrão (coarseLocationCollectionEnabled). O plugin 8.5.1 fixa a 13.11.0; ao subir o SDK, desligar essa coleta para público infantil. Não verifiquei se o plugin expõe a opção.",
+  "@capacitor-community/admob 8.5.1 depende de @webview-native-ui/engine; projetos iOS com CocoaPods precisam acrescentar o pod correspondente (com SPM resolve sozinho). @revenuecat/purchases-capacitor exige SPM no iOS.",
+  "Play Games Services: a API v1 foi removida em play-services-games 25.0.0; só usar plugins baseados em play-services-games-v2. Os derivados do capacitor-game-connect usam a versão aberta 'v2:+', o que deixa o build sem versão fixa.",
+  "Play Age Signals API está em beta (biblioteca 0.0.6) e os termos proíbem o uso do sinal para publicidade, marketing, perfil ou análise. A Declared Age Range da Apple só existe do iOS 26 em diante. O jogo precisa de um caminho padrão protetivo para quando não houver sinal.",
+  "O repositório tem um teste que garante que nada vem da rede no aplicativo (tests/offline.test.ts). Os SDKs nativos de anúncios, compras e serviços de jogos usam rede por fora do código web: conferir o que esse teste verifica e documentar a exceção, mantendo tudo atrás das flags desligadas.",
+  "O README do @capgo/native-purchases afirma que a App Store rejeita apps que mostram nome e preço de produto fixos no código em vez dos dados da loja. É afirmação do plugin; não conferi a regra na Apple. De qualquer forma, mostrar Product.title e Product.priceString evita o problema.",
+  "Parte das páginas de developers.google.com foi lida por um serviço intermediário de leitura de páginas, em cópias datadas de 04 e 05/12/2026. Mudanças feitas pelo Google depois dessas cópias não estariam refletidas aqui."
+ ],
+ "nao_consegui_abrir": [
+  "developers.google.com (AdMob, UMP, Voided Purchases, referência do Google Play services): o domínio não abre direto desta sessão (falha de DNS na rede permitida). Li as páginas pelo conector de leitura de páginas (Firecrawl), algumas em cópia de 04-05/12/2026. Os trechos citados vêm dessas leituras, não de acesso direto.",
+  "https://support.google.com/admob/answer/6223431 e https://support.google.com/admob/answer/6219315 (Ajuda do AdMob sobre tratamento para crianças e menores): a tentativa direta falhou e não repeti por outro caminho. O conteúdo equivalente foi confirmado em developers.google.com/admob/android/targeting e /ios/targeting.",
+  "Guias de teste do @capgo/native-purchases no GitHub (docs/iOS_TESTING_GUIDE.md e docs/ANDROID_TESTING_GUIDE.md): não vêm no pacote npm e não abri o repositório. O item A.6 usa a documentação da Apple e do Google.",
+  "Texto oficial dizendo se TFCD verdadeiro, sozinho, suprime o formulário do UMP: não encontrei. Só está documentada a supressão por TFUA no pedido do UMP (item B.7).",
+  "Texto oficial dizendo se a Declared Age Range API (Apple) e a Play Age Signals API (Google) devolvem faixa de idade para usuários no Brasil: não encontrei nas páginas abertas (item D).",
+  "Documentação da Apple sobre GameKit e Game Center e a documentação do GMA Next-Gen SDK do Google: não abri. O item C se apoia nos READMEs dos plugins e nas páginas do Play Games Services.",
+  "https://developer.android.com/games/pgs/leaderboards e /achievements: abriram, mas não encontrei nelas as assinaturas dos métodos nativos; por isso não cito a API nativa de placares e conquistas.",
+  "Página do Google que documente hoje o parâmetro 'npa' dos pedidos de anúncio: não abri. Confirmei apenas que o plugin envia o extra npa=1 no Android.",
+  "Documentação da Apple (developer.apple.com/documentation): li pelo endereço de dados JSON da própria Apple para cada página (developer.apple.com/tutorials/data/documentation/...), não pela página renderizada. Os trechos citados são do texto desses arquivos."
+ ]
+}

@@ -7,6 +7,7 @@
  * participações e empréstimos) fica em economy/assets.ts.
  */
 import { HUB_RULES, INVESTOR, RUNNING_COSTS, SIDE_JOBS } from '@/config/balance';
+import { originEquipmentFactor } from '../birth/origins';
 import type { CareerState, CategoryId, Finance, HubId, Investor, LedgerKey, RaceEntryResult, SeasonFinanceReport, Transaction } from '@/domain/schemas';
 import { LIFESTYLE_RULES, initialStockPrices, STOCKS } from '@/data/assets';
 import { getCategory } from '@/data/categories';
@@ -104,11 +105,17 @@ export function post(finance: Finance, season: number, round: number, key: Ledge
 /**
  * Custos de correr uma temporada num campeonato, fora a vaga: viagens, equipamento e, para quem
  * mora num polo fora do país, o aluguel (Fase 3 da grande atualização). É o que cada etapa lança
- * em parcelas e o que a equipe considera ao perguntar se o piloto banca o ano.
+ * em parcelas e o que a equipe considera ao perguntar se o piloto banca o ano. `equipmentFactor` é o
+ * que a origem do piloto muda no equipamento (`originEquipmentFactor`, Fase 9); sem ele, o preço de
+ * tabela.
  */
-export function seasonRunningCosts(categoryId: CategoryId, hubId: HubId): { travel: number; equipment: number; housing: number; total: number } {
+export function seasonRunningCosts(
+  categoryId: CategoryId,
+  hubId: HubId,
+  equipmentFactor = 1,
+): { travel: number; equipment: number; housing: number; total: number } {
   const travel = RUNNING_COSTS.TRAVEL_PER_ROUND[categoryId] * getCategory(categoryId).rounds;
-  const equipment = RUNNING_COSTS.EQUIPMENT_PER_SEASON[categoryId];
+  const equipment = RUNNING_COSTS.EQUIPMENT_PER_SEASON[categoryId] * equipmentFactor;
   const housing = HUB_RULES.RENT_PER_SEASON[hubId];
   return { travel, equipment, housing, total: travel + equipment + housing };
 }
@@ -194,7 +201,7 @@ export function settleRound(career: CareerState, round: number, entry: RaceEntry
   const ownWorkshop = f.properties.some((p) => p.catalogId === 'galpao' && p.use === 'personal') ? 0.8 : 1;
   f = post(f, season, round, 'training', -category.economy.trainingCost * ECONOMY.TRAINING_COST[career.trainingIntensity] * ownWorkshop, 'Programa de treino');
   // Correr custa mais que a vaga: a viagem de cada etapa, o equipamento e o aluguel de quem mora num polo fora do país.
-  const running = seasonRunningCosts(category.id, career.hub.id);
+  const running = seasonRunningCosts(category.id, career.hub.id, originEquipmentFactor(career, category.id));
   f = post(f, season, round, 'travel', -RUNNING_COSTS.TRAVEL_PER_ROUND[category.id], 'Viagem da etapa');
   f = post(f, season, round, 'equipment', -running.equipment * share, 'Equipamento');
   f = post(f, season, round, 'housing', -running.housing * share, `Aluguel: ${getHub(career.hub.id).name}`);

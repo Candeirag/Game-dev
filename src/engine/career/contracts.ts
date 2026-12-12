@@ -13,6 +13,7 @@ import { CATEGORY_HUB, RENTAL_CATEGORY } from '@/data/hubs';
 import { overallRating } from '../simulation/performance';
 import { rankTeams } from '../world/generation';
 import { investorMinimum, investorSponsorBase, netWorth, seasonRunningCosts } from './economy';
+import { originEquipmentFactor } from '../birth/origins';
 import { moveCost } from './hubs';
 import { categoryRequirements, type Requirement } from './license';
 import { MARKET, reachableCategories, targetInterest, teamsOfCategory } from './market';
@@ -292,7 +293,7 @@ export function financeProjection(
   const investorCut = career.investor
     ? Math.max(career.investor.share * (offer.salary + investorSponsorBase(commercial, netSeat)), investorMinimum(category.id))
     : 0;
-  const running = seasonRunningCosts(category.id, CATEGORY_HUB[category.id]).total;
+  const running = seasonRunningCosts(category.id, CATEGORY_HUB[category.id], originEquipmentFactor(career, category.id)).total;
   const seasonFlow =
     commercial + family + offer.salary - investorCut - category.economy.living - category.economy.trainingCost * category.rounds - running - netSeat;
   const projected = netWorth(career.finance) - releaseFeeFor(career, offer) - moveCost(career, category.id) + seasonFlow;

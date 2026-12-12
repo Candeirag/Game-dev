@@ -1,22 +1,28 @@
 import 'fake-indexeddb/auto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PREMIUM } from '@/config/balance';
 import { CAREER_SCHEMA_VERSION, CareerStateSchema, type CareerState } from '@/domain/schemas';
 import { validateCareerIntegrity } from '@/persistence/integrity';
 import { IndexedDbStorage, LocalStorageAdapter, MemoryStorage } from '@/persistence/storage';
 import {
   NewerSaveError,
+  PREMIUM_SAVE_SLOTS,
+  SAVE_SLOTS,
+  SLOT_LABELS,
   SaveError,
   createEnvelope,
   deleteSave,
   exportCareer,
   exportOriginalCopy,
   importCareer,
+  isPremiumSlot,
   listOriginalCopies,
   listSaves,
   loadCareer,
   parseEnvelope,
   saveCareer,
+  visibleSlots,
 } from '@/persistence/saveService';
 import { canonicalStringify, checksumOf } from '@/persistence/checksum';
 import { F1_TEAM_NAMES, initialTeams } from '@/data/teams';
@@ -467,8 +473,8 @@ describe('migração da versão 3 para a 4', () => {
       data = migrateStep(data, data.schemaVersion as number);
       seen.push(data.schemaVersion);
     }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(() => migrateStep(data, CAREER_SCHEMA_VERSION)).toThrow(/Não há migração/);
   });
 });
@@ -1253,5 +1259,66 @@ describe('cópia intacta do save de formato anterior', () => {
     await expect(saveCareer(failing, 'slot1', career, NOW)).rejects.toThrow();
     expect(await storage.get('slot1')).toEqual(V3);
     expect(await storage.get('slot1.backup')).toBeUndefined();
+  });
+});
+
+describe('slots de save e os slots a mais do premium (Fase 9)', () => {
+  it('os slots de sempre continuam na mesma ordem e os a mais entram no fim', () => {
+    expect(SAVE_SLOTS.slice(0, 4)).toEqual(['auto', 'slot1', 'slot2', 'slot3']);
+    expect(SAVE_SLOTS.slice(4)).toEqual([...PREMIUM_SAVE_SLOTS]);
+    // A quantidade é a da tabela do premium, a mesma que o texto da loja promete.
+    expect(PREMIUM_SAVE_SLOTS).toHaveLength(PREMIUM.EXTRA_SAVE_SLOTS);
+    expect(SAVE_SLOTS.filter(isPremiumSlot)).toEqual([...PREMIUM_SAVE_SLOTS]);
+    expect(isPremiumSlot('auto')).toBe(false);
+    // Todo slot tem nome, e nenhum nome se repete.
+    const labels = SAVE_SLOTS.map((slot) => SLOT_LABELS[slot]);
+    expect(labels.every((label) => label.length > 0)).toBe(true);
+    expect(new Set(labels).size).toBe(SAVE_SLOTS.length);
+    expect(Object.keys(SLOT_LABELS).sort()).toEqual([...SAVE_SLOTS].sort());
+  });
+
+  it('um slot a mais guarda, lista, abre, exporta e apaga como qualquer outro, com cópia de segurança', async () => {
+    const storage = new MemoryStorage();
+    const career = newCareer(31);
+    for (const slot of PREMIUM_SAVE_SLOTS) {
+      await saveCareer(storage, slot, career, NOW);
+      await saveCareer(storage, slot, playRound(career), NOW);
+    }
+    const listed = await listSaves(storage);
+    expect(listed.map((info) => info.slot)).toEqual([...SAVE_SLOTS]);
+    for (const slot of PREMIUM_SAVE_SLOTS) {
+      expect(listed.find((info) => info.slot === slot)).toMatchObject({ status: 'ok', summary: { roundsCompleted: 1 } });
+      const { career: loaded, recoveredFromBackup } = await loadCareer(storage, slot);
+      expect(recoveredFromBackup).toBe(false);
+      expect(importCareer(exportCareer(loaded, NOW))).toEqual({ ...loaded, updatedAt: NOW });
+    }
+    // Slot danificado recorre à cópia de segurança, como nos slots de sempre.
+    storage.rawSet('slot5', { lixo: true });
+    expect((await loadCareer(storage, 'slot5')).recoveredFromBackup).toBe(true);
+
+    await deleteSave(storage, 'slot4');
+    expect((await listSaves(storage)).find((info) => info.slot === 'slot4')?.status).toBe('empty');
+    expect((await storage.keys()).sort()).toEqual(['slot5', 'slot5.backup', 'slot6', 'slot6.backup']);
+  });
+
+  it('sem o direito, slot a mais vazio não aparece; com qualquer coisa gravada, aparece sempre', async () => {
+    const storage = new MemoryStorage();
+    const semNada = await listSaves(storage);
+    expect(visibleSlots(semNada, false).map((info) => info.slot)).toEqual(['auto', 'slot1', 'slot2', 'slot3']);
+    expect(visibleSlots(semNada, true).map((info) => info.slot)).toEqual([...SAVE_SLOTS]);
+
+    // Quem perdeu o premium (estorno) continua vendo, carregando e exportando o que gravou lá.
+    await saveCareer(storage, 'slot5', newCareer(32), NOW);
+    storage.rawSet('slot6', { lixo: true });
+    const listed = await listSaves(storage);
+    expect(visibleSlots(listed, false).map((info) => [info.slot, info.status])).toEqual([
+      ['auto', 'empty'],
+      ['slot1', 'empty'],
+      ['slot2', 'empty'],
+      ['slot3', 'empty'],
+      ['slot5', 'ok'],
+      ['slot6', 'corrupted'],
+    ]);
+    expect((await loadCareer(storage, 'slot5')).career.seed).toBe(32);
   });
 });

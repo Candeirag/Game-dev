@@ -34,6 +34,7 @@ import { useGameStore } from '@/store/gameStore';
 import { Button, Check, Chip, PageHeader, Panel, ProgressBar, Segmented, type Tone } from '@/ui/kit';
 import { formatMoney, formatMoneyFull } from '../format';
 import { useCareerView } from '../hooks/useCareer';
+import { isWeeklyFinished } from '../modes/modeOutcome';
 
 const STATUS: Record<DoorStatus, { label: string; tone: Tone; icon: LucideIcon }> = {
   active: { label: 'Em vigor', tone: 'good', icon: CircleCheck },
@@ -63,9 +64,12 @@ export function PathsScreen() {
           </span>
         }
       >
-        <Link to="/career" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-200 hover:text-ink-100">
-          Propostas na tela Carreira <ChevronRight size={16} aria-hidden />
-        </Link>
+        {/* No desafio semanal fechado não há propostas: a tela Carreira mostra o resultado da semana. */}
+        {!isWeeklyFinished(career) && (
+          <Link to="/career" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-200 hover:text-ink-100">
+            Propostas na tela Carreira <ChevronRight size={16} aria-hidden />
+          </Link>
+        )}
       </PageHeader>
 
       <div className="space-y-4">
@@ -219,7 +223,7 @@ function DoorAction({ door, atOffseason }: { door: Door; atOffseason: boolean })
     );
   }
   if (door.id === 'wait' || door.id === 'own') {
-    if (!atOffseason) return null;
+    if (!atOffseason || isWeeklyFinished(career)) return null;
     return (
       <div className={wrap}>
         <Link to="/career" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-200 hover:text-ink-100">

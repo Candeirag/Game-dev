@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:teste": "tsc -b && vite build --mode sandbox",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -20,12 +21,14 @@
     "bench": "BENCH=1 vitest run --reporter=verbose",
     "perf": "node scripts/medir-desempenho.mjs",
     "app:sync": "npm run build && cap sync",
+    "app:sync:teste": "npm run build:teste && cap sync",
     "app:android": "npm run app:sync && cap open android",
     "app:ios": "npm run app:sync && cap open ios",
     "app:icons": "node scripts/gerar-icones-do-app.mjs",
     "app:images": "node scripts/importar-imagens.mjs"
   },
   "dependencies": {
+    "@capacitor-community/admob": "8.5.1",
     "@capacitor/android": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/filesystem": "^8.1.5",
@@ -35,6 +38,8 @@
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
+    "@capawesome/capacitor-age-signals": "0.5.2",
+    "@capgo/native-purchases": "8.11.2",
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

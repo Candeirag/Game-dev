@@ -21,6 +21,7 @@ import { Button, ChanceOption, Chip, cx, DecisionBar, Delta, TyreBadge, TyreGaug
 import { feedback } from '../feedback/feedback';
 import { useCareerView } from '../hooks/useCareer';
 import { useChrome, useRaceBarSpace } from '../layout/chrome';
+import { MOMENT_RETRY_OFFER_TEXT } from '../rewards/rewardTexts';
 import { playerRaceProfile, shownFactors } from './raceInfo';
 
 /**
@@ -65,6 +66,8 @@ export function MomentBar({
   const { wide } = useChrome();
   const { career, player } = useCareerView();
   const raceMode = useGameStore((s) => s.raceMode);
+  // Fase 9: o lance reaberto pela ficha de revisão diz que é uma revisão (a ficha já foi gasta).
+  const reviewing = useGameStore((s) => s.pendingMomentRetry !== null);
   const profile = useMemo(() => playerRaceProfile(career), [career]);
   const birth = useMemo(() => activeBirth(career), [career]);
   // A escolha vale só para o lance em que foi feita: um lance novo abre sem nada marcado.
@@ -210,7 +213,7 @@ export function MomentBar({
     <DecisionBar
       ref={dialog}
       label={`Lance decisivo: ${moment.title}`}
-      kicker={`${moment.title} · volta ${moment.lap}`}
+      kicker={`${reviewing ? `${MOMENT_RETRY_OFFER_TEXT.kicker} · ` : ''}${moment.title} · volta ${moment.lap}`}
       title={moment.question}
       stacked={!wide}
       aside={moment.kind === 'pit' && tyre ? <TyreGauge compound={tyre.compound} wear={tyre.wear} className="w-48" /> : undefined}

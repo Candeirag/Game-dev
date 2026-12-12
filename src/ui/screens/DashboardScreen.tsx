@@ -42,6 +42,7 @@ import { useCareerView } from '../hooks/useCareer';
 import { scrollToElement } from '../motion';
 import { primaryAction, useChrome, useMediaQuery } from '../layout/chrome';
 import { PathsSummary } from './PathsScreen';
+import { ModeCard, WeeklyResultPanel, isWeeklyFinished } from '../modes/ModeCards';
 
 const MESSAGE_KIND: Record<InboxMessage['category'], string> = {
   team: 'Equipe',
@@ -105,6 +106,8 @@ export function DashboardScreen() {
             <Panel title="Carreira encerrada" className="h-full">
               <p className="text-sm text-ink-300">Você se aposentou. O histórico, as estatísticas e as finanças continuam disponíveis para consulta.</p>
             </Panel>
+          ) : isWeeklyFinished(career) ? (
+            <WeeklyResultPanel />
           ) : seasonOver ? (
             <SeasonOverPanel />
           ) : next || career.weekend ? (
@@ -207,6 +210,8 @@ export function DashboardScreen() {
       {tutorialActive(career) && <TutorialStrip />}
 
       <GoalsPanel />
+      {/* O desafio ou o desafio semanal (Fase 9); na carreira de sempre, nada. */}
+      <ModeCard />
       <NotificationPrompt />
 
       <div id="decisoes" className="scroll-mt-16 empty:hidden">

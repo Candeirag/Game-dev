@@ -43,6 +43,7 @@ import {
   ResultChips,
   RevealItem,
   Ring,
+  SandboxBanner,
   SecretCard,
   Segmented,
   Slider,
@@ -67,6 +68,7 @@ import {
   WholeRows,
 } from '@/ui/kit';
 import { formatInterval, formatMoneyAs } from '../format';
+import { DialogDemo, FigureDemo, PinPadDemo, PriceTagDemo, ShopCardDemo } from './ShopKitDemos';
 
 const INK = ['950', '900', '850', '800', '700', '600', '500', '400', '300', '200', '100'] as const;
 const INK_ROLE: Record<(typeof INK)[number], string> = {
@@ -655,6 +657,54 @@ export default function CatalogScreen() {
               <HelmetSwatch shell="#7d1f2e" stripe="#f1f2f4" pattern="chevron" />
             </div>
           </div>
+        </Section>
+
+        <Section title="Diálogo (modal)" wide>
+          <DialogDemo />
+          <p className="text-xs text-ink-400">
+            Trava o resto da tela até ser respondido: o foco entra no diálogo, fica preso nele (o Tab dá a volta) e volta para o botão que o abriu. Fecha com
+            Esc e pelo X; tocar fora também fecha, menos nas perguntas (`dismissable=false`). As ações ficam no pé, todas com a mesma largura e, quando a
+            escolha é de quem joga (comprar ou não, aceitar ou não), com o mesmo botão: recusar pesa o mesmo que aceitar. Em tela cheia (o anúncio de teste), o
+            fundo é opaco e o botão de fechar é grande e fica sempre à vista; `closable=false` o deixa desativado enquanto a tela não libera. A camada é o token
+            `--layer-dialog`, acima de todas as barras e gavetas. Entra e sai esmaecendo; com menos movimento, só esmaece.
+          </p>
+        </Section>
+
+        <Section title="Teclado de PIN" wide>
+          <PinPadDemo />
+          <p className="text-xs text-ink-400">
+            Teclas de 44 px com 8 px entre elas. Os dígitos viram pontos cheios; o leitor de tela ouve só quantos foram digitados. O erro (triângulo) e o
+            bloqueio (cadeado) vêm em texto com ícone; bloqueado, as teclas ficam desativadas. Aceita o teclado físico (algarismos e Backspace) quando o foco
+            está nele, sem campo de texto e sem foco automático que role a página. Com espaço ao lado, os pontos vão para a esquerda das teclas.
+          </p>
+        </Section>
+
+        <Section title="Etiqueta de preço e tarja do modo de teste">
+          <PriceTagDemo />
+          <SandboxBanner />
+          <p className="text-xs text-ink-400">
+            O preço é dinheiro de verdade: o texto vem pronto da loja do aparelho e leva sempre o rótulo "Preço", separado do que a compra entrega. Não passa
+            pelo formatador do dinheiro do jogo. No modo de teste, a etiqueta avisa que o preço é de referência e a tarja âmbar acompanha toda tela de compra.
+          </p>
+        </Section>
+
+        <Section title="Cartão de produto" wide>
+          <ShopCardDemo />
+          <p className="text-xs text-ink-400">
+            A prévia, o tipo, o nome, a lista fixa do que a compra entrega e o preço. O estado vem em palavra e ícone: à venda (só o preço), "Comprado" (visto),
+            "Em uso" (visto no círculo e moldura vermelha) e "Bloqueado" (cadeado, com a frase dos responsáveis). Comprado, o preço some. Nenhum selo de oferta,
+            contagem regressiva ou preço riscado.
+          </p>
+        </Section>
+
+        <Section title="Piloto e pinturas desenhados" wide>
+          <FigureDemo />
+          <p className="text-xs text-ink-400">
+            Desenhados pelo jogo em SVG, a partir da paleta e do padrão de cada item (faixa, metades, chama, xadrez): o piloto de frente, com capacete e
+            macacão, e a pintura no carro e no kart vistos de cima, com o bico para a direita, como na corrida. O capacete aceita também os enfeites dos
+            capacetes das conquistas (estrela, gotas, divisa). Sem item, vale o padrão do jogo: grafite com o vermelho de destaque. O traço claro em volta
+            segura as pinturas escuras sobre as chapas. Servem de 48 a 160 px.
+          </p>
         </Section>
 
         <Section title="Momento marcante" wide>

@@ -12,3 +12,16 @@ export function isNativeApp(): boolean {
     return false;
   }
 }
+
+/** O sistema do aparelho em que o aplicativo roda (cada um tem a sua loja); null no navegador e nos testes. */
+export type NativePlatform = 'ios' | 'android';
+
+export function nativePlatform(): NativePlatform | null {
+  if (!isNativeApp()) return null;
+  try {
+    const platform = Capacitor.getPlatform();
+    return platform === 'ios' || platform === 'android' ? platform : null;
+  } catch {
+    return null;
+  }
+}

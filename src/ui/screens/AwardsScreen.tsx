@@ -15,6 +15,8 @@ import { AwardCard, EmptyState, PageHeader, RevealItem, useRevealSequence } from
 import { feedbackOnce } from '../feedback/feedback';
 import { useCareerView } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
+import { isWeeklyFinished } from '../modes/modeOutcome';
+import { MODE_CARD_TEXTS } from '../modes/modeTexts';
 
 interface Ceremony {
   season: number;
@@ -65,6 +67,7 @@ export function AwardsScreen() {
   }, [won, ceremony, career.id]);
 
   const atClosing = !past && (career.offseason !== null || career.executiveOffseason !== null);
+  const weeklyOver = isWeeklyFinished(career);
   return (
     <div className="space-y-4">
       <PageHeader title="Prêmios do ano" eyebrow={ceremony ? `${ceremony.categoryName} · ${ceremony.year}` : undefined} />
@@ -97,9 +100,16 @@ export function AwardsScreen() {
             : 'Prêmios contam no Hall da Fama e no currículo de cada piloto.'}
         </p>
       )}
-      <ScreenAction onClick={() => navigate(atClosing ? '/career' : '/history')} title="Prêmios do ano" className="w-fit">
-        {atClosing ? 'Ir para a próxima temporada' : 'Voltar ao histórico'}
-      </ScreenAction>
+      {/* No desafio semanal fechado não há próxima temporada: o passo é o resultado da semana. */}
+      {atClosing && weeklyOver ? (
+        <ScreenAction onClick={() => navigate('/dashboard')} title="Prêmios do ano" className="w-fit">
+          {MODE_CARD_TEXTS.resultStep}
+        </ScreenAction>
+      ) : (
+        <ScreenAction onClick={() => navigate(atClosing ? '/career' : '/history')} title="Prêmios do ano" className="w-fit">
+          {atClosing ? 'Ir para a próxima temporada' : 'Voltar ao histórico'}
+        </ScreenAction>
+      )}
     </div>
   );
 }

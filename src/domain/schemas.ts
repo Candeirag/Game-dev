@@ -516,6 +516,8 @@ export const LEDGER_KEYS = [
   'crowdfund',
   // Fase 6: os cachês do ano de transição (mentor, comentarista, embaixador).
   'transition',
+  // Fase 9: o dinheiro do jogo comprado na loja (e o estorno dele, com o sinal trocado).
+  'store-investment',
 ] as const;
 export const LedgerKeySchema = z.enum(LEDGER_KEYS);
 export type LedgerKey = z.infer<typeof LedgerKeySchema>;
@@ -1532,8 +1534,85 @@ export type StoryMemory = z.infer<typeof StoryMemorySchema>;
  * pista ("no Kartódromo…") nos textos gravados; a memória dos eventos de gestão que o dirigente já
  * viu; e a tabela de um campeonato já fechado sem os ajustes de pontos que chegaram depois do
  * fechamento.
+ * Versão 13 (Fase 9): a loja da carreira (`shop`: os pacotes de dinheiro creditados, as recompensas
+ * de anúncio usadas na temporada e as fichas de revisão de lance guardadas), o modo de jogo
+ * (`gameMode`: carreira, desafio ou desafio semanal) e o lançamento `store-investment`. Saves antigos
+ * ficam com a loja vazia e no modo carreira.
  */
-export const CAREER_SCHEMA_VERSION = 12;
+export const CAREER_SCHEMA_VERSION = 13;
+
+/* ---------------- Loja (Fase 9 da grande atualização) ---------------- */
+
+/**
+ * Pacotes de dinheiro do jogo vendidos na loja. O id fica gravado no save (`shop.cashPacks`): o nome
+ * exibido pode mudar; o id, não. Quanto cada um vale está em `CASH_PACKS` (`src/config/balance.ts`).
+ */
+export const CASH_PACK_IDS = ['investimento', 'investimento-grande', 'patrocinador-da-familia'] as const;
+export const CashPackIdSchema = z.enum(CASH_PACK_IDS);
+export type CashPackId = z.infer<typeof CashPackIdSchema>;
+
+/**
+ * Um pacote de dinheiro já creditado nesta carreira. O registro é o que faz o limite por save valer
+ * e o estorno achar o que desfazer; por isso não tem corte, ao contrário do extrato (que guarda só os
+ * últimos lançamentos). O preço pago em dinheiro de verdade nunca vem para o save: só ids e o valor
+ * em dinheiro do jogo.
+ */
+export const CashPackRecordSchema = z.object({
+  /**
+   * Id da transação na loja (ou da loja simulada). Único no save. É um id, não um texto: ao abrir, o
+   * save acerta o símbolo da moeda e os plurais antigos de todo texto gravado, e um id com "R$", "€"
+   * ou "(s)" seria reescrito junto.
+   */
+  transactionId: z.string().min(1),
+  packId: CashPackIdSchema,
+  /** Dinheiro do jogo creditado. */
+  amount: z.number().int().min(0),
+  season: z.number().int(),
+  round: z.number().int(),
+  /** A compra foi estornada e o valor já saiu do caixa. */
+  refunded: z.boolean(),
+});
+export type CashPackRecord = z.infer<typeof CashPackRecordSchema>;
+
+/**
+ * A loja desta carreira: só o que mexe no jogo e, por isso, tem de andar junto com o save. O que é
+ * do aparelho e da conta da loja (premium, itens de visual) fica fora do save. Sem limite no schema:
+ * os tetos são números de equilíbrio (`CASH_PACKS` e `AD_REWARDS`, em `src/config/balance.ts`),
+ * conferidos pelo motor e pela verificação de integridade.
+ */
+export const ShopStateSchema = z.object({
+  cashPacks: z.array(CashPackRecordSchema),
+  /** Recompensas de anúncio já usadas na temporada `season` (viram zero quando a temporada muda). */
+  adRewards: z.object({ season: z.number().int(), sponsorOffers: z.number().int().min(0), recoveries: z.number().int().min(0) }),
+  /** Fichas de revisão de lance guardadas (ganhas antes da corrida, usadas durante). */
+  momentRetryTokens: z.number().int().min(0),
+});
+export type ShopState = z.infer<typeof ShopStateSchema>;
+
+/**
+ * Modo de jogo em que a carreira foi criada: a carreira de sempre, um desafio (com objetivo e prazo) ou
+ * o desafio semanal (uma temporada, igual para todos). No save é o campo `gameMode`; o campo `mode`
+ * já existia e diz outra coisa (se o personagem corre ou é dirigente).
+ */
+export const CareerModeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('career') }),
+  z.object({
+    kind: z.literal('challenge'),
+    challengeId: z.string().min(1),
+    status: z.enum(['active', 'won', 'failed']),
+    /** Temporada em que o desafio foi cumprido ou perdido; null enquanto está em andamento. */
+    endedSeason: z.number().int().nullable(),
+  }),
+  z.object({
+    kind: z.literal('weekly'),
+    /** Número da semana do desafio (quem conta as semanas é a store, nunca o relógio dentro do motor). */
+    week: z.number().int().min(0),
+    status: z.enum(['active', 'finished']),
+    /** Pontuação final; null enquanto a temporada não fecha. */
+    score: z.number().int().nullable(),
+  }),
+]);
+export type CareerMode = z.infer<typeof CareerModeSchema>;
 
 /* ---------------- Nascimento (Fase 2 da grande atualização) ---------------- */
 
@@ -1714,6 +1793,10 @@ export const CareerStateSchema = z.object({
   retiredSeason: z.number().int().min(1).nullable(),
   /** Momentos marcantes da família, do mais antigo ao mais recente (Fase 7). */
   milestones: z.array(MilestoneSchema),
+  /** A loja desta carreira (Fase 9): pacotes de dinheiro creditados, recompensas de anúncio e fichas. É do save, não do personagem: atravessa a sucessão. */
+  shop: ShopStateSchema,
+  /** Modo de jogo (Fase 9): carreira, desafio ou desafio semanal. Não é `mode`, que diz se o personagem corre ou é dirigente. */
+  gameMode: CareerModeSchema,
 });
 export type CareerState = z.infer<typeof CareerStateSchema>;
 

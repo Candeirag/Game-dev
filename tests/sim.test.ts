@@ -105,12 +105,14 @@ describe('argumentos da linha de comando', () => {
       talent: 0,
       moments: 'style',
       generations: 2,
+      // Fase 9: sem --origin, a família humilde do jogo grátis (o relatório de sempre).
+      origin: 'humble',
       jobs: defaultJobs(),
       json: false,
       out: null,
       help: false,
     });
-    expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2 });
+    expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2, origin: 'humble' });
   });
 
   it('sem --jobs, simula tantas carreiras ao mesmo tempo quantos forem os núcleos da máquina, até quatro', () => {
@@ -143,6 +145,8 @@ describe('argumentos da linha de comando', () => {
         'bold',
         '--generations',
         '1',
+        '--origin',
+        'mechanic-parent',
         '--jobs',
         '2',
         '--json',
@@ -156,6 +160,7 @@ describe('argumentos da linha de comando', () => {
       talent: 4,
       moments: 'bold',
       generations: 1,
+      origin: 'mechanic-parent',
       jobs: 2,
       json: true,
       out: 'relatorio.txt',
@@ -182,6 +187,11 @@ describe('argumentos da linha de comando', () => {
     expect(() => parseArgs(['--generations', '3'])).toThrow(/--generations precisa ser 1 ou 2 \(veio "3"\)/);
     expect(() => parseArgs(['--generations', 'duas'])).toThrow(/--generations precisa ser 1 ou 2/);
     expect(() => parseArgs(['--generations'])).toThrow(/Falta o valor de --generations/);
+    expect(parseArgs(['--origin=abroad']).origin).toBe('abroad');
+    expect(() => parseArgs(['--origin', 'rica'])).toThrow(
+      /--origin precisa ser humble, racer-parent, business-parent, mechanic-parent ou abroad \(veio "rica"\)/,
+    );
+    expect(() => parseArgs(['--origin'])).toThrow(/Falta o valor de --origin/);
     expect(() => parseArgs(['--first-seed', '4294967295', '--seeds', '2'])).toThrow(/32 bits/);
     // Com duas gerações (o padrão), a 1ª para aos 36: quem estreia aos 17 chega lá na 20ª temporada.
     expect(MAX_DYNASTY_SEASONS).toBe(20);
@@ -1266,7 +1276,8 @@ describe('linha de comando', () => {
     const result = await run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
     const data = JSON.parse(result.out) as SimResult;
     expect(data.samples).toHaveLength(2);
-    expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style', generations: 1 });
+    // Fase 9: o JSON grava a origem das carreiras da amostra (sem --origin, a família humilde).
+    expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style', generations: 1, origin: 'humble' });
     // Com uma geração, nem as carreiras nem o resumo trazem a dinastia.
     expect(data.summary.dynasty).toBeNull();
     expect(data.samples.every((sample) => sample.dynasty === undefined)).toBe(true);
@@ -1393,7 +1404,7 @@ describe('execução em paralelo (--jobs): o simulador montado', () => {
     const data = JSON.parse(two.stdout) as SimResult;
     expect(data.samples.map((sample) => sample.seed)).toEqual([11, 12, 13, 14, 15]);
     // O número de trabalhadores não é dado da simulação: não aparece nas opções gravadas.
-    expect(data.summary.options).toEqual({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1 });
+    expect(data.summary.options).toEqual({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1, origin: 'humble' });
   }, 120_000);
 });
 

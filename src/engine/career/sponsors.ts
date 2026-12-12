@@ -16,6 +16,7 @@ import { categoryByTier, getCategory, type CategoryDefinition } from '@/data/cat
 import { sponsorProfile } from '@/data/events';
 import { createRng, hashSeed } from '../rng';
 import { sponsorValueFactor } from '../birth/effects';
+import { originSponsorTier } from '../birth/origins';
 import { ECONOMY } from './economy';
 
 export const SPONSOR_RULES = {
@@ -122,7 +123,8 @@ export function buildSponsor(career: CareerState, tier: 1 | 2 | 3, seed: number)
   const pool = (NAMES[tier] ?? []).filter((n) => !taken.has(n));
   const name = pool[Math.floor(rng.next() * pool.length)] ?? `Patrocinador ${career.season}-${tier}`;
   const perSeason =
-    Math.round((sponsorBaseFor(tier, category) * (SPONSOR_RULES.TIER_SHARE[tier] ?? 0.2) * (0.9 + rng.next() * 0.2) * sponsorValueFactor(career)) / 100) * 100;
+    Math.round((sponsorBaseFor(tier, category) * (SPONSOR_RULES.TIER_SHARE[tier] ?? 0.2) * (0.9 + rng.next() * 0.2) * sponsorValueFactor(career, tier)) / 100) *
+    100;
   return {
     id: `sponsor-${hashSeed(seed, name).toString(16)}`,
     name,
@@ -229,13 +231,14 @@ export function expectedSponsorship(
   equivalentPosition: number,
   reputation: number,
 ): number {
-  const tier = sponsorTierFor(reputation, category, equivalentPosition, careerTitles(career));
+  // Fase 9: a origem do fundador pode segurar o porte (`originSponsorTier`).
+  const tier = originSponsorTier(career, sponsorTierFor(reputation, category, equivalentPosition, careerTitles(career)));
   if (equivalentPosition > (SPONSOR_RULES.TIER_TARGET[tier] ?? 0)) return 0;
   const commercial = [...commercialSponsors(kept)].sort((a, b) => a.perSeason - b.perSeason);
   const weakest = commercial[0];
   const full = commercial.length >= maxSponsors(career);
   if (full && (!weakest || weakest.tier >= tier)) return 0;
-  const value = sponsorBaseFor(tier, category) * (SPONSOR_RULES.TIER_SHARE[tier] ?? 0) * sponsorValueFactor(career);
+  const value = sponsorBaseFor(tier, category) * (SPONSOR_RULES.TIER_SHARE[tier] ?? 0) * sponsorValueFactor(career, tier);
   return Math.max(0, Math.round((value - (full && weakest ? weakest.perSeason : 0)) * SPONSOR_LADDER.EXPECTED_ON_PROMOTION));
 }
 

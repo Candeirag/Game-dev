@@ -31,3 +31,17 @@ export { GoalColumn, GoalRow, type GoalRowStatus } from './Goal';
 export { AwardCard } from './Award';
 export { AchievementBadge, HelmetSwatch } from './Achievement';
 export { CelebrationCard } from './Celebration';
+export { Dialog, dialogTabTarget } from './Dialog';
+export { PinPad, pinAfterKey, pinKeyFromKeyboard, type PinDigit, type PinKey } from './PinPad';
+export { PriceTag, SandboxBanner, ShopCard, type ShopCardAction, type ShopCardState } from './Shop';
+export {
+  CelebrationPreview,
+  DEFAULT_HELMET_PAINT,
+  DEFAULT_LIVERY_PAINT,
+  DEFAULT_SUIT_PAINT,
+  LiveryPreview,
+  PilotFigure,
+  helmetPaint,
+  type FigurePaint,
+  type FigurePattern,
+} from './PilotFigure';

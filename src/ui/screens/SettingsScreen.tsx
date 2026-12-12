@@ -1,6 +1,10 @@
 /**
  * Ajustes: acessibilidade, vibração, avisos e som. Tudo fica guardado no aparelho (fora dos saves) e
  * vale na hora, para todas as carreiras. Nada aqui muda o jogo.
+ *
+ * Com a monetização ligada (Fase 9, build de teste), o topo ganha "Responsáveis", "Privacidade e
+ * anúncios" e "Restaurar compras", e o pé, com a loja simulada, o painel "Modo de teste". Sem as
+ * flags, nada disso aparece.
  */
 import { ArrowLeft, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -12,15 +16,19 @@ import { playSound } from '../feedback/audio';
 import { feedback } from '../feedback/feedback';
 import { TEXT_SIZES, TEXT_SIZE_LABELS, systemPrefersReducedMotion, updateSettings } from '../settings/settings';
 import { useSettings } from '../settings/useSettings';
+import { SandboxPanel } from './settings/SandboxPanel';
+import { StoreSettingsEntries } from './settings/StoreSettings';
 
 const TEXT_OPTIONS = TEXT_SIZES.map((value) => ({ value, label: TEXT_SIZE_LABELS[value] }));
 
-export function SettingsPanel() {
+/** `menu`: Ajustes aberto pelo menu inicial, sem carreira (as entradas da Fase 9 levam às telas do menu). */
+export function SettingsPanel({ menu = false }: { menu?: boolean }) {
   const settings = useSettings();
   const canVibrate = hapticsAvailable();
   const systemMotion = systemPrefersReducedMotion();
   return (
     <div className="grid items-start gap-4 md:grid-cols-2">
+      <StoreSettingsEntries menu={menu} />
       <Card title="Leitura" bodyClassName="space-y-4 p-4">
         <div>
           <div className="mb-2 text-sm font-semibold text-ink-100">Tamanho do texto</div>
@@ -99,16 +107,17 @@ export function SettingsPanel() {
           </div>
         </div>
       </Card>
+      <SandboxPanel />
     </div>
   );
 }
 
 /** Ajustes dentro de uma carreira (na moldura do jogo). */
-export function SettingsScreen() {
+export function SettingsScreen({ menu = false }: { menu?: boolean }) {
   return (
     <div>
       <PageHeader title="Ajustes" eyebrow="Guardados neste aparelho; valem para todas as carreiras" />
-      <SettingsPanel />
+      <SettingsPanel menu={menu} />
     </div>
   );
 }
@@ -121,7 +130,7 @@ export function MenuSettingsScreen() {
         <ArrowLeft size={18} aria-hidden />
         Menu principal
       </Link>
-      <SettingsScreen />
+      <SettingsScreen menu />
     </main>
   );
 }

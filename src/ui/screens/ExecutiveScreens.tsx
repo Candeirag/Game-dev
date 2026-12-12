@@ -71,6 +71,7 @@ import { formatDate, formatMoney, trackLocation } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { useChrome } from '../layout/chrome';
 import { ScreenAction } from '../layout/ScreenAction';
+import { SeasonAdNotice } from '../rewards/SeasonAdNotice';
 import { RaceBroadcast } from '../race/RaceBroadcast';
 import { TutorialCard } from './HelpScreen';
 import { ExportReminder } from '../components/SaveNotices';
@@ -659,6 +660,8 @@ export function ExecutiveCareerScreen() {
             <ScreenAction onClick={() => store.startExecutiveSeason({ kind: 'spectate' })}>Seguir sem equipe</ScreenAction>
           ))}
       </PageHeader>
+      {/* Fase 9: o anúncio entre temporadas nunca chega de surpresa (no build normal, nada). */}
+      {!pending && <SeasonAdNotice />}
       {pending && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 border border-gold-400/40 bg-gold-400/10 py-2 pl-4 pr-2 text-sm text-gold-400">
           Resolva as decisões pendentes no painel antes de começar a temporada.

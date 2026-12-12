@@ -9,7 +9,10 @@
  */
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { CareerState } from '@/domain/schemas';
+import { counted } from '@/domain/text';
 import { getNextEvent, isSeasonComplete, transitionWindow } from '@/engine';
+import { isWeeklyFinished } from '../modes/modeOutcome';
+import { MODE_CARD_TEXTS } from '../modes/modeTexts';
 
 export interface Chrome {
   setRaceBar(open: boolean): void;
@@ -81,6 +84,10 @@ export function primaryAction(career: CareerState): PrimaryAction | null {
   if (career.succession || career.status === 'retired') return null;
   const pending = career.pendingEvents.length;
   if (career.weekend) return { label: 'Continuar fim de semana', to: '/weekend', tone: 'accent' };
+  // O desafio semanal (Fase 9) dura uma temporada: fechado, o passo é ver o resultado e voltar ao menu.
+  // Vem antes das decisões: uma que tenha sobrado do fechamento não muda a pontuação nem leva a lugar
+  // nenhum, e continua no Painel para quem quiser responder.
+  if (isWeeklyFinished(career)) return { label: MODE_CARD_TEXTS.resultStep, to: '/dashboard', tone: 'accent', anchor: 'desafio' };
   if (pending > 0)
     return { label: pending === 1 ? 'Resolver decisão' : `Resolver ${pending} decisões`, to: '/dashboard', tone: 'attention', anchor: 'decisoes' };
   // Logo depois de parar no meio do ano, o ano de transição vale só até a próxima etapa: a escolha vem antes.
@@ -89,4 +96,20 @@ export function primaryAction(career: CareerState): PrimaryAction | null {
   if (career.offseason) return { label: 'Ver propostas', to: '/career', tone: 'accent' };
   if (isSeasonComplete(career)) return { label: 'Fechar a temporada', to: '/career', tone: 'accent' };
   return getNextEvent(career) ? { label: 'Ir para o fim de semana', to: '/weekend', tone: 'accent' } : null;
+}
+
+/**
+ * A linha de contexto da barra do passo principal quando a tela não pôs a dela: a próxima pista; senão,
+ * o que espera o jogador (o resultado do desafio semanal, uma decisão, as propostas); senão, o momento
+ * da carreira. Tem de falar do mesmo passo que o botão ao lado (`primaryAction`).
+ */
+export function careerBarInfo(career: CareerState, stage: string, stageLong: string): string | undefined {
+  if (stageLong !== stage) return stageLong;
+  // O desafio semanal fechado não tem propostas nem próxima temporada: a linha diz isso, mesmo com uma
+  // decisão do fechamento ainda aberta (o botão ao lado leva ao resultado da semana).
+  if (isWeeklyFinished(career)) return MODE_CARD_TEXTS.barInfo;
+  const pending = career.pendingEvents.length;
+  if (pending > 0) return `${pending === 1 ? 'Uma decisão espera' : `${counted(pending, 'decisão', 'decisões')} esperam`} por você no Painel`;
+  if (career.offseason) return `Temporada ${career.year} encerrada: escolha a equipe de ${career.year + 1}`;
+  return stage || undefined;
 }

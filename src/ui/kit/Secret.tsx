@@ -74,11 +74,14 @@ export function LockedCard({
   summary,
   children,
   label = 'Premium',
+  note = 'Bloqueado: disponível na versão premium, ainda sem compra.',
 }: {
   title: ReactNode;
   summary?: ReactNode;
   children?: ReactNode;
   label?: ReactNode;
+  /** O que o leitor de tela ouve sobre o bloqueio (com a compra ligada, o nome do que libera). */
+  note?: string;
 }) {
   return (
     <div aria-disabled="true" className="chamfer-br stripes flex h-full flex-col gap-2 bg-ink-900 p-4 shadow-frame">
@@ -93,7 +96,7 @@ export function LockedCard({
       </span>
       {summary && <span className="text-xs leading-snug text-ink-300">{summary}</span>}
       {children}
-      <span className="sr-only">Bloqueado: disponível na versão premium, ainda sem compra.</span>
+      <span className="sr-only">{note}</span>
     </div>
   );
 }
