@@ -26,7 +26,7 @@ import { childSummary, heirOutlook, heirSeatOptions, heirStartCategory, overallR
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, Chip, ChoiceCard, cx, PageHeader, Stat } from '@/ui/kit';
 import { TraitChip } from '../components/BirthSheet';
-import { formatInterval, formatMoney } from '../format';
+import { formatInterval, formatMoney, formatPercent } from '../format';
 import { useCareer } from '../hooks/useCareer';
 import { ScreenAction } from '../layout/ScreenAction';
 import { SuccessionAdNotice } from '../rewards/SeasonAdNotice';
@@ -39,9 +39,6 @@ const PATH_PARAM = 'caminho';
 const SEAT_PARAM = 'vaga';
 
 const PATHS: readonly Path[] = ['driver', 'executive'];
-
-/** "25%": as frações das tabelas, em porcentagem. */
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** O vínculo com quem saiu, sem gênero (o jogo não sabe o de ninguém). Quem só namorava não é cônjuge. */
 function kindLabel(heir: HeirOption, married: boolean): string {
@@ -257,8 +254,8 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
           <p className="text-xs leading-snug text-ink-300">
             {midSeason &&
               `No meio do ano, a temporada de ${first} fecha agora, com o resultado até aqui${movesUp && startCategory ? `, e com ele ${first} sobe ${categoryRef(startCategory, 'para')}` : ''}. `}
-            Só quem herda pode usar o dinheiro da família numa equipe da frente: a vaga custa {percent(HEIR_START.TOP_SEAT_PREMIUM)} a mais que a tabela e é
-            paga na hora, com a herança.
+            Só quem herda pode usar o dinheiro da família numa equipe da frente: a vaga custa {formatPercent(HEIR_START.TOP_SEAT_PREMIUM)} a mais que a tabela e
+            é paga na hora, com a herança.
           </p>
           <div className="grid gap-2 xl:grid-cols-3">
             {seats.map((option) => (
@@ -322,9 +319,9 @@ function HeirDetail({ heir, owner, siblings }: { heir: HeirOption; owner: boolea
  * patrimônio, que é quase todo a equipe. Com um filho escolhido, a quantia que a escolha custa.
  */
 function SiblingsShare({ career, heir }: { career: CareerState; heir: HeirOption | null }) {
-  const rule = `${percent(ASSET_RULES.SIBLING_SHARE)} cada do dinheiro líquido depois do imposto (caixa e aplicações), até ${counted(ASSET_RULES.SIBLING_SHARE_MAX, 'irmão', 'irmãos')}; a equipe e os bens ficam com quem herda`;
+  const rule = `${formatPercent(ASSET_RULES.SIBLING_SHARE)} cada do dinheiro líquido depois do imposto (caixa e aplicações), até ${counted(ASSET_RULES.SIBLING_SHARE_MAX, 'irmão', 'irmãos')}; a equipe e os bens ficam com quem herda`;
   if (heir?.kind !== 'child')
-    return <Stat label="Parte dos irmãos" value={`${percent(ASSET_RULES.SIBLING_SHARE)} cada`} hint={`Quando quem assume é um dos filhos: ${rule}`} />;
+    return <Stat label="Parte dos irmãos" value={`${formatPercent(ASSET_RULES.SIBLING_SHARE)} cada`} hint={`Quando quem assume é um dos filhos: ${rule}`} />;
   return <Stat label="Parte dos irmãos" value={formatMoney(siblingsShareOf(career, heir.id))} hint={capitalize(rule)} />;
 }
 
@@ -481,7 +478,7 @@ export function SuccessionScreen() {
             <Stat
               label={handover ? 'Imposto sobre a doação' : 'Imposto de herança'}
               value={formatMoney(succession.tax)}
-              hint={`${percent(handover ? ASSET_RULES.HANDOVER_TAX : ASSET_RULES.INHERITANCE_TAX)} acima de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)}`}
+              hint={`${formatPercent(handover ? ASSET_RULES.HANDOVER_TAX : ASSET_RULES.INHERITANCE_TAX)} acima de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)}`}
             />
             <Stat
               label="Geração"
