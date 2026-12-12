@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { FileUp, Landmark, LoaderCircle, Medal, Play, Plus, Settings, ShoppingBag, Target } from 'lucide-react';
 import { CATEGORY_NAMES, FIRST_CATEGORY_ID, TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
 import { capitalize } from '@/domain/text';
-import { SLOT_LABELS, visibleSlots, type SaveSlotId, type SlotInfo } from '@/persistence/saveService';
+import { SLOT_LABELS, visibleSlots, type SaveSlotId, type SaveSummary, type SlotInfo } from '@/persistence/saveService';
 import { readLastRoute } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, cx } from '@/ui/kit';
@@ -18,6 +18,15 @@ const MENU_SHORTCUT = 'justify-start last:odd:col-span-2';
 
 /** Saves da primeira versão não guardavam a categoria no resumo: eram todos do primeiro degrau. */
 const FIRST_CATEGORY_LABEL = CATEGORY_NAMES[FIRST_CATEGORY_ID].shortName;
+
+/**
+ * A etapa do "Continuar", contada como o jogo conta: a que vem a seguir ("Próxima: etapa 4 de 10",
+ * como o "Etapa 4 de 10" do topo e do fim de semana), não as já disputadas. Com o calendário
+ * cumprido, a temporada está encerrada.
+ */
+export function nextRoundLabel(summary: Pick<SaveSummary, 'roundsCompleted' | 'totalRounds'>): string {
+  return summary.roundsCompleted >= summary.totalRounds ? 'Temporada encerrada' : `Próxima: etapa ${summary.roundsCompleted + 1} de ${summary.totalRounds}`;
+}
 
 export function MainMenuScreen() {
   const career = useGameStore((s) => s.career);
@@ -67,9 +76,9 @@ export function MainMenuScreen() {
     }
   }
 
-  const autoDetail = auto
-    ? `${auto.summary?.playerName} · ${auto.summary?.categoryName ?? FIRST_CATEGORY_LABEL} ${auto.summary?.year} · Etapa ${auto.summary?.roundsCompleted}/${auto.summary?.totalRounds}`
-    : '';
+  // Duas linhas, para a etapa não sumir no corte do texto em tela estreita: quem e onde, e a etapa seguinte.
+  const autoWho = auto?.summary ? `${auto.summary.playerName} · ${auto.summary.categoryName ?? FIRST_CATEGORY_LABEL} ${auto.summary.year}` : '';
+  const autoNext = auto?.summary ? nextRoundLabel(auto.summary) : '';
 
   return (
     <div className="relative min-h-dvh overflow-hidden">
@@ -121,7 +130,7 @@ export function MainMenuScreen() {
                 className="min-h-12 justify-start text-left"
                 disabled={opening !== null}
                 aria-busy={opening === 'auto'}
-                aria-label={`Continuar: ${autoDetail}`}
+                aria-label={autoWho ? `Continuar: ${autoWho} · ${autoNext}` : 'Continuar'}
                 onClick={() => void load('auto')}
               >
                 {opening === 'auto' ? (
@@ -131,7 +140,8 @@ export function MainMenuScreen() {
                 )}
                 <span className="min-w-0">
                   <span className="block font-display text-xl font-semibold uppercase leading-none tracking-wide">Continuar</span>
-                  <span className="mt-1 block truncate text-xs font-medium text-white">{autoDetail}</span>
+                  {autoWho && <span className="mt-1 block truncate text-xs font-medium text-white">{autoWho}</span>}
+                  {autoNext && <span className="block truncate text-xs font-medium text-white">{autoNext}</span>}
                 </span>
               </Button>
             )}

@@ -155,6 +155,8 @@ test('abre um save da versão 3: a carreira continua inteira e com os nomes pró
   await page.reload();
   const continuar = page.getByRole('button', { name: /^Continuar:/ });
   await expect(continuar).toContainText('F. Júnior 2033');
+  // O menu conta a etapa como o jogo conta: a que vem a seguir, a mesma do topo depois de abrir (Fase 9.1).
+  await expect(continuar).toContainText('Próxima: etapa 5 de 10');
   await continuar.click();
   // "Continuar" volta à tela em que o jogador estava antes de recarregar (Fase 7): o Histórico.
   await page.waitForURL(/#\/history/);

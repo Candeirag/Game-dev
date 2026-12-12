@@ -32,7 +32,7 @@ import {
 } from '@/engine';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Check, Chip, PageHeader, Panel, ProgressBar, Segmented, type Tone } from '@/ui/kit';
-import { formatMoney, formatMoneyFull } from '../format';
+import { formatMoney, formatMoneyFull, formatPercent } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { isWeeklyFinished } from '../modes/modeOutcome';
 
@@ -125,9 +125,9 @@ function NextSeatPanel({ seat }: { seat: NextSeat }) {
       <dl className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
         <dt className="text-ink-300">Vaga mais barata {categoryRef(seat.categoryId, 'de')}</dt>
         <dd className="text-right text-ink-100">{formatMoneyFull(seat.seatCost)}</dd>
-        {seat.scholarship > 0 && (
+        {seat.scholarship > 0 && seat.seatCost > 0 && (
           <>
-            <dt className="text-ink-300">Com a bolsa de {Math.round(seat.scholarship * 100)}% da sua posição</dt>
+            <dt className="text-ink-300">Com a bolsa de {formatPercent(seat.scholarship)} da sua posição</dt>
             <dd className="text-right text-ink-100">{formatMoneyFull(seat.seatAfterScholarship)}</dd>
           </>
         )}
