@@ -392,7 +392,13 @@ describe('as duas gerações e o tempo da etapa', () => {
     overallStart,
     ...extra,
   });
-  const generation = (seasons: DynastySeason[]): GenerationSample => ({ startAge: 16, startTier: seasons[0]?.tier ?? 1, seasons, end: 'retired' });
+  const generation = (seasons: DynastySeason[]): GenerationSample => ({
+    startAge: 16,
+    startTier: seasons[0]?.tier ?? 1,
+    seasons,
+    end: 'retired',
+    endAge: null,
+  });
   const dynasty = (gen1: DynastySeason[], gen2: DynastySeason[] | null): DynastySample => ({
     gen1: generation(gen1),
     gen2: gen2 ? generation(gen2) : null,
