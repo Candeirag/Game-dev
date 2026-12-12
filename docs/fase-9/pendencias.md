@@ -41,8 +41,8 @@ são os arquivos de `docs/fase-9/trabalho/pesquisa/`. Os outros documentos da fa
   compilado nem aberto num aparelho com os plugins novos.
 - **A loja e as telas estão prontas no build de teste** (09/12/2026). A Loja, os Modos de jogo, os
   Responsáveis e Privacidade e anúncios funcionam ligados à carreira, com a loja e os anúncios
-  simulados. Uma revisão adversarial conferiu compras, anúncios, código e telas; os 13 achados
-  confirmados foram corrigidos, menos o perdão da dívida do estorno (2.13), que pede decisão do dono.
+  simulados. Uma revisão adversarial conferiu compras, anúncios, código e telas, e os 13 achados
+  confirmados foram corrigidos (o do perdão da dívida do estorno, pela decisão do dono em 2.13).
   Os documentos de `docs/legal/` foram alinhados ao que as telas fazem, mas continuam rascunhos.
 - **Faltam 15 dados do dono no código.** `pendingStoreFields()` lista: 6 ids de anúncio
   (`AD_UNITS.live`), 2 ids de ranking (`LEADERBOARDS`) e 7 dados de contato (`SUPPORT`: nome, CPF ou
@@ -351,30 +351,23 @@ Digital a partir de janeiro de 2027.
   3 pacotes por save. No Android, sem servidor, o estorno de pacote já entregue não chega ao jogo.
   O premium e o visual estornados saem nas duas lojas, e o visual equipado volta ao padrão. Em todos
   os casos o save continua funcionando.
-- **O perdão da dívida na virada:** como dívida comum, a do estorno passa pelo acordo com os credores
-  de `startNextSeason` (`settleDebts`, em `src/engine/economy/assets.ts`): os bens são vendidos e o que
-  passar do teto (o maior entre metade da vaga mais cara da próxima categoria e dois anos de custo de
-  vida) é perdoado, por 4 pontos de reputação. O teto é pequeno perto do valor dos pacotes, então
-  quase todo o dinheiro estornado nunca sai da carreira. Numa carreira nova do kart regional com os 3
-  pacotes gastos e estornados (105 mil), 70 mil são perdoados (`tests/cashPacks.test.ts`, "na virada,
-  a dívida do estorno acima do teto é perdoada…"); a revisão mediu cerca de 66 de 72 milhões no degrau
-  abaixo do topo e 71,3 de 72 milhões no topo, e um piloto do kart que compra os 3 pacotes, aceita uma
-  vaga que sem eles não pagaria e recebe o estorno na 3ª etapa perde só 4 pontos de reputação. Comprar,
-  gastar e estornar sai quase de graça (o limite de 3 por save, que conta os estornados, segura a
-  repetição). O retorno do pacote B1 dizia "perdoado em parte".
-- **Decisão do dono (com o advogado):** (a) deixar como está: é a regra de dívida de sempre, sem
-  tratamento especial para quem desistiu da compra, e os termos (§11) já dizem isso; (b) somar ao teto
-  da virada o valor dos pacotes estornados do save (`career.shop.cashPacks` com `refunded: true`): sem
-  versão nova de save, com limite (3 pacotes), mas um estorno feito com o caixa positivo também sobe o
-  teto; (c) um saldo de estorno separado, nunca perdoado e sem juros: pede versão nova do save e
-  migração. (b) e (c) mudam regra de jogo; o simulador não muda (o robô nunca compra), mas a pergunta
-  ao advogado sobre punir quem desiste (CDC, arts. 49 e 51) vale ainda mais para elas.
+- **O perdão da dívida na virada (decidido pelo dono em 12/12/2026, opção b):** o acordo com os
+  credores de `startNextSeason` (`settleDebts`, em `src/engine/economy/assets.ts`) vende os bens e
+  perdoa o que passar do teto, por 4 pontos de reputação. Antes da decisão, a dívida do estorno
+  entrava nesse perdão como qualquer outra, e quase todo o dinheiro estornado ficava na carreira (numa
+  carreira nova do kart regional, 70 de 105 mil; no topo, cerca de 71 de 72 milhões). Agora o teto
+  soma o valor de todos os pacotes estornados do save (`DEBT_SETTLEMENT.REFUNDED_PACKS_SHARE`, em
+  `src/config/balance.ts`; `career.shop.cashPacks` com `refunded: true`): a dívida que o estorno
+  deixa não é perdoada, nem na virada do estorno nem nas seguintes, e a de outras origens segue a
+  regra de sempre. Sem versão nova de save. Um estorno feito com o caixa positivo também sobe o teto,
+  o que só pesa se outra dívida chegar perto dele. O simulador não muda (o robô nunca compra). Testes
+  em `tests/cashPacks.test.ts`.
 - **Crédito no aparelho:** o pacote comprado e ainda não aplicado a uma carreira fica guardado no
   aparelho e não expira. Mas, sem servidor, ele se perde se o jogador apagar os dados do aplicativo
   ou reinstalar o jogo: a loja não devolve consumível em "Restaurar compras". O mesmo vale para o PIN.
 - **Pergunta:** `[ADVOGADO: deixar o caixa negativo e manter a compra estornada no limite de 3 podem
-  ser vistos como punição a quem exerce o arrependimento (CDC, arts. 49 e 51)? E o contrário: perdoar
-  a dívida do estorno na virada, como as outras, cria algum problema com as lojas? A diferença entre
+  ser vistos como punição a quem exerce o arrependimento (CDC, arts. 49 e 51)? Isso vale ainda mais
+  para a decisão de não perdoar na virada a dívida do estorno, que as outras dívidas têm. A diferença entre
   iPhone e Android no estorno do pacote traz algum risco? A perda do crédito não aplicado ao apagar os
   dados do aplicativo conflita com a regra de que o dinheiro do jogo comprado não expira (diretriz
   3.1.1 da Apple)? Basta avisar na tela de compra que o crédito fica guardado só no aparelho?]`

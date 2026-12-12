@@ -13,7 +13,7 @@
  * A aposentadoria das pistas e a vida de dirigente ficam em
  * management/executive.ts.
  */
-import { CROWDFUND, HUB_RULES } from '@/config/balance';
+import { CROWDFUND, DEBT_SETTLEMENT, HUB_RULES } from '@/config/balance';
 import type { CareerState, Driver, InboxMessage, Offer, RoundRecord, SeasonSummary, Team } from '@/domain/schemas';
 import { getCategory, type CategoryDefinition } from '@/data/categories';
 import { getHub } from '@/data/hubs';
@@ -35,6 +35,7 @@ import { beginSeasonFamily } from '../dynasty/familyEvents';
 import { checkMortality, touchLineage } from '../dynasty/succession';
 import { pressureSeason } from '../dynasty/surname';
 import { closeAssetsYear, settleDebts } from '../economy/assets';
+import { refundedCashPackTotal } from '../shop/cashPacks';
 import { closeSeasonFinance, payInvestor, post } from './economy';
 import { economyTrainingFactor, hubAfterSigning, moveCost, moveSummary, needsMove, sideJobAllowed } from './hubs';
 import { climbEarned, crowdfundTarget, hasOpenDoor, lastResortActive, withLastResortOffer } from './paths';
@@ -54,8 +55,7 @@ import { seasonStartBlockedReason } from '../challenges/progress';
 
 /** A pré-temporada equivale a 2 ciclos de treino. */
 const OFFSEASON_TRAINING_CYCLES = 2;
-/** Teto da dívida, como fração da vaga mais cara da categoria seguinte, e custo do acordo em reputação. */
-const DEBT_CEILING_SHARE = 0.5;
+/** Custo do acordo com os credores em reputação (o teto da dívida está em `DEBT_SETTLEMENT`). */
 export const DEBT_SETTLEMENT_REPUTATION = 4;
 /** Confiança abaixo da qual a equipe rescinde um contrato vigente. */
 const TRUST_TERMINATION = 18;
@@ -505,9 +505,12 @@ export function startNextSeason(career: CareerState, offerId: string): CareerSta
   // Acerto com credores: uma dívida maior que metade da vaga mais cara da categoria em que o
   // piloto vai correr é impagável naquele nível. Primeiro os bens do piloto são executados
   // (aplicações, ações, imóveis, empresas, participações); só o que sobrar acima do teto é
-  // perdoado, e a notícia arranha a reputação.
+  // perdoado, e a notícia arranha a reputação. O valor dos pacotes de dinheiro estornados sobe o
+  // teto: a dívida que o estorno deixa não é perdoada.
   let reputation = career.reputation;
-  const debtCeiling = Math.max(next.economy.seatCost[0] * DEBT_CEILING_SHARE, next.economy.living * 2);
+  const debtCeiling =
+    Math.max(next.economy.seatCost[0] * DEBT_SETTLEMENT.CEILING_SEAT_SHARE, next.economy.living * 2) +
+    refundedCashPackTotal(career) * DEBT_SETTLEMENT.REFUNDED_PACKS_SHARE;
   const settlement = settleDebts(finance, career.season, career.calendar.length, debtCeiling);
   finance = settlement.finance;
   if (settlement.raised > 0)

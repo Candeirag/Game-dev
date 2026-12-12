@@ -1490,10 +1490,8 @@ export const CASH_PACKS = {
   MAX_PER_SAVE: 3,
   // Compra estornada continua contando no limite do save. Sem isso, comprar, usar o dinheiro e pedir
   // o reembolso abriria a vaga de novo: um empréstimo sem juros que se renova para sempre. O estorno
-  // vira dívida comum, e na virada o acordo com os credores (`settleDebts`) perdoa o que passar de
-  // metade da vaga mais cara da próxima categoria, por 4 pontos de reputação: na prática, quase todo o
-  // valor estornado. É este limite que segura a repetição. Fechar o perdão é decisão do dono
-  // (docs/fase-9/pendencias.md, 2.13).
+  // vira dívida comum, que o acordo com os credores da virada não perdoa (ver
+  // `DEBT_SETTLEMENT.REFUNDED_PACKS_SHARE`).
   REFUNDED_COUNTS_TOWARD_LIMIT: true,
   // Quanto cada pacote vale, em vagas da equipe mais cara da categoria atual: meia temporada, uma
   // temporada inteira e duas. No kart regional (vaga mais cara de 30 mil) são 15, 30 e 60 mil; no
@@ -1504,6 +1502,25 @@ export const CASH_PACKS = {
   // categoria sem vaga paga (a principal, em que as equipes pagam salário), a conta usa a vaga da
   // categoria de baixo; o piso garante que um pacote nunca saia valendo zero.
   MIN_AMOUNT: 15_000,
+} as const;
+
+/**
+ * Acordo com os credores na virada da temporada (`settleDebts`, chamado em `startNextSeason`): uma
+ * dívida acima do teto é impagável naquele nível. Primeiro os bens são executados; o que sobrar acima
+ * do teto é perdoado, por `DEBT_SETTLEMENT_REPUTATION` pontos de reputação (`offseason.ts`).
+ */
+export const DEBT_SETTLEMENT = {
+  // O teto: esta fração da vaga mais cara da categoria em que o piloto vai correr
+  // (`economy.seatCost[0]`), ou dois anos de custo de vida, o que for maior. Número antigo, que
+  // morava solto em `offseason.ts` até a Fase 9.
+  CEILING_SEAT_SHARE: 0.5,
+  // Quanto do valor dos pacotes de dinheiro estornados entra no teto (Fase 9, decisão do dono): com
+  // 1, o valor inteiro. Sem isso, comprar, gastar e pedir o reembolso deixava uma dívida que a virada
+  // perdoava quase toda. O teto sobe pelo total estornado no save, então essa dívida nunca é perdoada,
+  // nem na temporada do estorno nem nas seguintes; a dívida de outras origens segue a regra de sempre.
+  // Um estorno feito com o caixa positivo também sobe o teto: ele não deixou dívida, e o teto mais alto
+  // só pesa se outra dívida chegar perto dele.
+  REFUNDED_PACKS_SHARE: 1,
 } as const;
 
 /**

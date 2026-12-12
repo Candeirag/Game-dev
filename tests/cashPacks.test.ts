@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CASH_PACKS } from '@/config/balance';
+import { CASH_PACKS, DEBT_SETTLEMENT } from '@/config/balance';
 import { CASH_PACK_IDS, CareerStateSchema, type CareerMode, type CareerState, type CashPackId, type Offer } from '@/domain/schemas';
 import { closeSeasonFinance, emptyFinance } from '@/engine/career/economy';
 import { DEBT_SETTLEMENT_REPUTATION } from '@/engine/career/offseason';
@@ -31,6 +31,7 @@ import {
   rankTeams,
   reachableCategories,
   refundCashPacks,
+  refundedCashPackTotal,
   startNextSeason,
   targetInterest,
   teamsOfCategory,
@@ -344,7 +345,8 @@ describe('estorno', () => {
     expect(playRound(botTraining(next)).nextRoundIndex).toBe(1);
   });
 
-  it('na virada, a dívida do estorno acima do teto é perdoada como qualquer outra (regra de hoje, à espera do dono: pendências 2.13)', () => {
+  it('na virada, a dívida que o estorno deixa não é perdoada: o valor estornado sobe o teto do acordo com os credores', () => {
+    expect(DEBT_SETTLEMENT.REFUNDED_PACKS_SHARE).toBe(1);
     // Os três pacotes comprados e gastos, e os três estornados: o caixa vai muito abaixo do teto da
     // dívida (metade da vaga mais cara da próxima categoria, ou dois anos de custo de vida).
     const paid = buyAll(rookie);
@@ -352,19 +354,42 @@ describe('estorno', () => {
     const spent: CareerState = { ...paid, finance: { ...paid.finance, cash: rookie.finance.cash } };
     const refunded = refundCashPacks(spent, ['loja-1', 'loja-2', 'loja-3']);
     expect(refunded.finance.cash).toBe(rookie.finance.cash - refundTotal);
+    expect(refundedCashPackTotal(refunded)).toBe(refundTotal);
     const choice = botOffseason(playSeason(botTraining(refunded)));
     const before = choice.career;
     expect(before.finance.cash).toBeLessThan(-refundTotal / 2);
 
     const next = startNextSeason(before, choice.offerId);
-    // O acordo com os credores não sabe de onde veio a dívida: mais da metade do valor estornado sai
-    // da carreira por 4 pontos de reputação. Se o dono decidir fechar isso, este teste muda junto.
-    expect(next.finance.cash - before.finance.cash).toBeGreaterThan(refundTotal / 2);
-    expect(next.reputation).toBe(Math.max(0, before.reputation - DEBT_SETTLEMENT_REPUTATION));
-    expect(next.inbox.some((message) => message.body.includes('da sua dívida foram perdoados'))).toBe(true);
+    // Nada é perdoado: a dívida passa inteira para a temporada seguinte, sem notícia de acordo e sem
+    // tirar reputação pelo acordo.
+    expect(next.inbox.some((message) => message.body.includes('da sua dívida foram perdoados'))).toBe(false);
+    expect(next.finance.transactions.some((t) => t.label.includes('Acordo'))).toBe(false);
+    expect(next.finance.cash).toBeLessThanOrEqual(before.finance.cash);
     expect(next.shop.cashPacks.every((pack) => pack.refunded)).toBe(true);
     expect(validateCareerIntegrity(next)).toEqual([]);
     expect(playRound(botTraining(next)).nextRoundIndex).toBe(1);
+
+    // A mesma dívida, sem vir de estorno (os pacotes não estornados), é perdoada acima do teto, como sempre.
+    const owing: CareerState = { ...before, shop: { ...before.shop, cashPacks: before.shop.cashPacks.map((pack) => ({ ...pack, refunded: false })) } };
+    const forgiven = startNextSeason(owing, choice.offerId);
+    expect(forgiven.finance.cash - owing.finance.cash).toBeGreaterThan(refundTotal / 2);
+    expect(forgiven.reputation).toBe(Math.max(0, owing.reputation - DEBT_SETTLEMENT_REPUTATION));
+    expect(forgiven.inbox.some((message) => message.body.includes('da sua dívida foram perdoados'))).toBe(true);
+  });
+
+  it('o teto sobe só pelo valor estornado: a dívida que passa dele é perdoada como sempre', () => {
+    const paid = buy(rookie, 'investimento', 'loja-1');
+    const refunded = refundCashPacks({ ...paid, finance: { ...paid.finance, cash: rookie.finance.cash } }, ['loja-1']);
+    const choice = botOffseason(playSeason(botTraining(refunded)));
+    // Outra dívida, bem maior que o estorno, chega à virada.
+    const deep: CareerState = { ...choice.career, finance: { ...choice.career.finance, cash: -1_000_000 } };
+    const next = startNextSeason(deep, choice.offerId);
+    const cleared = next.inbox.find((message) => message.body.includes('da sua dívida foram perdoados'));
+    expect(cleared).toBeDefined();
+    // Fica devendo o teto de sempre mais o valor estornado (15 mil), e mais nada.
+    const kept = -next.finance.cash;
+    const withoutRefund = startNextSeason({ ...deep, shop: { ...deep.shop, cashPacks: [] } }, choice.offerId);
+    expect(kept - -withoutRefund.finance.cash).toBe(refundedCashPackTotal(refunded));
   });
 
   it('compra estornada continua contando no limite do save', () => {

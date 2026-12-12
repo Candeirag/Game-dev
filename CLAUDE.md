@@ -233,8 +233,8 @@ simulador, que só usam a API pública do motor).
   o direito de compra no aparelho. O motor não sabe o que é loja: pacotes de dinheiro e recompensas
   de anúncio em `src/engine/shop` (`cashPacks.ts`, `adRewards.ts`), origens em
   `src/engine/birth/origins.ts`, desafios em `src/engine/challenges`; números em `balance.ts`
-  (`PREMIUM`, `CASH_PACKS`, `AD_REWARDS`, `INJURY_RULES`, `ORIGIN_RULES`, `CHALLENGES`,
-  `WEEKLY_CHALLENGE`); catálogo em `src/data/shop.ts`. Compras, visual em uso, responsáveis (PIN,
+  (`PREMIUM`, `CASH_PACKS`, `DEBT_SETTLEMENT`, `AD_REWARDS`, `INJURY_RULES`, `ORIGIN_RULES`,
+  `CHALLENGES`, `WEEKLY_CHALLENGE`); catálogo em `src/data/shop.ts`. Compras, visual em uso, responsáveis (PIN,
   consentimento) e pontuações do semanal ficam no aparelho, fora do save
   (`src/persistence/entitlements.ts`, `guardian.ts`); a store da loja é `src/store/shopStore.ts`,
   separada da do jogo, e `src/store/adPolicy.ts` decide quando um anúncio pode aparecer; as pontes

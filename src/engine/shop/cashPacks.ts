@@ -48,6 +48,14 @@ export function cashPackAmount(career: CareerState, packId: CashPackId): number 
   return Math.max(CASH_PACKS.MIN_AMOUNT, Math.round(referenceSeatCost(career) * CASH_PACKS.SEAT_SHARE[packId]));
 }
 
+/**
+ * Quanto os pacotes estornados deste save tiraram do caixa, somados. Sobe o teto do acordo com os
+ * credores na virada (`DEBT_SETTLEMENT.REFUNDED_PACKS_SHARE`): a dívida do estorno não é perdoada.
+ */
+export function refundedCashPackTotal(career: CareerState): number {
+  return career.shop.cashPacks.reduce((total, pack) => (pack.refunded ? total + pack.amount : total), 0);
+}
+
 /** Pacotes que já contam no limite deste save (os estornados contam ou não conforme a tabela). */
 export function cashPacksUsed(career: CareerState): number {
   return career.shop.cashPacks.filter((pack) => CASH_PACKS.REFUNDED_COUNTS_TOWARD_LIMIT || !pack.refunded).length;
