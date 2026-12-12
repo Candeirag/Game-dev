@@ -100,9 +100,9 @@ export function CompactNotices() {
       // O aviso da ação é a mensagem de status da tela; conquistas e Hall da Fama só são anunciados.
       {...(head.kind === 'notice' ? { role: 'status' } : { 'aria-live': 'polite' as const })}
       className={cx(
-        'enter fixed right-[calc(0.75rem+var(--safe-right))] top-[calc(0.125rem+var(--safe-top))] z-30 flex h-11 max-w-[min(20rem,calc(100vw-var(--rail-w,0px)-1.5rem))] items-center gap-2 bg-ink-800 pl-3 text-xs text-ink-100',
+        'enter fixed right-[calc(0.5rem+var(--safe-right))] top-[calc(0.125rem+var(--safe-top))] z-30 flex h-11 max-w-[min(20rem,calc(100vw-var(--rail-w,0px)-1rem))] items-center gap-2 bg-ink-800 pl-4 text-xs text-ink-100',
         ACCENT[head.kind],
-        head.kind === 'notice' ? 'pr-0' : 'pointer-events-none pr-3',
+        head.kind === 'notice' ? 'pr-0' : 'pointer-events-none pr-4',
       )}
     >
       <Icon size={16} aria-hidden className={cx('shrink-0', ICON_COLOR[head.kind])} />
