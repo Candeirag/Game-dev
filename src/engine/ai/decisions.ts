@@ -3,9 +3,11 @@
  * atributos e da situação; nenhuma envolve sorteio. Assim, os rivais se
  * comportam de forma coerente com o próprio perfil.
  */
-import type { DriverAttributes, PracticeProgram, QualifyingApproach, RaceMode, SessionWeather, Track, TrainingFocus } from '@/domain/schemas';
+import type { DriverAttributes, PracticeProgram, QualifyingApproach, RaceMode, SessionWeather, Track, TrainingFocus, TyreCompound } from '@/domain/schemas';
 import { TYRE_CURVE } from '@/config/balance';
 import { TRAINING_GROUPS } from '../career/training';
+import { RACE_MODE_EFFECTS } from '../simulation/constants';
+import { tyreCliff, tyrePaceLoss } from '../simulation/performance';
 
 export function chooseAiPracticeProgram(a: DriverAttributes, track: Track): PracticeProgram {
   // Pilotos inexperientes precisam de tempo de pista para acertar o kart.
@@ -26,25 +28,64 @@ export function chooseAiQualifyingApproach(a: DriverAttributes, weather: Session
 }
 
 export interface RaceSituation {
+  /** Voltas que faltam, contando a que vai começar. */
   lapsRemaining: number;
   tyreWear: number;
-  /** Desgaste em que o composto em uso cai do penhasco. */
-  tyreCliff: number;
-  /** Desgaste previsto no fim do stint (na próxima parada ou na bandeirada), em ritmo equilibrado. */
-  projectedWear: number;
-  /** Voltas até o fim do stint. */
+  /** Composto em uso: diz onde fica o penhasco e quanto custa passar dele. */
+  compound: TyreCompound;
+  /** Desgaste por volta em ritmo equilibrado, nas condições desta volta. */
+  wearPerLap: number;
+  /** Voltas até o fim do stint, contando a que vai começar: até a próxima parada marcada ou a bandeirada. */
   stintLapsLeft: number;
+  /** A categoria tem boxes: quando o pneu acabar, o carro pode parar para trocar. */
+  canPit: boolean;
   /** Distância para o kart da frente, em segundos (null se for o líder). */
   gapAhead: number | null;
   /** Distância para o kart de trás, em segundos (null se for o último). */
   gapBehind: number | null;
 }
 
+/** Tempo perdido até o fim do stint neste ritmo, em frações de volta somadas: o do ritmo mais o do pneu. */
+function stintLoss(s: RaceSituation, mode: 'balanced' | 'conservative'): number {
+  const fx = RACE_MODE_EFFECTS[mode];
+  let wear = s.tyreWear;
+  let loss = 0;
+  for (let lap = 0; lap < s.stintLapsLeft; lap++) {
+    loss += fx.pace + tyrePaceLoss(s.compound, wear);
+    wear = Math.min(1, wear + s.wearPerLap * fx.tyreWear);
+  }
+  return loss;
+}
+
+/**
+ * A IA poupa pneu nesta volta? Só quando poupar fecha a conta do stint (Fase 8):
+ *
+ * - o pneu chega ao fim do stint no ritmo normal: não há o que poupar;
+ * - não chega, mas chega no ritmo conservador: poupa (e volta ao normal assim que a conta fechar);
+ * - não chega nem poupando, e ainda dá para trocar quando ele acabar: ritmo normal até a parada,
+ *   porque poupar só a adiaria (é o caso da corrida que larga molhada, sem paradas marcadas: até a
+ *   Fase 7 a IA passava a prova quase inteira no ritmo conservador);
+ * - não chega nem poupando e não há mais parada (o kart, ou as últimas voltas): poupa se o que o
+ *   pneu deixa de perder paga o ritmo mais lento.
+ *
+ * Nas últimas voltas do stint não adianta poupar: o que se economiza de pneu não volta em tempo.
+ */
+export function aiSavesTyres(s: RaceSituation): boolean {
+  if (s.stintLapsLeft <= TYRE_CURVE.SAVE_MIN_STINT_LAPS || s.wearPerLap <= 0) return false;
+  const room = tyreCliff(s.compound) - s.tyreWear;
+  const stintWear = s.wearPerLap * s.stintLapsLeft;
+  if (stintWear <= room) return false;
+  if (stintWear * RACE_MODE_EFFECTS.conservative.tyreWear <= room) return true;
+  // Nem poupando o pneu chega. Voltas que ele ainda aguenta e as que sobram depois: com corrida
+  // suficiente pela frente, o carro para assim que o pneu acabar (`decidePit`).
+  const lapsToCliff = Math.ceil(Math.max(0, room) / s.wearPerLap);
+  if (s.canPit && s.lapsRemaining - lapsToCliff >= TYRE_CURVE.PIT_MIN_LAPS_LEFT) return false;
+  return stintLoss(s, 'conservative') < stintLoss(s, 'balanced');
+}
+
 export function chooseAiRaceMode(a: DriverAttributes, s: RaceSituation): RaceMode {
-  // Pneu no limite (perto do penhasco) com muita corrida pela frente: poupar.
-  if (s.tyreWear > s.tyreCliff - TYRE_CURVE.LIMIT_MARGIN && s.lapsRemaining > 3) return 'conservative';
-  // O pneu não chega ao fim do stint nesse ritmo: poupar desde já, para não cair do penhasco.
-  if (s.projectedWear > s.tyreCliff && s.stintLapsLeft > 3) return 'conservative';
+  // Pneu que não fecha o stint no ritmo normal: poupar, se poupar resolve.
+  if (aiSavesTyres(s)) return 'conservative';
   // Reta final com alguém ao alcance: atacar.
   if (s.lapsRemaining <= 4 && s.gapAhead !== null && s.gapAhead < 0.8) return 'aggressive';
   // Sozinho na pista: administrar o resultado.

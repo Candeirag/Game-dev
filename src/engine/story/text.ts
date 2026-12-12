@@ -1,5 +1,5 @@
 /**
- * Montagem dos textos dos cartões: troca os marcadores (`{rival}`, `{categoria:em}`,
+ * Montagem dos textos dos cartões: troca os marcadores (`{rival}`, `{categoria:em}`, `{pista:em}`,
  * `{pessoa:chefe-kart}`…) pelos nomes do momento. O `^` na frente põe a primeira letra em
  * maiúscula. Um marcador desconhecido ou sem vínculo é erro: o validador dos dados
  * (`tests/storyEvents.test.ts`) o pega antes de chegar ao jogo.
@@ -7,6 +7,7 @@
 import type { CategoryId } from '@/domain/schemas';
 import { CATEGORY_NAMES, type CategoryLink, categoryRef } from '@/domain/categoryNames';
 import { capitalize, counted } from '@/domain/text';
+import { type TrackLink, trackRef } from '@/domain/trackNames';
 import { HOMETOWNS } from '@/data/birth';
 import { getTrack } from '@/data/tracks';
 import { fullName, money } from '../career/selectors';
@@ -26,9 +27,17 @@ export function hometownName(ctx: StoryContext): string {
   return HOMETOWNS.find((h) => h.id === ctx.birth?.hometownId)?.name ?? 'São Paulo';
 }
 
-function trackOf(ctx: StoryContext): string {
+/**
+ * A pista da etapa (no começo da temporada, a da primeira). Sem argumento, só o nome; com a ligação
+ * (`{pista:em}`, `{pista:de}`…), já com o artigo ou a contração do gênero do nome.
+ */
+function trackText(ctx: StoryContext, arg: string | undefined): string {
   const id = ctx.record?.trackId ?? ctx.career.calendar[0]?.trackId;
-  return id ? getTrack(id).name : '';
+  if (!id) return '';
+  const track = getTrack(id);
+  if (!arg) return track.name;
+  if (!(categoryLinks as readonly string[]).includes(arg)) throw new Error(`Ligação de pista desconhecida: ${arg}`);
+  return trackRef(track, arg as TrackLink);
 }
 
 function categoryText(id: CategoryId, arg: string | undefined): string {
@@ -54,7 +63,7 @@ function value(ctx: StoryContext, b: StoryBindings, extras: StoryExtras, name: s
     case 'categoria':
       return categoryText(ctx.career.categoryId, arg);
     case 'pista':
-      return trackOf(ctx);
+      return trackText(ctx, arg);
     case 'cidade':
       return hometownName(ctx);
     case 'ano':

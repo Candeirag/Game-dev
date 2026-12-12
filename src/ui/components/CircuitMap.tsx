@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Track } from '@/domain/schemas';
+import { trackRef } from '@/domain/trackNames';
 import { CIRCUIT, buildCircuit, pitLateralAt, poseAt, type CircuitStyle } from '@/engine';
 import { cx } from '@/ui/kit';
 
@@ -34,7 +35,7 @@ export function CircuitMap({ track, style, className, detailed = false }: { trac
     <svg
       viewBox={`0 0 ${circuit.width} ${circuit.height}`}
       role="img"
-      aria-label={`Traçado de ${track.name}, sentido ${circuit.clockwise ? 'horário' : 'anti-horário'}`}
+      aria-label={`Traçado ${trackRef(track, 'de')}, sentido ${circuit.clockwise ? 'horário' : 'anti-horário'}`}
       className={cx('block', className)}
     >
       {detailed && <polyline points={map.pit} fill="none" stroke="#3a4253" strokeWidth={CIRCUIT.PIT_WIDTH} strokeLinejoin="round" />}

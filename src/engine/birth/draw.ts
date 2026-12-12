@@ -110,10 +110,14 @@ export function birthAttributeBonus(aptitudes: Aptitudes): Partial<Record<Attrib
   return Object.fromEntries(Object.entries(raw).map(([attribute, value]) => [attribute, Math.round(value)]));
 }
 
-/** Pontos de potencial pela média de reflexo, físico, inteligência e frieza (o carisma não conta). */
+/**
+ * Pontos de potencial pela média de reflexo, físico, inteligência e frieza (o carisma não conta),
+ * limitados a APTITUDE_EFFECTS.POTENTIAL_BONUS_MAX para cada lado.
+ */
 export function birthPotentialBonus(aptitudes: Aptitudes): number {
   const driving = (aptitudes.reflexes + aptitudes.physique + aptitudes.intelligence + aptitudes.composure) / 4;
-  return Math.round((driving - 50) * APTITUDE_EFFECTS.POTENTIAL_PER_POINT);
+  const limit = APTITUDE_EFFECTS.POTENTIAL_BONUS_MAX;
+  return Math.max(-limit, Math.min(limit, Math.round((driving - 50) * APTITUDE_EFFECTS.POTENTIAL_PER_POINT)));
 }
 
 /** Nota de nascença: a média das cinco aptidões (50 é o piloto comum). */

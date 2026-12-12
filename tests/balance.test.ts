@@ -103,6 +103,10 @@ const NOT_BALANCE = new Set([
   'TRANSITION_ROUND_TEXTS',
   'TRANSITION_START_TEXTS',
   'TRANSITION_EVENTS',
+  // Eventos de gestão do dirigente em variantes (Fase 8): os tipos e as palavras. Os números estão em
+  // MANAGEMENT_EVENTS, em src/config/balance.ts.
+  'MANAGEMENT_EVENT_TYPES',
+  'MANAGEMENT_EVENT_TEXTS',
   // Ids e estrutura.
   'PLAYER_DRIVER_ID',
   'ROOKIE_SEAT_DRIVER',
@@ -148,7 +152,6 @@ const KNOWN_PRIVATE: Readonly<Record<string, readonly string[]>> = {
   ],
   'src/engine/broadcast/timeline.ts': ['LAUNCH', 'LAUNCH_NORM'],
   'src/engine/career/condition.ts': ['INJURIES'],
-  'src/engine/career/createCareer.ts': ['ROOKIE_SEAT_DISCOUNT'],
   'src/engine/career/development.ts': ['DECLINING'],
   'src/engine/career/offseason.ts': ['DEBT_CEILING_SHARE', 'OFFSEASON_TRAINING_CYCLES', 'TRUST_TERMINATION'],
   'src/engine/career/sponsors.ts': ['NAMES'],

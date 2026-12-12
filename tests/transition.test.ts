@@ -11,6 +11,7 @@ import { TRANSITION_BRANDS, TRANSITION_EVENTS, TRANSITION_ROLE_INFO, TRANSITION_
 import { validateCareerIntegrity } from '@/persistence/integrity';
 import { exportCareer, importCareer } from '@/persistence/saveService';
 import * as engine from './engineApi';
+import { BOT_TRANSITION_VALUE, botTransitionValue } from '../sim/policy';
 import {
   NOW,
   botCareer,
@@ -22,6 +23,7 @@ import {
   playRound,
   playSeason,
   resolvePending,
+  type LifePolicy,
 } from './helpers';
 
 function expectValid(career: CareerState) {
@@ -723,18 +725,62 @@ describe('legado do ano de transição', () => {
 
 describe('o robô no ano de transição', () => {
   const noJobs = (career: CareerState): CareerState => ({ ...career, executiveOffseason: { ...career.executiveOffseason!, jobOffers: [] } });
+  /** O papel que o robô da dinastia escolhe no fechamento (o ano de transição antes de equipe ou cargo). */
+  const roleOf = (career: CareerState, policy: LifePolicy = {}) => botExecutiveOffseason(career, { transitionFirst: true, ...policy }).transition?.role;
+  /** O mesmo fechamento com o caixa em custos de vida anuais de referência. */
+  const withLiving = (career: CareerState, years: number) => withCash(career, Math.round(years * engine.livingCostBase(career)));
+  const veterans = (career: CareerState): CareerState => ({
+    ...career,
+    drivers: career.drivers.map((d) => (d.isPlayer ? d : { ...d, age: TRANSITION.MENTOR_MAX_AGE + 5 })),
+  });
 
-  it('sem equipe comprada nem cargo aceito, escolhe o primeiro papel disponível: comentários, imagem de marca, mentoria', () => {
-    expect(botExecutiveOffseason(noJobs(retiredAt(77, 40))).transition?.role).toBe('commentator');
-    expect(botExecutiveOffseason(noJobs(retiredAt(77, 10))).transition?.role).toBe('mentor');
-    // Com uma proposta de cargo, o robô de sempre aceita o cargo.
+  it('escolhe o papel pelo que rende: o cachê do ano e o legado que serve ao que vem depois (Fase 8)', () => {
+    const rich = withLiving(retiredAt(77, 40), 60);
+    expect(rich.finance.cash).toBeGreaterThanOrEqual(BOT_TRANSITION_VALUE.TIGHT_CASH * engine.livingCostBase(rich));
+    // Com folga e sem equipe para comprar, vai procurar cargo: a TV, pelo prestígio no mercado de dirigentes.
+    expect(roleOf(rich)).toBe('commentator');
+    // Com uma equipe ao alcance para comprar: a mentoria de um jovem do grid, que aceita a equipe com mais facilidade.
+    expect(roleOf(rich, { buyTeam: true })).toBe('mentor');
+    // Sem ninguém para acompanhar, quem vai comprar equipe fica com a marca, que paga mais que a TV.
+    expect(engine.transitionOffers(veterans(rich))[0]?.available).toBe(false);
+    expect(roleOf(veterans(rich), { buyTeam: true })).toBe('ambassador');
+    // Um filho nas pistas como pupilo: a mentoria, mesmo para quem vai procurar cargo.
+    let family = withChildren(rich, [{ id: 'kid-racer', age: 15 }]);
+    family = engine.startChildCareer(family, 'kid-racer', 'full');
+    expect(engine.transitionOffers(family)[0]).toMatchObject({ available: true, protegeIsChild: true });
+    expect(roleOf(family)).toBe('mentor');
+    // Só a mentoria ao alcance (reputação 10): a mentoria.
+    expect(roleOf(noJobs(retiredAt(77, 10)))).toBe('mentor');
+  });
+
+  it('o valor de cada papel: o cachê do ano em custos de vida, que pesa menos com o caixa folgado, mais o legado', () => {
+    const v = BOT_TRANSITION_VALUE;
+    const rich = withLiving(retiredAt(77, 40), 60);
+    const tight = withLiving(retiredAt(77, 40), v.TIGHT_CASH / 2);
+    const living = engine.livingCostBase(rich);
+    const fee = (c: CareerState, role: TransitionRole) => (engine.transitionFee(c, role) * c.calendar.length) / engine.livingCostBase(c);
+    const offer = (c: CareerState, role: TransitionRole) => engine.transitionOffers(c).find((o) => o.role === role)!;
+    expect(living).toBe(engine.livingCostBase(tight));
+    // Com folga: o cachê vale RICH_FEE; a TV leva o legado de quem vai procurar cargo.
+    expect(botTransitionValue(rich, offer(rich, 'commentator'))).toBeCloseTo(fee(rich, 'commentator') * v.RICH_FEE + v.COMMENTATOR_JOB, 6);
+    expect(botTransitionValue(rich, offer(rich, 'commentator'), { buyTeam: true })).toBeCloseTo(fee(rich, 'commentator') * v.RICH_FEE, 6);
+    expect(botTransitionValue(rich, offer(rich, 'mentor'), { buyTeam: true })).toBeCloseTo(fee(rich, 'mentor') * v.RICH_FEE + v.MENTOR_TEAM, 6);
+    // Apertado: o cachê vale inteiro.
+    expect(botTransitionValue(tight, offer(tight, 'ambassador'))).toBeCloseTo(fee(tight, 'ambassador'), 6);
+    // Os cachês seguem a ordem: a marca paga mais que a TV, e a TV mais que a mentoria.
+    expect(fee(rich, 'ambassador')).toBeGreaterThan(fee(rich, 'commentator'));
+    expect(fee(rich, 'commentator')).toBeGreaterThan(fee(rich, 'mentor'));
+  });
+
+  it('com uma proposta de cargo, o robô de sempre aceita o cargo; o da dinastia faz antes o ano de transição', () => {
     const withJob = retiredAt(77, 40);
     expect(withJob.executiveOffseason!.jobOffers.length).toBeGreaterThan(0);
     const job = botExecutiveOffseason(withJob);
     expect(job.management?.position).toBe('principal');
     expect(job.transition).toBeNull();
-    // Na dinastia do simulador, o ano de transição vem antes do cargo.
     expect(botExecutiveOffseason(withJob, { transitionFirst: true })).toMatchObject({ management: null, transition: { role: 'commentator' } });
+    // Sem cargo nem equipe, o ano de transição no lugar do ano sem cargo, também para o robô de sempre.
+    expect(botExecutiveOffseason(noJobs(retiredAt(77, 10))).transition?.role).toBe('mentor');
     // Fora da janela, o ano sem cargo de sempre.
     const later = playExecutiveSeason(engine.startExecutiveSeason(retiredAt(), { kind: 'spectate' }));
     expect(botExecutiveOffseason(noJobs(later)).transition).toBeNull();
@@ -748,7 +794,8 @@ describe('o robô no ano de transição', () => {
       if (c.transition && !roles.includes(c.transition.role)) roles.push(c.transition.role);
       expectValid(c);
     }
-    expect(roles).toEqual(['commentator']);
+    // Um papel só, uma vez (qual, depende do que rende na hora: `botTransitionValue`).
+    expect(roles).toHaveLength(1);
     expect(c.transition).toMatchObject({ done: true });
     expect(c.mode).toBe('executive');
   }, 60_000);

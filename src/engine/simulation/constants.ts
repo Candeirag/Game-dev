@@ -234,6 +234,13 @@ export const RACE = {
   RED_FLAG_HEAVY_RAIN_CHANCE: 0.25,
   /** Se a bandeira vermelha sai depois de 75% da prova, a corrida não é retomada. */
   RED_FLAG_END_PROGRESS: 0.75,
+  /**
+   * A corrida termina em bandeira verde: nenhum safety car (nem o virtual) cobre estas últimas
+   * voltas. O que estiver na pista é recolhido antes delas, e um incidente que viria tarde demais
+   * fica só com bandeira amarela no local. Fase 8: sem isso, a corrida que terminava neutralizada
+   * perdia a disputa da última volta e podia ficar só com o lance da largada.
+   */
+  GREEN_FINISH_LAPS: 1,
   /** Na relargada, o pelotão compacto facilita as ultrapassagens. */
   RESTART_DIFFICULTY_FACTOR: 0.75,
 

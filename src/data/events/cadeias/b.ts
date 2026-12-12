@@ -63,7 +63,7 @@ export const CHAINS_B: readonly StoryChainSpec[] = [
         variants: [
           {
             title: 'Um caderno na saída da balança',
-            body: 'Depois da bateria em {pista}, alguém de crachá torto pede uma entrevista: {pessoa:jornalista-gazeta}, da Gazeta do Kartódromo, um jornalzinho que quase ninguém lê. É a primeira matéria de verdade de {primeiro:jornalista-gazeta}.',
+            body: 'Depois da bateria {pista:em}, alguém de crachá torto pede uma entrevista: {pessoa:jornalista-gazeta}, da Gazeta do Kartódromo, um jornalzinho que quase ninguém lê. É a primeira matéria de verdade de {primeiro:jornalista-gazeta}.',
             choices: {
               atender: {
                 label: 'Responder com calma a todas as perguntas',
@@ -1250,7 +1250,7 @@ export const CHAINS_B: readonly StoryChainSpec[] = [
         variants: [
           {
             title: 'O volante que bateu de volta',
-            body: 'Na batida em {pista}, o volante girou sozinho e torceu o seu punho. Dois dias depois, ainda dói para virar a chave de casa, e a próxima etapa está logo ali.',
+            body: 'Na batida {pista:em}, o volante girou sozinho e torceu o seu punho. Dois dias depois, ainda dói para virar a chave de casa, e a próxima etapa está logo ali.',
             choices: {
               examinar: {
                 label: 'Fazer um exame antes da próxima etapa',
@@ -1307,7 +1307,7 @@ export const CHAINS_B: readonly StoryChainSpec[] = [
         variants: [
           {
             title: 'Cada freada, uma pontada',
-            body: 'Você escondeu a dor e alinhou. Na metade da corrida em {pista}, cada freada mandava uma pontada até o cotovelo. Depois da bandeirada, o punho incha tanto que a luva não sai.',
+            body: 'Você escondeu a dor e alinhou. Na metade da corrida {pista:em}, cada freada mandava uma pontada até o cotovelo. Depois da bandeirada, o punho incha tanto que a luva não sai.',
             choices: {
               admitir: {
                 label: 'Mostrar o punho inchado para a {equipe}',

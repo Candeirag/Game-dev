@@ -253,6 +253,33 @@ describe('família', () => {
     expect(engine.generateChild(base, 7)).toEqual(engine.generateChild(base, 7));
   });
 
+  it('o talento excepcional não se herda inteiro: acima do teto, só parte do nível do pai ou da mãe entra na conta (Fase 8)', () => {
+    const base = careerWithPartner();
+    const mean = (peak: number) => {
+      const c = { ...base, drivers: base.drivers.map((d) => (d.isPlayer ? { ...d, potential: peak, attributes: { ...d.attributes, pace: 60 } } : d)) };
+      const talents = Array.from({ length: 400 }, (_, i) => engine.generateChild(c, i + 1).talent);
+      return talents.reduce((a, b) => a + b, 0) / talents.length;
+    };
+    const ceiling = FAMILY.TALENT_PARENT_CEILING;
+    const step = 8;
+    // Abaixo do teto, cada ponto do pai vale TALENT_PARENT; acima, TALENT_PARENT × TALENT_PARENT_ABOVE_CEILING.
+    const below = mean(ceiling) - mean(ceiling - step);
+    const above = mean(ceiling + step) - mean(ceiling);
+    expect(below).toBeCloseTo(FAMILY.TALENT_PARENT * step, 0);
+    expect(above).toBeCloseTo(FAMILY.TALENT_PARENT * FAMILY.TALENT_PARENT_ABOVE_CEILING * step, 0);
+    expect(above).toBeLessThan(below);
+    // O melhor atributo também conta como o nível do pai (o potencial cai com a idade), com o mesmo teto.
+    const byAttribute = {
+      ...base,
+      drivers: base.drivers.map((d) => (d.isPlayer ? { ...d, potential: 70, attributes: { ...d.attributes, pace: ceiling + step } } : d)),
+    };
+    const top = {
+      ...base,
+      drivers: base.drivers.map((d) => (d.isPlayer ? { ...d, potential: ceiling + step, attributes: { ...d.attributes, pace: 60 } } : d)),
+    };
+    expect(engine.generateChild(byAttribute, 5).talent).toBe(engine.generateChild(top, 5).talent);
+  });
+
   it('casamento: o evento aparece com a relação firme, custa dinheiro e muda o estado civil', () => {
     const c = { ...careerWithPartner(31, 80), season: 3 };
     const events = engine.familySeasonEvents(c);

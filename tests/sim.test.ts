@@ -1,8 +1,9 @@
 /** Simulador sem interface (`npm run sim`): argumentos, coleta, agregados e relatório. */
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CATEGORIES, getCategory } from '@/data/categories';
 import { SPONSOR_PROFILES, STORY_CHAINS } from '@/data/events';
 import { PLAYER_BACKGROUNDS, PLAYER_MAX_AGE, PLAYER_MIN_AGE } from '@/data/rules';
@@ -15,6 +16,8 @@ import {
   type RaceMoment,
   canAcceptOffer,
   childScoutReport,
+  familySeatCategory,
+  financeProjection,
   getPlayer,
   heirOutlook,
   heirSeatOptions,
@@ -22,6 +25,7 @@ import {
   resolveSuccession,
 } from '@/engine';
 import { HELP, MAX_DYNASTY_SEASONS, parseArgs, runCli } from '../sim/cli';
+import { MAX_DEFAULT_JOBS, MAX_JOBS, defaultJobs, runParallel } from '../sim/parallel';
 import {
   type AfterDrivingSample,
   type DynastySample,
@@ -36,14 +40,18 @@ import {
   heirTakesOver,
 } from '../sim/dynasty';
 import {
+  BOT_FAMILY_WAIT_AGE,
   BOT_HEIR_SCORE,
   BOT_HEIR_SEAT_ORDER,
   botChildProspect,
   botChooseHeir,
   botHeirScore,
+  botLikelyHeir,
   botSuccession,
+  botWaitsForFamilyTeam,
   botWantsHandover,
   pickBestOffer,
+  playExecutiveRound,
   playRound,
   resolvePending,
 } from '../sim/policy';
@@ -51,6 +59,7 @@ import { formatReport } from '../sim/report';
 import type { ProgressSample } from '../sim/progress';
 import {
   type CareerSample,
+  type CreationSample,
   DEFAULT_SIM_OPTIONS,
   type EventSample,
   birthTerciles,
@@ -58,6 +67,7 @@ import {
   emptyEventSample,
   type MomentSample,
   type RaceSample,
+  type RoundTimeSample,
   SIM_CHOICES,
   SIM_POPULATION,
   type SeasonSample,
@@ -66,6 +76,7 @@ import {
   createSimCareer,
   percentile,
   profileForSeed,
+  revealStats,
   runSimulation,
   simulateCareer,
   summarize,
@@ -79,12 +90,42 @@ const small: SimResult = runSimulation(SMALL);
 const NO_REPEATS: TextRepeatSample = { story: 0, all: 0, repeated: [] };
 /** Carreira montada à mão sem nada da Fase 7 (metas, conquistas, Hall da Fama). */
 const NO_PROGRESS: ProgressSample = { achievements: [], dynastyAchievements: null, milestones: [], hallOfFame: { family: 0, world: 0 } };
+/** O piloto na criação das carreiras montadas à mão (Fase 8): talento mediano, renda média. */
+const CREATION: CreationSample = { potential: 89, income: 4 };
+/** Corrida montada à mão sem o tempo da etapa (Fase 8): uma etapa de 4 minutos redondos. */
+const NO_TIME: RoundTimeSample = { laps: 20, lapsWatched: 20, sawFinish: true, cardCount: 0, steps: 60, race: 150, moments: 30, cards: 0, total: 240 };
 const total = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
 
 describe('argumentos da linha de comando', () => {
   it('sem argumentos, vale o padrão: 50 carreiras de 15 temporadas, com a dinastia até a 2ª geração', () => {
-    expect(parseArgs([])).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2, json: false, out: null, help: false });
+    expect(parseArgs([])).toEqual({
+      seeds: 50,
+      seasons: 15,
+      firstSeed: 1,
+      talent: 0,
+      moments: 'style',
+      generations: 2,
+      jobs: defaultJobs(),
+      json: false,
+      out: null,
+      help: false,
+    });
     expect(DEFAULT_SIM_OPTIONS).toEqual({ seeds: 50, seasons: 15, firstSeed: 1, talent: 0, moments: 'style', generations: 2 });
+  });
+
+  it('sem --jobs, simula tantas carreiras ao mesmo tempo quantos forem os núcleos da máquina, até quatro', () => {
+    expect(MAX_DEFAULT_JOBS).toBe(4);
+    expect(defaultJobs()).toBe(Math.max(1, Math.min(4, availableParallelism())));
+    expect(parseArgs(['--jobs', '1']).jobs).toBe(1);
+    expect(parseArgs(['--jobs=3']).jobs).toBe(3);
+    // Pedir mais que o padrão pode: o teto de quatro é só de quem não pede nada.
+    expect(parseArgs(['--jobs', String(MAX_JOBS)]).jobs).toBe(MAX_JOBS);
+    expect(() => parseArgs(['--jobs', '0'])).toThrow(/--jobs precisa ser um número inteiro de 1 a 64 \(veio "0"\)/);
+    expect(() => parseArgs(['--jobs', String(MAX_JOBS + 1)])).toThrow(/--jobs precisa ser um número inteiro de 1 a 64/);
+    expect(() => parseArgs(['--jobs', 'todos'])).toThrow(/número inteiro de 1 a 64/);
+    expect(() => parseArgs(['--jobs'])).toThrow(/Falta o valor de --jobs/);
+    // Não é opção da simulação: o resumo (e o JSON) não sabem quantos trabalhadores houve.
+    expect(DEFAULT_SIM_OPTIONS).not.toHaveProperty('jobs');
   });
 
   it('lê cada opção, com espaço ou com sinal de igual', () => {
@@ -102,6 +143,8 @@ describe('argumentos da linha de comando', () => {
         'bold',
         '--generations',
         '1',
+        '--jobs',
+        '2',
         '--json',
         '--out',
         'relatorio.txt',
@@ -113,6 +156,7 @@ describe('argumentos da linha de comando', () => {
       talent: 4,
       moments: 'bold',
       generations: 1,
+      jobs: 2,
       json: true,
       out: 'relatorio.txt',
       help: false,
@@ -272,6 +316,7 @@ describe('agregados de carreiras montadas à mão', () => {
     netWorth: 2000 * number,
     reputation: 30,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: number === 1 ? 'initial' : 'continue',
     noSeatCause: null,
@@ -298,6 +343,7 @@ describe('agregados de carreiras montadas à mão', () => {
     seed: 1,
     profile,
     birth: { score: 60, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     texts: NO_REPEATS,
     progress: NO_PROGRESS,
@@ -315,6 +361,7 @@ describe('agregados de carreiras montadas à mão', () => {
     seed: 2,
     profile: { ...profile, age: 14 },
     birth: { score: 40, region: 'interior', traitBalance: -1 },
+    creation: CREATION,
     ended: 'succession',
     texts: NO_REPEATS,
     progress: NO_PROGRESS,
@@ -395,6 +442,40 @@ describe('agregados de carreiras montadas à mão', () => {
     expect(text).toContain('Dois defeitos');
   });
 
+  it('revelações dos traços ocultos por temporada (Fase 8): por carreira, quantas sem nenhuma e o que sobra oculto', () => {
+    // A (6 temporadas): um traço na 2ª, outro na 1ª e o último na 4ª. B (4 temporadas): dois na 1ª e mais nenhum.
+    const withReveals = [
+      { ...a, birth: { ...a.birth, revealSeasons: [2, 1, 4] } },
+      { ...b, birth: { ...b.birth, revealSeasons: [1, 1] } },
+    ];
+    const reveals = revealStats(withReveals, 6);
+    expect(reveals.traits).toBe(3);
+    expect(reveals.bySeason.map((r) => r.season)).toEqual([1, 2, 3, 4, 5]);
+    expect(reveals.bySeason[0]).toEqual({ season: 1, careers: 2, perCareer: 1.5, none: 0, one: 1, more: 1, hiddenAfter: 1.5 });
+    expect(reveals.bySeason[1]).toMatchObject({ careers: 2, perCareer: 0.5, none: 1, one: 1, more: 0, hiddenAfter: 1 });
+    expect(reveals.bySeason[2]).toMatchObject({ careers: 2, perCareer: 0, none: 2, hiddenAfter: 1 });
+    expect(reveals.bySeason[3]).toMatchObject({ careers: 2, perCareer: 0.5, hiddenAfter: 0.5 });
+    // Só A disputou a 5ª temporada.
+    expect(reveals.bySeason[4]).toMatchObject({ careers: 1, perCareer: 0, hiddenAfter: 0 });
+    expect(reveals).toMatchObject({ firstSeasonCareers: 2, hiddenAfterFirst: 2, complete: 1, averageLastSeason: 4 });
+    // Uma amostra mais curta que a tabela mostra só as temporadas pedidas; sem as marcas, nenhuma revelação.
+    expect(revealStats(withReveals, 2).bySeason).toHaveLength(2);
+    expect(summary.reveals.bySeason[0]).toMatchObject({ careers: 2, perCareer: 0, none: 2, hiddenAfter: 3 });
+    const text = formatReport(summarize(withReveals, { seeds: 2, seasons: 6, firstSeed: 1, talent: 0 }));
+    expect(text).toContain('Revelações por temporada');
+    expect(text).toContain('no fim da 1ª temporada, 2 de 2 carreiras ainda tinham pelo menos um oculto (100%)');
+    expect(text).toContain('Revelaram todos na amostra: 1 de 2 carreiras (o último, na temporada 4,0 em média).');
+  });
+
+  it('nas carreiras de verdade, cada temporada da amostra tem no máximo uma revelação (Fase 8)', () => {
+    for (const career of small.samples) {
+      const seasons = career.birth.revealSeasons ?? [];
+      expect(seasons.length).toBeGreaterThan(0);
+      for (let season = 1; season <= SMALL.seasons; season++) expect(seasons.filter((s) => s === season).length).toBeLessThanOrEqual(1);
+    }
+    expect(small.summary.reveals.bySeason[0]).toMatchObject({ season: 1, careers: SMALL.seeds, more: 0, hiddenAfter: 2 });
+  });
+
   it('o relatório mostra esses números e acerta o singular', () => {
     const text = formatReport(summary);
     expect(text).toContain('em 1, nenhuma equipe fez proposta; em 1, havia proposta e faltou dinheiro para a vaga; em 0, faltou outro requisito.');
@@ -413,6 +494,7 @@ describe('portas nos agregados (Fase 3)', () => {
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     seasons,
     ended: 'completed',
     texts: NO_REPEATS,
@@ -431,6 +513,7 @@ describe('portas nos agregados (Fase 3)', () => {
     netWorth: 0,
     reputation: 5,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: 'renewal',
     noSeatCause: null,
@@ -516,11 +599,12 @@ describe('lances decisivos nos agregados (Fase 4)', () => {
     ...extra,
   });
   const lost = { success: false, outcome: 'lost' } as const;
-  const race = (round: number, edge: number, moments: MomentSample[], completed = true): RaceSample => ({ round, edge, completed, moments });
+  const race = (round: number, edge: number, moments: MomentSample[], completed = true): RaceSample => ({ round, edge, completed, moments, time: NO_TIME });
   const career = (seed: number, categoryId: SeasonSample['categoryId'], tier: number, races: RaceSample[], freshRivalries: number): CareerSample => ({
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     seasons: [
       {
@@ -536,6 +620,7 @@ describe('lances decisivos nos agregados (Fase 4)', () => {
         netWorth: 0,
         reputation: 5,
         overall: 60,
+        overallStart: 60,
         roundsMissed: 0,
         seat: 'initial',
         noSeatCause: null,
@@ -760,6 +845,7 @@ describe('eventos nos agregados (Fase 5)', () => {
     netWorth: 0,
     reputation: 5,
     overall: 60,
+    overallStart: 60,
     roundsMissed: 0,
     seat: number === 1 ? 'initial' : 'continue',
     noSeatCause: null,
@@ -783,6 +869,7 @@ describe('eventos nos agregados (Fase 5)', () => {
     seed,
     profile: { background: 'natural', age: 16, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     ended: 'completed',
     seasons,
     texts,
@@ -1036,11 +1123,15 @@ describe('eventos em carreiras de verdade (Fase 5)', () => {
 });
 
 describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
-  // A semente 11 chega ao fim da segunda temporada em 20º, com proposta de equipe e sem caixa para
+  // A semente 106 chega ao fim da segunda temporada em 18º, com proposta de equipe e sem caixa para
   // bancá-la, e nenhuma porta se abre: nem academia, nem vaquinha, nem investidor. (Até a Fase 3 o
   // exemplo era a semente 11; na Fase 4, com a curva de pneus e os lances, foi a 38; na Fase 5, os
-  // eventos mudaram o dinheiro da 38, e a 11 voltou a mostrar o caso.)
-  const sample = simulateCareer(11, { seasons: 3, talent: 0 });
+  // eventos mudaram o dinheiro da 38, e a 11 voltou a mostrar o caso; na Fase 8, com o estilo do
+  // piloto escolhendo o vácuo mais vezes, a 11 sai do caso e a 38 volta; com as frentes da fase
+  // juntas, a economia do kart que deixa subir por conta própria e o robô usando a academia e a
+  // vaquinha, a 38 sai de novo, e a 106 é a única das 200 primeiras sementes que mostra o caso.)
+  const SEED = 106;
+  const sample = simulateCareer(SEED, { seasons: 3, talent: 0 });
 
   it('a temporada seguinte é disputada pela vaga de aluguel, com o motivo "dinheiro"', () => {
     expect(sample.seasons[2]).toMatchObject({ season: 3, seat: 'fallback', noSeatCause: 'money', door: 'none' });
@@ -1048,8 +1139,8 @@ describe('uma carreira de verdade que fica sem vaga por dinheiro', () => {
     expect(sample.seasons[1]?.offersMade).toBeGreaterThan(0);
     expect(sample.seasons[1]?.offers).toBe(0);
     expect(sample.seasons[1]?.doorOpen).toBe(false);
-    expect(sample.seasons[1]?.position).toBe(20);
-    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: 11, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
+    expect(sample.seasons[1]?.position).toBe(18);
+    expect(summarize([sample], { seeds: 1, seasons: 3, firstSeed: SEED, talent: 0 }).noSeat).toMatchObject({ money: 1, noOffer: 0, requirements: 0 });
   });
 });
 
@@ -1089,37 +1180,38 @@ describe('relatório', () => {
 });
 
 describe('linha de comando', () => {
-  const run = (argv: string[]) => {
+  const run = async (argv: string[]) => {
     const out: string[] = [];
     const err: string[] = [];
-    const code = runCli(argv, { out: (text) => out.push(text), err: (text) => err.push(text) });
+    const code = await runCli(argv, { out: (text) => out.push(text), err: (text) => err.push(text) });
     return { code, out: out.join(''), err: err.join('') };
   };
 
-  it('--help mostra a ajuda e não simula nada', () => {
-    expect(run(['--help'])).toEqual({ code: 0, out: HELP, err: '' });
+  it('--help mostra a ajuda e não simula nada', async () => {
+    expect(await run(['--help'])).toEqual({ code: 0, out: HELP, err: '' });
     expect(HELP).toContain('--generations N');
+    expect(HELP).toContain('--jobs N');
   });
 
-  it('uma falha do motor sai com código 1 e a mensagem com a semente, sem relatório', () => {
+  it('uma falha do motor sai com código 1 e a mensagem com a semente, sem relatório', async () => {
     const out: string[] = [];
     const err: string[] = [];
     const broken = () => simulateCareer(-1, { seasons: 1, talent: 0 }) as never;
-    const code = runCli(['--seeds', '1', '--seasons', '1'], { out: (text) => out.push(text), err: (text) => err.push(text) }, broken);
+    const code = await runCli(['--seeds', '1', '--seasons', '1'], { out: (text) => out.push(text), err: (text) => err.push(text) }, { simulate: broken });
     expect(code).toBe(1);
     expect(out).toEqual([]);
     expect(err.join('')).toMatch(/A carreira da semente -1 falhou na temporada 1/);
   });
 
-  it('um argumento inválido sai com erro e a explicação, sem relatório', () => {
-    const result = run(['--seeds', 'x']);
+  it('um argumento inválido sai com erro e a explicação, sem relatório', async () => {
+    const result = await run(['--seeds', 'x']);
     expect(result.code).toBe(2);
     expect(result.out).toBe('');
     expect(result.err).toMatch(/--seeds precisa ser um número inteiro/);
   });
 
-  it('o relatório vai para a saída padrão; o progresso e o tempo, para a saída de erro', () => {
-    const result = run(['--seeds', '4', '--seasons', '3', '--first-seed', '11', '--generations', '1']);
+  it('o relatório vai para a saída padrão; o progresso e o tempo, para a saída de erro', async () => {
+    const result = await run(['--seeds', '4', '--seasons', '3', '--first-seed', '11', '--generations', '1']);
     expect(result.code).toBe(0);
     expect(result.out).toBe(formatReport(small.summary));
     expect(result.err).toMatch(/4\/4 carreiras/);
@@ -1128,40 +1220,50 @@ describe('linha de comando', () => {
     expect(result.out).not.toMatch(/save v\d|jogo \d/i);
   });
 
-  it('--moments troca a política de lances do robô e aparece na linha da política; o padrão não muda de texto', () => {
+  it('sem o arquivo montado não há trabalhadores: --jobs não muda nada, nem o relatório nem a linha do tempo', async () => {
+    const quick = ['--seeds', '2', '--seasons', '1', '--first-seed', '11', '--generations', '1'];
+    const one = await run([...quick, '--jobs', '1']);
+    const four = await run([...quick, '--jobs', '4']);
+    expect(four.code).toBe(0);
+    expect(four.out).toBe(one.out);
+    expect(four.err).not.toContain('ao mesmo tempo');
+    expect(await run(['--jobs', 'muitos'])).toMatchObject({ code: 2, out: '' });
+  });
+
+  it('--moments troca a política de lances do robô e aparece na linha da política; o padrão não muda de texto', async () => {
     // Só a 1ª geração: o que se confere aqui é a política de lances.
     const quick = ['--seeds', '1', '--seasons', '1', '--first-seed', '11', '--generations', '1'];
-    const bold = run([...quick, '--moments', 'bold']);
+    const bold = await run([...quick, '--moments', 'bold']);
     expect(bold.code).toBe(0);
     expect(bold.out).toContain('melhor proposta aceitável) · talento 0 · lances: sempre a opção mais arriscada\n');
     expect(bold.out).toContain('Nesta execução o robô responde a todos, sempre com a opção mais arriscada');
-    const safe = run([...quick, '--moments=safe']);
+    const safe = await run([...quick, '--moments=safe']);
     expect(safe.out).toContain('· talento 0 · lances: sempre a opção mais segura\n');
-    const standard = run(quick);
-    expect(run([...quick, '--moments', 'style']).out).toBe(standard.out);
+    const standard = await run(quick);
+    expect((await run([...quick, '--moments', 'style'])).out).toBe(standard.out);
     expect(standard.out).toContain('melhor proposta aceitável) · talento 0\n');
     expect(standard.out).toContain('O robô não responde a nenhum: quem escolhe a opção é o estilo do piloto');
     expect(new Set([standard.out, bold.out, safe.out]).size).toBe(3);
     expect(HELP).toContain('--moments P');
-    expect(run(['--moments', 'ousado'])).toMatchObject({ code: 2, out: '' });
+    expect(await run(['--moments', 'ousado'])).toMatchObject({ code: 2, out: '' });
   });
 
-  it('um arquivo de saída em que não dá para gravar é recusado antes de simular', () => {
+  it('um arquivo de saída em que não dá para gravar é recusado antes de simular', async () => {
     const never = () => {
       throw new Error('não era para simular');
     };
     const folder = mkdtempSync(join(tmpdir(), 'sim-'));
     for (const out of [join(folder, 'pasta-que-nao-existe', 'relatorio.txt'), folder]) {
       const err: string[] = [];
-      const code = runCli(['--seeds', '1', '--seasons', '1', '--out', out], { out: () => {}, err: (text) => err.push(text) }, never);
+      const code = await runCli(['--seeds', '1', '--seasons', '1', '--out', out], { out: () => {}, err: (text) => err.push(text) }, { simulate: never });
       expect(code, out).toBe(2);
       expect(err.join(''), out).toMatch(/^Não dá para gravar em /);
     }
   });
 
-  it('--json escreve os dados completos e --out grava a saída num arquivo', () => {
+  it('--json escreve os dados completos e --out grava a saída num arquivo', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'sim-')), 'dados.json');
-    const result = run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
+    const result = await run(['--seeds', '2', '--seasons', '2', '--generations', '1', '--json', '--out', file]);
     const data = JSON.parse(result.out) as SimResult;
     expect(data.samples).toHaveLength(2);
     expect(data.summary.options).toEqual({ seeds: 2, seasons: 2, firstSeed: 1, talent: 0, moments: 'style', generations: 1 });
@@ -1175,6 +1277,126 @@ describe('linha de comando', () => {
   });
 });
 
+describe('execução em paralelo (--jobs): quem junta as amostras', () => {
+  /**
+   * Um trabalhador de mentira, que fala o mesmo protocolo de `serveWorker` sem simular nada: devolve
+   * uma carreira vazia com a semente pedida, e as sementes mais altas respondem primeiro (a ordem de
+   * chegada é o contrário da ordem das sementes). `fail` são as sementes que "quebram"; `crash`, a
+   * semente que derruba o trabalhador inteiro.
+   */
+  const fakeWorker = (setup: { fail?: number[]; crash?: number }, options: { firstSeed: number; seeds: number }) => `
+    import { parentPort } from 'node:worker_threads';
+    const setup = ${JSON.stringify({ fail: [], crash: null, ...setup, last: options.firstSeed + options.seeds - 1 })};
+    const sample = (seed) => ({
+      seed,
+      profile: { background: 'natural', age: 16, teamId: 'horizonte' },
+      birth: { score: 50, region: 'capital', traitBalance: 1 },
+      creation: { potential: 89, income: 4 },
+      seasons: [],
+      ended: 'completed',
+      texts: { story: 0, all: 0, repeated: [] },
+      progress: { achievements: [], dynastyAchievements: null, milestones: [], hallOfFame: { family: 0, world: 0 } },
+    });
+    parentPort.on('message', (seed) => {
+      if (setup.crash === seed) throw new Error('trabalhador derrubado de propósito');
+      setTimeout(() => {
+        if (setup.fail.includes(seed)) parentPort.postMessage({ seed, error: 'A carreira da semente ' + seed + ' falhou na temporada 1: de propósito' });
+        else parentPort.postMessage({ seed, sample: sample(seed) });
+      }, (setup.last - seed + 1) * 15);
+    });
+  `;
+  const OPTIONS = { seeds: 7, seasons: 1, firstSeed: 40, talent: 0, generations: 1 } as const;
+  let folder = '';
+  let files = 0;
+  const workerFile = (setup: { fail?: number[]; crash?: number } = {}) => {
+    const file = join(folder, `trabalhador-${++files}.mjs`);
+    writeFileSync(file, fakeWorker(setup, OPTIONS));
+    return file;
+  };
+
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'sim-trabalhadores-'));
+  });
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('devolve as amostras na ordem das sementes, mesmo quando as últimas terminam primeiro', async () => {
+    const progress: [number, number][] = [];
+    const result = await runParallel(OPTIONS, 3, workerFile(), (done, total) => progress.push([done, total]));
+    expect(result.samples.map((sample) => sample.seed)).toEqual([40, 41, 42, 43, 44, 45, 46]);
+    expect(result.summary).toMatchObject({ careers: 7, options: OPTIONS });
+    // O progresso conta as carreiras terminadas, de uma em uma, seja qual for a ordem de chegada.
+    expect(progress).toEqual([1, 2, 3, 4, 5, 6, 7].map((done) => [done, 7]));
+    // Mais trabalhadores que carreiras, ou um só: o resultado é o mesmo.
+    expect((await runParallel(OPTIONS, 64, workerFile())).samples).toEqual(result.samples);
+    expect((await runParallel(OPTIONS, 1, workerFile())).samples).toEqual(result.samples);
+  });
+
+  it('se uma carreira quebra, o erro é o da menor semente que falhou, como na execução de uma em uma', async () => {
+    // As sementes 41 e 43 quebram; a 43 responde antes, mas quem vale é a 41.
+    const fail = { fail: [43, 41] };
+    await expect(runParallel(OPTIONS, 4, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou na temporada 1: de propósito$/);
+    await expect(runParallel(OPTIONS, 2, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou/);
+    await expect(runParallel(OPTIONS, 1, workerFile(fail))).rejects.toThrow(/^A carreira da semente 41 falhou/);
+  });
+
+  it('um trabalhador que cai por inteiro encerra a execução com erro, sem ficar esperando', async () => {
+    await expect(runParallel(OPTIONS, 2, workerFile({ crash: 42 }))).rejects.toThrow(/Um trabalhador do simulador parou: trabalhador derrubado de propósito/);
+  });
+
+  it('um arquivo de trabalhador que não serve vira erro, e não uma execução pendurada', async () => {
+    // Arquivo que não existe: o trabalhador nasce e cai ao carregar.
+    await expect(runParallel(OPTIONS, 2, join(folder, 'nao-existe.mjs'))).rejects.toThrow(/Um trabalhador do simulador parou: /);
+    // Caminho que o Node recusa na hora (relativo, sem "./"): nem chega a nascer.
+    await expect(runParallel(OPTIONS, 2, 'trabalhador-sem-caminho.mjs')).rejects.toThrow(/Não deu para criar um trabalhador do simulador: /);
+  });
+});
+
+describe('execução em paralelo (--jobs): o simulador montado', () => {
+  /**
+   * O que `npm run sim` faz: monta o simulador num arquivo só e o executa. O pacote fica dentro de
+   * node_modules/.cache (é dali que ele acha as dependências), numa pasta só deste teste.
+   */
+  const outDir = resolve(`node_modules/.cache/sim-teste-${process.pid}`);
+  const bundle = join(outDir, 'main.js');
+  const sim = (...args: string[]) => spawnSync(process.execPath, [bundle, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const SAMPLE = ['--seeds', '5', '--seasons', '2', '--first-seed', '11', '--generations', '1'];
+
+  beforeAll(() => {
+    execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--ssr', 'sim/main.ts', '--outDir', outDir, '--logLevel', 'error'], {
+      stdio: 'pipe',
+    });
+  }, 120_000);
+  afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+
+  it('o relatório sai idêntico com um trabalhador, com dois e com mais trabalhadores que carreiras', () => {
+    const one = sim(...SAMPLE, '--jobs', '1');
+    const two = sim(...SAMPLE, '--jobs', '2');
+    const many = sim(...SAMPLE, '--jobs', '8');
+    expect([one.status, two.status, many.status]).toEqual([0, 0, 0]);
+    expect(one.stdout).toContain('5 carreiras (sementes 11 a 15), 2 temporadas cada');
+    expect(two.stdout).toBe(one.stdout);
+    expect(many.stdout).toBe(one.stdout);
+    // É o mesmo relatório que o código-fonte dá neste processo.
+    expect(one.stdout).toBe(formatReport(runSimulation({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1 }).summary));
+    // A linha do tempo diz quantas carreiras rodaram ao mesmo tempo (nunca mais que as carreiras pedidas).
+    expect(one.stderr).not.toContain('ao mesmo tempo');
+    expect(two.stderr).toMatch(/5 carreiras, 10 temporadas em \d+,\d s, 2 ao mesmo tempo · jogo/);
+    expect(many.stderr).toMatch(/, 5 ao mesmo tempo · jogo/);
+    expect(two.stderr).toContain('5/5 carreiras');
+  }, 120_000);
+
+  it('o --json sai idêntico com um trabalhador e com dois', () => {
+    const one = sim(...SAMPLE, '--json', '--jobs', '1');
+    const two = sim(...SAMPLE, '--json', '--jobs', '2');
+    expect([one.status, two.status]).toEqual([0, 0]);
+    expect(two.stdout).toBe(one.stdout);
+    const data = JSON.parse(two.stdout) as SimResult;
+    expect(data.samples.map((sample) => sample.seed)).toEqual([11, 12, 13, 14, 15]);
+    // O número de trabalhadores não é dado da simulação: não aparece nas opções gravadas.
+    expect(data.summary.options).toEqual({ seeds: 5, seasons: 2, firstSeed: 11, talent: 0, moments: 'style', generations: 1 });
+  }, 120_000);
+});
+
 describe('dinastia nos agregados (Fase 6)', () => {
   const run = (age: number, tier: number, extra: Partial<DynastySeason> = {}): DynastySeason => ({
     age,
@@ -1183,6 +1405,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
     wins: 0,
     title: false,
     familyTeam: false,
+    overallStart: 70,
     ...extra,
   });
   const generation = (startAge: number, seasons: DynastySeason[], end: GenerationEnd = 'retired'): GenerationSample => ({
@@ -1226,12 +1449,15 @@ describe('dinastia nos agregados (Fase 6)', () => {
     owner: 4,
     principal: 0,
     none: 1,
+    managementEvents: 9,
+    managementRepeats: 0,
     ...extra,
   });
   const career = (seed: number, dynasty: DynastySample): CareerSample => ({
     seed,
     profile: { background: 'natural', age: dynasty.gen1.startAge, teamId: 'horizonte' },
     birth: { score: 50, region: 'capital', traitBalance: 1 },
+    creation: CREATION,
     seasons: [],
     ended: 'completed',
     texts: NO_REPEATS,
@@ -1264,14 +1490,14 @@ describe('dinastia nos agregados (Fase 6)', () => {
       heir: heir({ kind: 'relative', age: 15, tier: 1, ownSeasons: 0, revealed: 0, hidden: 3, kartTest: null }),
       relatives: { engineer: 0, business: 0, sportingDirector: 0 },
     }),
-    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20 }),
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20, managementEvents: 5, managementRepeats: 2 }),
   });
   // C: não chega à 2ª geração (a amostra acabou antes).
   const c = career(3, {
     gen1: generation(14, [run(14, 1)], 'accident'),
     gen2: null,
     succession: null,
-    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0 }),
+    afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0, managementEvents: 0 }),
   });
   // D: a 2ª geração, pela equipe da família, vai menos longe e morre num acidente.
   const d = career(4, {
@@ -1381,6 +1607,8 @@ describe('dinastia nos agregados (Fase 6)', () => {
       relatives: { engineer: 2, business: 0, sportingDirector: 2 },
       transition: { commentator: 2, ambassador: 0, mentor: 0, none: 2 },
       afterDriving: { transition: 0.5, owner: 2, principal: 0.5, none: 5.5 },
+      // Eventos de gestão (Fase 8): A e D viram 9 cada, B viu 5 (com 2 textos repetidos) e C, nenhum.
+      managementEvents: { events: 23, careers: 3, repeatedTexts: 2, careersWithRepeats: 1 },
       familyTeam: { seasons: 1, careers: 1 },
     });
     expect(dynasty?.averageFormerAge).toBeCloseTo(149 / 3);
@@ -1432,6 +1660,9 @@ describe('dinastia nos agregados (Fase 6)', () => {
     );
     expect(section).toContain('Engenharia: 2 · Negócios: 0 · Direção esportiva: 2.');
     expect(section).toContain('Comentários na TV: 2 · Imagem de uma marca: 0 · Mentoria: 0 · sem ano de transição: 2.');
+    expect(section).toContain(
+      'Eventos de gestão do dirigente (1ª geração): 23, em 3 de 4 carreiras (7,7 por carreira com evento). Textos repetidos para o mesmo dirigente: 2 (em 1 de 4 carreiras).',
+    );
     expect(section).toContain('Equipe da família: a 2ª geração correu por ela em 1 temporada, em 1 de 3 carreiras.');
     // O parágrafo final descreve a política do robô de agora: espera o filho mais promissor e escolhe pela avaliação.
     const prose = section.replace(/\s+/g, ' ');
@@ -1556,10 +1787,75 @@ describe('o robô na sucessão (Fase 6)', () => {
     const old: CareerState = { ...c, drivers: c.drivers.map((d) => (d.isPlayer ? { ...d, age: 60 } : d)) };
     expect(botWantsHandover(old, { ...policy, heirChoice: 'outlook' })).toBe(true);
   });
+
+  it('espera o herdeiro alcançar a equipe da família antes de passar o comando, até BOT_FAMILY_WAIT_AGE (Fase 8)', async () => {
+    const { newCareer, playSeason } = await import('./helpers');
+    const { retireFromDriving, startChildCareer, startExecutiveSeason } = await import('@/engine');
+    const closed = resolvePending(playSeason(newCareer(9)));
+    const exec = retireFromDriving({ ...closed, finance: { ...closed.finance, cash: 40_000_000 } });
+    // Dono de uma equipe da Fórmula Sprint, no fechamento do ano.
+    const listing = exec.executiveOffseason!.listings.find((l) => l.categoryId === 'f3')!;
+    let owner = startExecutiveSeason(resolvePending(exec), { kind: 'buy', listingId: listing.id });
+    while (owner.nextRoundIndex < owner.calendar.length) owner = playExecutiveRound(resolvePending(owner));
+    owner = resolvePending(owner);
+    expect(owner.management).toMatchObject({ position: 'owner', categoryId: 'f3' });
+    const child = (id: string, age: number, talent: number): CareerState['family']['children'][number] => ({
+      id,
+      firstName: id,
+      lastName: 'Teste',
+      nationality: 'BR',
+      age,
+      traits: ['calm'],
+      talent,
+      interest: 80,
+      bond: 70,
+      stage: 'child',
+      kartFunding: 'none',
+      kartYears: 4,
+      support: 'none',
+      driver: null,
+      racing: null,
+      birthTraits: [],
+      kartTest: null,
+    });
+    /** O herdeiro (um filho só, que corre) com a idade e a categoria dadas. */
+    const withHeir = (age: number, categoryId: CareerState['categoryId']): CareerState => {
+      const c = startChildCareer({ ...owner, family: { ...owner.family, children: [child('herdeiro', age, 88)] } }, 'herdeiro', 'full');
+      return {
+        ...c,
+        family: { ...c.family, children: c.family.children.map((k) => (k.racing ? { ...k, racing: { ...k.racing, categoryId } } : k)) },
+      };
+    };
+    const policy = { handoverHeirAge: 18, handoverAge: 60, heirChoice: 'outlook' as const, familyTeamForHeir: true };
+    // No kart, com a equipe da família três degraus acima: espera.
+    const kart = withHeir(18, 'kart-national');
+    expect(botLikelyHeir(kart)?.id).toBe('herdeiro');
+    expect(familySeatCategory(kart, botLikelyHeir(kart)!)).toBeNull();
+    expect(botWaitsForFamilyTeam(kart, policy)).toBe(true);
+    expect(botWantsHandover(kart, policy)).toBe(false);
+    // Sem a política, passa o comando como sempre.
+    expect(botWantsHandover(kart, { ...policy, familyTeamForHeir: false })).toBe(true);
+    // Na categoria da equipe, ou num degrau vizinho ao alcance, passa: a vaga da família está ali.
+    const there = withHeir(18, 'f3');
+    expect(familySeatCategory(there, botLikelyHeir(there)!)).toBe('f3');
+    expect(botWantsHandover(there, policy)).toBe(true);
+    const above = withHeir(18, 'f2');
+    expect(familySeatCategory(above, botLikelyHeir(above)!)).toBe('f3');
+    expect(botWantsHandover(above, policy)).toBe(true);
+    // Na idade-limite da espera, passa mesmo longe da equipe da família.
+    expect(botWantsHandover(withHeir(BOT_FAMILY_WAIT_AGE, 'kart-national'), policy)).toBe(true);
+    // Na sucessão, a vaga da família vem antes da equipe da frente na ordem do robô.
+    expect(BOT_HEIR_SEAT_ORDER[0]).toBe('family');
+  });
 });
 
 describe('dinastia em carreiras de verdade (Fase 6)', () => {
-  // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra).
+  // Duas sementes cuja 2ª geração vai até o fim (aos 36 anos ou no limite de temporadas da amostra) e
+  // que trazem os cenários dos testes abaixo. São a 7 e a 16. No começo da Fase 8, com os contratos da
+  // IA sorteados pelo gerador, a 16 deixou de ter um herdeiro com duas propostas aceitáveis na mesma
+  // categoria e deu lugar à 1; com o robô mais criterioso com o investidor, a 1 passou a herdar a
+  // equipe da família (o cenário pede uma família ainda sem equipe entre as propostas) e a 16 voltou
+  // a ter o caso.
   const SEEDS = [7, 16] as const;
   const OPTIONS = { seasons: 15, talent: 0, generations: 2 } as const;
   const steps: { seed: number; season: number; generation: number; problems: string[]; valid: boolean }[] = [];
@@ -1589,7 +1885,15 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
       if (!dynasty) continue;
       // A 1ª geração começa pelas temporadas da amostra e corre até pendurar o capacete.
       expect(dynasty.gen1.seasons.slice(0, 15)).toEqual(
-        sample.seasons.map((s) => ({ age: s.age, tier: s.tier, position: s.position, wins: s.wins, title: s.title, familyTeam: false })),
+        sample.seasons.map((s) => ({
+          age: s.age,
+          tier: s.tier,
+          position: s.position,
+          wins: s.wins,
+          title: s.title,
+          familyTeam: false,
+          overallStart: s.overallStart,
+        })),
       );
       expect(dynasty.gen1.end).toBe('retired');
       expect(dynasty.gen1.seasons.at(-1)?.age).toBe(SIM_DYNASTY.RETIRE_AGE);
@@ -1698,20 +2002,38 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
 
   it('a 2ª geração prefere a equipe da família quando ela está no degrau mais alto ao alcance; sem a preferência, a mais forte', () => {
     // Uma das sucessões da amostra em que, no primeiro fechamento do herdeiro, há outra proposta
-    // aceitável na categoria da escolhida (o cenário do teste).
+    // aceitável na categoria da escolhida, que também não deixa o herdeiro devendo no fim do ano (o
+    // robô põe as contas antes da equipe da família), e nenhuma das duas é de uma equipe em que a
+    // família já tem participação (o cenário do teste).
     const scenario = opened
       .map((state) => {
-        // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas.
+        // O herdeiro corre a primeira temporada e chega ao fechamento com as propostas. A equipe da
+        // família do cenário é a do teste: as que a família já tinha saem da conta (Fase 8: com os
+        // prêmios novos, o herdeiro da amostra já corria pela da família).
         let c = heirTakesOver(state, dynastyPolicy(SIM_CHOICES), 0);
         while (c.nextRoundIndex < c.calendar.length && !c.succession) c = playRound(c, SIM_CHOICES);
         c = resolvePending(c);
+        c = { ...c, finance: { ...c.finance, stakes: c.finance.stakes.filter((s) => s.share < 1) } };
         const off = c.offseason;
-        const plain = off?.offers.find((o) => o.id === pickBestOffer(c));
-        // Outra equipe da mesma categoria, com proposta aceitável, passa a ser da família (participação de 100%).
+        const plain = off?.offers.find((o) => o.id === pickBestOffer(c) && !isFamilyTeamOffer(c, o));
+        // Outra equipe da mesma categoria, com proposta aceitável e sem dívida no fim do ano, passa a ser
+        // da família (participação de 100%).
+        const sound = (o: NonNullable<typeof plain>) => o.kind === 'continue' || financeProjection(c, o).projected >= 0;
         const rival = plain
-          ? off?.offers.find((o) => o.id !== plain.id && o.categoryId === plain.categoryId && o.kind !== 'fallback' && canAcceptOffer(c, o))
+          ? off?.offers.find(
+              (o) =>
+                o.id !== plain.id &&
+                o.categoryId === plain.categoryId &&
+                o.kind !== 'fallback' &&
+                canAcceptOffer(c, o) &&
+                sound(o) === sound(plain) &&
+                !isFamilyTeamOffer(c, o),
+            )
           : undefined;
-        return off && plain && rival ? { c, off, plain, rival } : null;
+        // O cenário é o de uma família que ainda não tem equipe entre as propostas: se o herdeiro já corre
+        // pela equipe da família, a preferência já vale e não há o que comparar.
+        const ownsOne = off?.offers.some((o) => isFamilyTeamOffer(c, o)) ?? false;
+        return off && plain && rival && !ownsOne ? { c, off, plain, rival } : null;
       })
       .find((x) => x !== null);
     if (!scenario) throw new Error('Nenhuma sucessão da amostra com outra proposta aceitável na mesma categoria.');
@@ -1731,41 +2053,57 @@ describe('dinastia em carreiras de verdade (Fase 6)', () => {
     expect(isFamilyTeamOffer(owned, rival)).toBe(true);
     expect(pickBestOffer(owned)).toBe(plain.id);
     expect(pickBestOffer(owned, { familyTeam: true })).toBe(rival.id);
-    // Uma equipe da família que o robô não pode aceitar (ou num degrau abaixo do melhor) não muda nada.
-    const out = off.offers.find((o) => !canAcceptOffer(c, o) || getCategory(o.categoryId).tier < getCategory(plain.categoryId).tier);
-    if (out) {
-      const other: CareerState = {
-        ...c,
-        finance: { ...c.finance, stakes: [...c.finance.stakes, { ...stake, teamId: out.teamId, categoryId: out.categoryId }] },
-      };
-      expect(pickBestOffer(other, { familyTeam: true })).toBe(plain.id);
-    }
+    // Uma equipe da família que o robô não pode aceitar (ou num degrau abaixo do melhor) não muda a
+    // escolha. A conta vale com a equipe já na família, comparando com e sem a preferência: a
+    // participação mexe nas finanças, e com ela outra proposta pode passar a caber (Fase 8: com os
+    // prêmios novos, foi o caso da amostra).
+    const withFamily = (o: (typeof off.offers)[number]): CareerState => ({
+      ...c,
+      finance: { ...c.finance, stakes: [...c.finance.stakes, { ...stake, teamId: o.teamId, categoryId: o.categoryId }] },
+    });
+    const out = off.offers.find((o) => !canAcceptOffer(withFamily(o), o) || getCategory(o.categoryId).tier < getCategory(plain.categoryId).tier);
+    if (out) expect(pickBestOffer(withFamily(out), { familyTeam: true })).toBe(pickBestOffer(withFamily(out)));
   });
 
   it('numa carreira de verdade, a 2ª geração corre pela equipe da família quando ela está ao alcance', () => {
-    // Semente 5, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
-    // alcança, e a 2ª geração corre algumas temporadas por ela. (Até a Fase 6 era a semente 2; as metas
-    // da etapa e os prêmios da Fase 7 mudaram o caminho dela.)
-    const sample = simulateCareer(5, { seasons: 15, talent: 0, generations: 2 });
+    // Semente 6, no comando do relatório (talento 0): a família é dona de uma equipe que o herdeiro
+    // alcança, e a 2ª geração corre várias temporadas por ela. (Até a Fase 6 era a semente 2; as metas
+    // da etapa e os prêmios da Fase 7 mudaram o caminho dela, e passou a ser a 5. Na Fase 8, com as
+    // frentes da fase juntas (economia, corrida e dinastia), a 2ª geração da 5 deixou de correr pela
+    // família e a 1 mostrou o caso; com o grid e o peso do carro novos no Grand Prix Mundial, a 1 também
+    // saiu, e a 6 é a primeira semente que mostra o caso de novo.)
+    const sample = simulateCareer(6, { seasons: 15, talent: 0, generations: 2 });
     const gen2 = sample.dynasty?.gen2?.seasons ?? [];
     expect(gen2.filter((s) => s.familyTeam).length).toBeGreaterThan(0);
     expect(sample.dynasty?.gen1.seasons.some((s) => s.familyTeam)).toBe(false);
   }, 120_000);
 
-  it('o bônus de talento do simulador vale também para o herdeiro, ao assumir o carro', () => {
+  it('o bônus de talento do simulador vale também para o herdeiro, ao assumir o carro: a parte do potencial (Fase 8)', () => {
     const state = opened[0];
     if (!state) throw new Error('Nenhuma sucessão aberta na amostra.');
     const policy = dynastyPolicy(SIM_CHOICES);
     const plain = getPlayer(heirTakesOver(state, policy, 0));
     const gifted = getPlayer(heirTakesOver(state, policy, 4));
     expect(gifted.id).toBe(plain.id);
-    expect(gifted.attributes.pace).toBe(Math.min(99, plain.attributes.pace + 4));
     expect(gifted.potential).toBe(Math.min(99, plain.potential + 2));
+    // Os atributos ficam como estão: no piloto da semente, os pontos de atributo do bônus somem no teto
+    // do desenvolvimento antes do topo; no herdeiro, que assume perto dele, seriam anos de treino de graça.
+    expect(gifted.attributes).toEqual(plain.attributes);
   });
 
   it('é determinística: a mesma semente dá a mesma dinastia', () => {
     expect(simulateCareer(SEEDS[0], OPTIONS)).toEqual(samples[0]);
   }, 60_000);
+
+  it('a amostra com a dinastia chega inteira do trabalhador ao processo principal (--jobs)', () => {
+    // Com --jobs, cada amostra atravessa de um trabalhador para o principal por cópia estruturada: a
+    // cópia tem de dar o mesmo resumo e o mesmo JSON que a original, letra por letra.
+    const copies = samples.map((sample) => structuredClone(sample));
+    expect(copies).toEqual(samples);
+    expect(JSON.stringify(copies)).toBe(JSON.stringify(samples));
+    const options = { seeds: 2, seasons: 15, firstSeed: SEEDS[0], talent: 0, generations: 2 } as const;
+    expect(formatReport(summarize(copies, options))).toBe(formatReport(summarize(samples, options)));
+  });
 
   it('o relatório ganha a seção 11, sem número quebrado', () => {
     const text = formatReport(summarize(samples, { seeds: 2, seasons: 15, firstSeed: SEEDS[0], talent: 0, generations: 2 }));

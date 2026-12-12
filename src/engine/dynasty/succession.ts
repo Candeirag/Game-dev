@@ -71,7 +71,7 @@ import { createRng, hashSeed } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { buildCategoryField, generateDriver, rankTeams } from '../world/generation';
 import { computeDriverStandings } from '../championship/standings';
-import { childSummary, closeFamilyYear, emptyFamily } from './family';
+import { childSummary, closeFamilyYear, emptyFamily, racerMeetsRequirements } from './family';
 import { beginSeasonFamily } from './familyEvents';
 import { ensureHeritage, heirBirth } from './heritage';
 import { drivingRecord, lastRaceTeam } from './lineage';
@@ -371,6 +371,11 @@ export type HeirSeat = 'current' | 'top' | 'family';
 /** Uma opção de vaga para o herdeiro piloto, para a tela da sucessão e para o robô. */
 export interface HeirSeatOption {
   id: HeirSeat;
+  /**
+   * A categoria da vaga: a do herdeiro, menos na equipe da família de um degrau vizinho (Fase 8); null
+   * quando a opção não existe.
+   */
+  categoryId: CategoryId | null;
   /** Equipe e força dela no grid da temporada seguinte (0 = a melhor); null quando a opção não existe. */
   teamName: string | null;
   rank: number | null;
@@ -474,6 +479,8 @@ function heirCareer(state: CareerState, option: HeirOption): { child: Child | un
 
 interface SeatPlan {
   option: HeirSeatOption;
+  /** A categoria em que o herdeiro corre a primeira temporada. */
+  category: CategoryDefinition;
   /** O grid da temporada seguinte (com a equipe da família, quando é ela). */
   teams: Team[];
   drivers: Driver[];
@@ -486,28 +493,92 @@ interface SeatPlan {
 
 const roundSeat = (value: number) => Math.round(value / 500) * 500;
 
+/** Uma equipe da família: a que o personagem comanda como dono ou uma de que a família tem 100%. */
+interface FamilyTeamRef {
+  name: string;
+  categoryId: CategoryId;
+  teamId: string;
+  /** A equipe comandada, com o carro do fim do ano acertado como na virada do ano. */
+  owned: Team | null;
+}
+
 /**
- * A equipe da família, se houver: a que o personagem comanda como dono ou uma de que a família tem
- * 100% (a que ficou com quem passou o comando em vida), de preferência na categoria dada. A comandada
- * vem com o carro do fim do ano e o ganho da pesquisa acertado como na virada do ano
- * (`normalizeFieldDevelopment`: a média do campo sai e a equipe própria leva só parte do que passou da
- * média). A das participações, que ninguém da família desenvolveu, vem do grid novo (`field`) como as
- * rivais ou, fundada pela família e sem inscrição nele, das equipes do campeonato acompanhado; null
- * em `team` se não estiver em nenhum dos dois.
+ * As equipes da família: a que o personagem comanda como dono (com o carro do fim do ano e o ganho da
+ * pesquisa acertado como na virada do ano: `normalizeFieldDevelopment`, a média do campo sai e a equipe
+ * própria leva só parte do que passou da média) e as de que a família tem 100% (a que ficou com quem
+ * passou o comando em vida), nessa ordem.
  */
-function familyTeam(state: CareerState, categoryId: CategoryId, field: readonly Team[]): { name: string; categoryId: CategoryId; team: Team | null } | null {
-  const teams = normalizeFieldDevelopment(state);
+function familyTeamRefs(state: CareerState): FamilyTeamRef[] {
   const m = state.management;
-  const candidates: { name: string; categoryId: CategoryId; team: Team | null }[] = [];
-  const own = m?.position === 'owner' ? teams.find((t) => t.id === m.teamId) : undefined;
-  if (m && own) candidates.push({ name: own.name, categoryId: m.categoryId, team: own });
+  const refs: FamilyTeamRef[] = [];
+  const own = m?.position === 'owner' ? normalizeFieldDevelopment(state).find((t) => t.id === m.teamId) : undefined;
+  if (m && own) refs.push({ name: own.name, categoryId: m.categoryId, teamId: own.id, owned: own });
   for (const stake of state.finance.stakes) {
-    if (stake.share < 1) continue;
-    const fresh = stake.categoryId === categoryId ? field.find((t) => t.id === stake.teamId) : undefined;
-    const followed = stake.categoryId === state.categoryId ? teams.find((t) => t.id === stake.teamId) : undefined;
-    candidates.push({ name: stake.teamName, categoryId: stake.categoryId, team: fresh ?? followed ?? null });
+    if (stake.share >= 1) refs.push({ name: stake.teamName, categoryId: stake.categoryId, teamId: stake.teamId, owned: null });
   }
-  return candidates.find((c) => c.categoryId === categoryId) ?? candidates[0] ?? null;
+  return refs;
+}
+
+/**
+ * A equipe da família no grid da temporada seguinte da categoria dela: a comandada, com o carro do fim
+ * do ano; a das participações, que ninguém da família desenvolveu, do grid novo (`field`) como as
+ * rivais ou, fundada pela família e sem inscrição nele, das equipes do campeonato acompanhado; null se
+ * não estiver em nenhum dos dois.
+ */
+function familyTeamIn(state: CareerState, ref: FamilyTeamRef, field: readonly Team[]): Team | null {
+  if (ref.owned) return ref.owned;
+  const followed = ref.categoryId === state.categoryId ? normalizeFieldDevelopment(state).find((t) => t.id === ref.teamId) : undefined;
+  return field.find((t) => t.id === ref.teamId) ?? followed ?? null;
+}
+
+/**
+ * A equipe da família que pode receber o herdeiro, e em que categoria (Fase 8): a da categoria dele
+ * ou, sem ela, uma do degrau vizinho, de baixo ou de cima; a de cima só se ele cumprir os requisitos
+ * de entrada dela (`racerMeetsRequirements`, a conta da promoção dos filhos). Até a Fase 7 valia só a
+ * da categoria dele, e a vaga da família quase nunca aparecia: o herdeiro assume no kart, e a equipe da
+ * família corre bem mais acima. Sem nenhuma ao alcance, o motivo (com a primeira equipe da família).
+ */
+function familySeatTarget(
+  state: CareerState,
+  heirDriver: Driver,
+  heirRacing: ChildRacing,
+): { ref: FamilyTeamRef; category: CategoryDefinition } | { reason: string; name: string | null } {
+  const refs = familyTeamRefs(state);
+  const first = refs[0];
+  if (!first) return { reason: 'A família não é dona de uma equipe.', name: null };
+  const heirCategory = getCategory(heirRacing.categoryId);
+  const above = (ref: FamilyTeamRef) => getCategory(ref.categoryId).tier === heirCategory.tier + 1;
+  const reach = (ref: FamilyTeamRef) => {
+    const tier = getCategory(ref.categoryId).tier;
+    if (tier === heirCategory.tier || tier === heirCategory.tier - 1) return true;
+    return above(ref) && racerMeetsRequirements(heirDriver, heirRacing, getCategory(ref.categoryId), state.season + 1);
+  };
+  const ref =
+    refs.find((r) => r.categoryId === heirCategory.id) ??
+    refs.find((r) => getCategory(r.categoryId).tier === heirCategory.tier - 1) ??
+    refs.find((r) => above(r) && reach(r));
+  if (ref) return { ref, category: getCategory(ref.categoryId) };
+  const near = refs.find(above);
+  if (near)
+    return {
+      reason: `A ${near.name} corre ${categoryRef(near.categoryId, 'em')}, um degrau acima, e ${fullName(heirDriver)} ainda não cumpre os requisitos de entrada.`,
+      name: near.name,
+    };
+  return {
+    reason: `A ${first.name} corre ${categoryRef(first.categoryId, 'em')}, longe ${categoryRef(heirCategory.id, 'de')}: a vaga da família vale na categoria do herdeiro ou num degrau vizinho.`,
+    name: first.name,
+  };
+}
+
+/**
+ * A categoria em que a equipe da família receberia um filho que corre, se ele herdasse agora (a mesma
+ * conta da vaga da família na sucessão: `familySeatTarget`), ou null. Para quem decide quando passar
+ * o comando (o robô do simulador).
+ */
+export function familySeatCategory(career: CareerState, child: Child): CategoryId | null {
+  if (!child.driver || !child.racing) return null;
+  const target = familySeatTarget(career, child.driver, child.racing);
+  return 'ref' in target ? target.category.id : null;
 }
 
 /**
@@ -516,18 +587,22 @@ function familyTeam(state: CareerState, categoryId: CategoryId, field: readonly 
  * - `top`: numa equipe da frente (HEIR_START.TOP_SEAT_RANK), com ágio sobre a tabela, paga na hora com
  *   o patrimônio herdado, que tem de cobrir a vaga e uma reserva para viver. Só existe para herdeiros
  *   (a primeira geração nunca começa numa equipe boa) e onde as vagas são vendidas;
- * - `family`: pela equipe da família (`familyTeam`), se ela é da categoria do herdeiro. A equipe entra
- *   no grid novo com o mesmo id, nome e cor e o carro acertado da virada do ano; sem inscrição nele,
- *   ocupa a da mais fraca. A meta de cada equipe segue a nova ordem de forças. A vaga custa
+ * - `family`: pela equipe da família, se ela está ao alcance (`familySeatTarget`: a da categoria do
+ *   herdeiro ou, desde a Fase 8, uma do degrau vizinho, e aí ele corre na categoria dela). A equipe
+ *   entra no grid novo com o mesmo id, nome e cor e o carro acertado da virada do ano; sem inscrição
+ *   nele, ocupa a da mais fraca. A meta de cada equipe segue a nova ordem de forças. A vaga custa
  *   FAMILY_TEAM.SEAT_SHARE da tabela.
  */
 function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacing, seat: HeirSeat, cash: number): SeatPlan {
-  const category: CategoryDefinition = getCategory(heirRacing.categoryId);
+  const heirCategory: CategoryDefinition = getCategory(heirRacing.categoryId);
+  const target = seat === 'family' ? familySeatTarget(state, heirDriver, heirRacing) : null;
+  const category: CategoryDefinition = target && 'ref' in target ? target.category : heirCategory;
   const field = buildCategoryField(category.id, state.seed, state.season + 1, new Set([fullName(heirDriver)]));
   let teams = field.teams;
   let drivers = field.drivers;
   const unavailable = (reason: string, teamName: string | null = null, rank: number | null = null, seatCost: number | null = null): SeatPlan => ({
-    option: { id: seat, teamName, rank, seatCost, available: false, reason, familyTeam: false },
+    option: { id: seat, categoryId: null, teamName, rank, seatCost, available: false, reason, familyTeam: false },
+    category,
     teams,
     drivers,
     team: null,
@@ -537,13 +612,10 @@ function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacin
   });
 
   let familyId: string | null = null;
-  if (seat === 'family') {
-    const family = familyTeam(state, category.id, teams);
-    if (!family) return unavailable('A família não é dona de uma equipe.');
-    if (family.categoryId !== category.id)
-      return unavailable(`A ${family.name} corre ${categoryRef(family.categoryId, 'em')}, não ${categoryRef(category.id, 'em')}.`, family.name);
-    const own = family.team;
-    if (!own) return unavailable(`A ${family.name} não tem inscrição ${categoryRef(category.id, 'em')} na próxima temporada.`, family.name);
+  if (target) {
+    if (!('ref' in target)) return unavailable(target.reason, target.name);
+    const own = familyTeamIn(state, target.ref, teams);
+    if (!own) return unavailable(`A ${target.ref.name} não tem inscrição ${categoryRef(category.id, 'em')} na próxima temporada.`, target.ref.name);
     familyId = own.id;
     if (teams.some((t) => t.id === own.id)) {
       teams = teams.map((t) => (t.id === own.id ? own : t));
@@ -568,15 +640,16 @@ function seatPlan(state: CareerState, heirDriver: Driver, heirRacing: ChildRacin
   if (!team) throw new Error('Categoria sem equipes.');
   // A força da vaga atual ou da equipe da frente pode ser a da própria equipe da família: aí vale a
   // vaga da família (o carro dela e o preço dela), nunca a tabela cheia nem o ágio pagos à família.
-  const family = seat === 'family' ? null : familyTeam(state, category.id, field.teams);
-  if (family && family.categoryId === category.id && family.team?.id === team.id) {
+  const own = seat === 'family' ? undefined : familyTeamRefs(state).find((r) => r.categoryId === category.id);
+  if (own && familyTeamIn(state, own, field.teams)?.id === team.id) {
     if (seat === 'top') return unavailable(`A equipe da frente é a da família (${team.name}): escolha a vaga da família.`, team.name, rank);
-    const own = seatPlan(state, heirDriver, heirRacing, 'family', cash);
-    return { ...own, option: { ...own.option, id: seat } };
+    const plan = seatPlan(state, heirDriver, heirRacing, 'family', cash);
+    return { ...plan, option: { ...plan.option, id: seat } };
   }
   const table = lerp(category.economy.seatCost, rank / 9);
   const plan = (seatCost: number, upfront: number): SeatPlan => ({
-    option: { id: seat, teamName: team.name, rank, seatCost, available: true, reason: null, familyTeam: seat === 'family' },
+    option: { id: seat, categoryId: category.id, teamName: team.name, rank, seatCost, available: true, reason: null, familyTeam: seat === 'family' },
+    category,
     teams,
     drivers,
     team,
@@ -852,7 +925,7 @@ export function resolveSuccession(career: CareerState, heirId: string, path: 'dr
   const summary: SeasonSummary = state.executiveOffseason?.summary ?? (state.offseason ? archiveSeason(state) : interruptedSeason(state, former.id));
   const nextSeason = state.season + 1;
   const nextYear = state.year + 1;
-  const category = getCategory(heirRacing.categoryId);
+  const category = plan.category;
   notes.unshift(inheritedNote);
 
   // A equipe da família fica com gestores contratados: vira uma participação de 100%, que paga dividendos.

@@ -25,7 +25,7 @@ import { addSeasonStartStoryEvents, carriedOverCards } from '../story/select';
 import { storyFollowers } from '../story/followers';
 import { createRng, gaussian, hashSeed } from '../rng';
 import { buildCategoryField, rankTeams, teamStrength } from '../world/generation';
-import { canAcceptOffer, contractFromOffer, generateOffers, negotiate, releaseFeeFor, type NegotiationDemand } from './contracts';
+import { CONTRACT_RULES, canAcceptOffer, contractFromOffer, generateOffers, negotiate, releaseFeeFor, type NegotiationDemand } from './contracts';
 import { buildCalendar } from './createCareer';
 import { applyAging, developDriver } from './development';
 import { birthTrainingFactor } from '../birth/effects';
@@ -36,7 +36,7 @@ import { pressureSeason } from '../dynasty/surname';
 import { closeAssetsYear, settleDebts } from '../economy/assets';
 import { closeSeasonFinance, payInvestor, post } from './economy';
 import { economyTrainingFactor, hubAfterSigning, moveCost, moveSummary, needsMove, sideJobAllowed } from './hubs';
-import { crowdfundTarget, hasOpenDoor, lastResortActive, withLastResortOffer } from './paths';
+import { climbEarned, crowdfundTarget, hasOpenDoor, lastResortActive, withLastResortOffer } from './paths';
 import { pushMessages } from './inbox';
 import { licensePointsFor } from './license';
 import { promotedRivals, runAiMarket, updateMarketInterest } from './market';
@@ -248,7 +248,12 @@ export function closeSeason(career: CareerState): CareerState {
   const closedState: CareerState = { ...base, inbox: pushMessages(base.inbox, messages), offseason: { ...offseason, offers } };
   if (lastResortActive(base))
     notes.push('Um investidor de último recurso apareceu: ele banca uma vaga em troca de uma fatia grande dos seus ganhos. Veja em Caminhos.');
-  else if (!hasOpenDoor(closedState)) notes.push('Nenhuma porta se abriu neste ano: sobrou a vaga de aluguel. Em Caminhos você vê o que falta para cada uma.');
+  else if (!hasOpenDoor(closedState))
+    notes.push(
+      climbEarned(closedState)
+        ? `Você terminou entre os ${CONTRACT_RULES.SCHOLARSHIP.length} primeiros, mas nenhuma porta abre uma vaga de cima neste ano. Se isso se repetir, um investidor de último recurso aparece. Em Caminhos você vê o que falta para cada uma.`
+        : 'Nenhuma porta se abriu neste ano: sobrou a vaga de aluguel. Em Caminhos você vê o que falta para cada uma.',
+    );
   return checkMortality(touchLineage(recordSeasonMilestones(closedState)));
 }
 

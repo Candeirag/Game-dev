@@ -170,7 +170,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Seu carro foi lacrado para vistoria',
-        body: 'Mal acaba a corrida em {pista} e os fiscais lacram o seu carro para a vistoria técnica. Até a medição sair, a etapa vale {pontos} só no papel.',
+        body: 'Mal acaba a corrida {pista:em} e os fiscais lacram o seu carro para a vistoria técnica. Até a medição sair, a etapa vale {pontos} só no papel.',
         choices: {
           acompanhar: {
             label: 'Acompanhar a vistoria ao lado do fiscal',
@@ -230,7 +230,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Combustível na mira dos fiscais',
-        body: 'Os fiscais recolheram uma amostra do combustível do seu tanque logo depois da bandeirada. Se a análise der errado, o resultado em {pista} deixa de render {pontos}.',
+        body: 'Os fiscais recolheram uma amostra do combustível do seu tanque logo depois da bandeirada. Se a análise der errado, o resultado {pista:em} deixa de render {pontos}.',
         choices: {
           acompanhar: {
             label: 'Acompanhar a coleta e assinar o termo',
@@ -512,7 +512,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Pneus que voltaram em pedaços',
-        body: 'Depois da corrida em {pista}, o engenheiro põe os seus pneus na bancada. A borracha está granulada e gasta de um lado só, sinal de quem pediu demais deles.',
+        body: 'Depois da corrida {pista:em}, o engenheiro põe os seus pneus na bancada. A borracha está granulada e gasta de um lado só, sinal de quem pediu demais deles.',
         choices: {
           estudar: {
             label: 'Passar a tarde estudando o desgaste com o engenheiro',
@@ -533,7 +533,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A borracha pediu socorro',
-        body: 'Nas últimas voltas em {pista}, o carro escorregava como sabão. Agora a planilha mostra por quê: você castigou os pneus traseiros desde a largada.',
+        body: 'Nas últimas voltas {pista:em}, o carro escorregava como sabão. Agora a planilha mostra por quê: você castigou os pneus traseiros desde a largada.',
         choices: {
           estudar: {
             label: 'Rever volta a volta onde a traseira foi embora',
@@ -633,7 +633,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Lições de um domingo encharcado',
-        body: 'A chuva em {pista} transformou a corrida numa loteria. O engenheiro quer rever cada volta no molhado ainda hoje, antes que a memória seque.',
+        body: 'A chuva {pista:em} transformou a corrida numa loteria. O engenheiro quer rever cada volta no molhado ainda hoje, antes que a memória seque.',
         choices: {
           rever: {
             label: 'Rever as voltas no molhado com o engenheiro',
@@ -675,7 +675,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Água, spray e nenhuma visibilidade',
-        body: 'Na reta, não se via nada além do spray do carro da frente. Terminar a corrida em {pista} já valeu respeito, e a equipe quer entender como guiar melhor assim.',
+        body: 'Na reta, não se via nada além do spray do carro da frente. Terminar a corrida {pista:em} já valeu respeito, e a equipe quer entender como guiar melhor assim.',
         choices: {
           rever: {
             label: 'Estudar a câmera de bordo com a equipe',
@@ -864,7 +864,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A quebra que ninguém viu chegando',
-        body: 'O carro morreu em {pista} sem aviso, bem quando você brigava por posição. Os mecânicos olham para o chão.',
+        body: 'O carro morreu {pista:em} sem aviso, bem quando você brigava por posição. Os mecânicos olham para o chão.',
         choices: {
           apoiar: {
             label: 'Consolar os mecânicos e cobrar só em particular',
@@ -885,7 +885,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Fumaça saindo do motor',
-        body: 'Uma nuvem branca saiu da traseira no meio da corrida em {pista}, e acabou ali o seu domingo. O chefe já está na garagem procurando o culpado.',
+        body: 'Uma nuvem branca saiu da traseira no meio da corrida {pista:em}, e acabou ali o seu domingo. O chefe já está na garagem procurando o culpado.',
         choices: {
           apoiar: {
             label: 'Dizer à equipe que quebra faz parte do esporte',
@@ -906,7 +906,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Uma peça barata, um domingo perdido',
-        body: 'A análise sai na segunda-feira: uma peça baratinha cedeu e tirou você da corrida em {pista}. O pior é saber que dava para ter trocado antes.',
+        body: 'A análise sai na segunda-feira: uma peça baratinha cedeu e tirou você da corrida {pista:em}. O pior é saber que dava para ter trocado antes.',
         choices: {
           apoiar: {
             label: 'Ligar para cada mecânico e dizer que confia neles',
@@ -1085,7 +1085,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Um dia inteiro de pista',
-        body: 'A equipe conseguiu um dia de testes em {pista} na semana que vem. A gasolina e os pneus ficam por sua conta, mas a pista é toda sua.',
+        body: 'A equipe conseguiu um dia de testes {pista:em} na semana que vem. A gasolina e os pneus ficam por sua conta, mas a pista é toda sua.',
         choices: {
           rodar: {
             label: 'Ir ao teste e rodar até escurecer',
@@ -1303,7 +1303,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A telemetria aponta o dedo',
-        body: 'Na reunião depois de {pista}, o engenheiro projeta os gráficos na parede: você freia cedo demais na curva mais lenta, e em cada volta o ponto muda.',
+        body: 'Na reunião depois {pista:de}, o engenheiro projeta os gráficos na parede: você freia cedo demais na curva mais lenta, e em cada volta o ponto muda.',
         choices: {
           aceitar: {
             label: 'Aceitar os dados e treinar a freada',
@@ -1324,7 +1324,7 @@ export const TRACK_TECH_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O gráfico que não perdoa',
-        body: 'O engenheiro sobrepôs a sua melhor volta em {pista} à melhor volta do vencedor. Na saída das curvas, a sua linha de acelerador parece um serrote.',
+        body: 'O engenheiro sobrepôs a sua melhor volta {pista:em} à melhor volta do vencedor. Na saída das curvas, a sua linha de acelerador parece um serrote.',
         choices: {
           aceitar: {
             label: 'Admitir que hesita no acelerador e treinar isso',

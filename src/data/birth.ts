@@ -89,7 +89,11 @@ export interface TraitInfo {
   name: string;
   /** O que o traço faz, para a ficha depois de revelado. */
   description: string;
-  /** Quando o jogo o revela: aparece na ficha só depois. */
+  /**
+   * Em que situação o jogo o revela (a mensagem da descoberta diz "Ficou claro …"); o traço aparece
+   * na ficha só depois. Não diz "na primeira": com o limite de revelações por temporada
+   * (TRAIT_REVEAL.MAX_PER_SEASON), pode ser a segunda ou a terceira vez que a situação acontece.
+   */
   reveal: string;
   /** O traço oposto: os dois nunca vêm juntos. */
   opposite: TraitId;
@@ -102,7 +106,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Gênio na chuva',
     description: 'Ganha tempo e erra menos com a pista molhada.',
-    reveal: 'na primeira corrida com pista molhada',
+    reveal: 'numa corrida com pista molhada',
     opposite: 'rainFear',
   },
   rainFear: {
@@ -110,7 +114,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Medo de chuva',
     description: 'Perde tempo e erra mais com a pista molhada.',
-    reveal: 'na primeira corrida com pista molhada',
+    reveal: 'numa corrida com pista molhada',
     opposite: 'rainMaster',
   },
   bornStarter: {
@@ -118,7 +122,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Largada fulminante',
     description: 'Reage rápido à luz verde e ganha posições na largada.',
-    reveal: 'na primeira largada em que ganhar duas posições ou mais',
+    reveal: 'numa largada com duas posições ou mais ganhas na primeira volta',
     opposite: 'slowStarter',
   },
   slowStarter: {
@@ -126,7 +130,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Largada sonolenta',
     description: 'Demora a reagir à luz verde e perde posições na largada.',
-    reveal: 'na primeira largada em que perder duas posições ou mais',
+    reveal: 'numa largada com duas posições ou mais perdidas na primeira volta',
     opposite: 'bornStarter',
   },
   tyreSaver: {
@@ -134,7 +138,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Poupa pneus',
     description: 'Gasta menos os pneus: rende mais no fim da corrida.',
-    reveal: 'na primeira corrida completa numa pista de alto desgaste',
+    reveal: 'numa corrida completa numa pista de alto desgaste',
     opposite: 'tyreEater',
   },
   tyreEater: {
@@ -142,7 +146,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Gasta pneus',
     description: 'Gasta mais os pneus: perde rendimento no fim da corrida.',
-    reveal: 'na primeira corrida completa numa pista de alto desgaste',
+    reveal: 'numa corrida completa numa pista de alto desgaste',
     opposite: 'tyreSaver',
   },
   quickLearner: {
@@ -150,7 +154,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Aprende rápido',
     description: 'Tira mais de cada semana de treino.',
-    reveal: 'no balanço da primeira temporada',
+    reveal: 'no balanço da temporada',
     opposite: 'slowLearner',
   },
   slowLearner: {
@@ -158,7 +162,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Aprende devagar',
     description: 'Tira menos de cada semana de treino.',
-    reveal: 'no balanço da primeira temporada',
+    reveal: 'no balanço da temporada',
     opposite: 'quickLearner',
   },
   qualifyingKing: {
@@ -166,7 +170,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Voa na classificação',
     description: 'Encontra um décimo a mais na volta lançada.',
-    reveal: 'na primeira classificação à frente do companheiro de equipe',
+    reveal: 'numa classificação à frente do companheiro de equipe',
     opposite: 'qualifyingNerves',
   },
   qualifyingNerves: {
@@ -174,7 +178,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Trava na classificação',
     description: 'Deixa tempo na pista quando a volta precisa sair perfeita.',
-    reveal: 'na primeira classificação atrás do companheiro de equipe',
+    reveal: 'numa classificação atrás do companheiro de equipe',
     opposite: 'qualifyingKing',
   },
   ironBody: {
@@ -182,7 +186,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Corpo de ferro',
     description: 'Sai sem lesão de batidas que machucariam outros pilotos.',
-    reveal: 'na primeira batida',
+    reveal: 'numa batida',
     opposite: 'fragile',
   },
   fragile: {
@@ -190,7 +194,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Frágil',
     description: 'Uma batida forte tem mais chance de virar lesão.',
-    reveal: 'na primeira batida',
+    reveal: 'numa batida',
     opposite: 'ironBody',
   },
   cleanRacer: {
@@ -198,7 +202,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Pilotagem limpa',
     description: 'Disputa roda a roda sem se tocar: raramente bate numa ultrapassagem.',
-    reveal: 'no primeiro toque',
+    reveal: 'num toque com outro carro',
     opposite: 'hothead',
   },
   hothead: {
@@ -206,7 +210,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Pavio curto',
     description: 'Ataca com vontade demais: mais toques nas disputas.',
-    reveal: 'no primeiro toque',
+    reveal: 'num toque com outro carro',
     opposite: 'cleanRacer',
   },
   bigStage: {
@@ -214,7 +218,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'talent',
     name: 'Brilha nas estreias',
     description: 'Cresce na primeira corrida numa categoria ou equipe nova.',
-    reveal: 'na estreia',
+    reveal: 'numa estreia',
     opposite: 'debutNerves',
   },
   debutNerves: {
@@ -222,7 +226,7 @@ export const BIRTH_TRAITS: Readonly<Record<TraitId, TraitInfo>> = {
     kind: 'defect',
     name: 'Nervos nas estreias',
     description: 'Erra mais e anda menos na primeira corrida numa categoria ou equipe nova.',
-    reveal: 'na estreia',
+    reveal: 'numa estreia',
     opposite: 'bigStage',
   },
 };

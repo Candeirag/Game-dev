@@ -2,7 +2,18 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LEDGER_KEYS } from '@/domain/schemas';
 import { LEDGER_LABELS } from '@/domain/labels';
-import { ECONOMY, SPONSOR_RULES, commercialSponsors, expectedRoundResult, isFamilySupport, maxSponsors, netWorth, ownedTeamValue, stocksValue } from '@/engine';
+import {
+  ECONOMY,
+  SPONSOR_RULES,
+  commercialSponsors,
+  expectedRoundResult,
+  investorMinimum,
+  isFamilySupport,
+  maxSponsors,
+  netWorth,
+  ownedTeamValue,
+  stocksValue,
+} from '@/engine';
 import { Award, Users } from 'lucide-react';
 import { Card, Chip, cx, Delta, Meter, PageHeader, Pill, Stat, TableWrap, Tabs } from '@/ui/kit';
 import { TrendLine, cashSeries } from '../components/TrendLine';
@@ -78,9 +89,9 @@ export function FinanceScreen() {
           <Card tone="attention" title="Investidor">
             <p className="text-sm text-ink-200">
               {career.investor.name} leva <b className="font-display text-base font-semibold text-ink-100">{Math.round(career.investor.share * 100)}%</b> dos
-              seus ganhos (salário, bônus e o que sobra dos patrocínios depois de pagar a vaga), para sempre. Já pôs {formatMoneyFull(career.investor.invested)}{' '}
-              na sua carreira ({career.investor.seats === 1 ? 'uma vaga' : `${career.investor.seats} vagas`}) e recebeu{' '}
-              {formatMoneyFull(career.investor.received)}.
+              seus ganhos (salário, bônus e o que sobra dos patrocínios depois de pagar a vaga), para sempre, e nunca menos que{' '}
+              {formatMoneyFull(investorMinimum(career.categoryId))} por temporada neste campeonato. Já pôs {formatMoneyFull(career.investor.invested)} na sua
+              carreira ({career.investor.seats === 1 ? 'uma vaga' : `${career.investor.seats} vagas`}) e recebeu {formatMoneyFull(career.investor.received)}.
             </p>
           </Card>
         )}

@@ -52,8 +52,10 @@ export function MainMenuScreen() {
     setError(null);
     setOpening('file');
     try {
+      // Assim que a carreira importada entra na loja, o menu já leva ao Painel (o redirecionamento
+      // do começo da tela). Navegar de novo depois da gravação puxaria de volta ao Painel quem já
+      // tivesse ido para outra tela enquanto um save longo era gravado.
       await importJson(await file.text());
-      navigate('/dashboard');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

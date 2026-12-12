@@ -51,8 +51,15 @@
  * registro de cada etapa), os prêmios de fim de temporada (no fechamento e no histórico) e os
  * momentos marcantes. Um save antigo fica com tudo vazio. Ver migrateV10.ts.
  *
+ * Versão 11 → 12 (Fase 8 da grande atualização): a estrutura não muda. Os textos gravados trocam
+ * os rótulos curtos antigos do Campeonato Brasileiro e do Mundial de Kart (e as licenças deles)
+ * pelos nomes de hoje e ganham a preposição contraída com o artigo do nome da pista ("no
+ * Kartódromo Vale do Sol"); os eventos de gestão que o dirigente já viu entram na memória das
+ * histórias; e um campeonato já fechado perde os ajustes de pontos que chegaram depois do
+ * fechamento. Ver migrateV11.ts.
+ *
  * Como acrescentar a próxima versão (a migração é encadeada: um save da
- * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → … até a atual):
+ * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → … até a atual):
  * 1. suba CAREER_SCHEMA_VERSION em src/domain/schemas.ts e ajuste o schema;
  * 2. escreva `migrateVN` (N = a versão de origem) num arquivo próprio,
  *    `migrateVN.ts`, só com dados: recebe o save da versão N e devolve o da
@@ -88,6 +95,7 @@ import { migrateV7 } from './migrateV7';
 import { migrateV8 } from './migrateV8';
 import { migrateV9 } from './migrateV9';
 import { migrateV10 } from './migrateV10';
+import { migrateV11 } from './migrateV11';
 
 type Loose = Record<string, unknown>;
 type Migration = (data: Loose) => Loose;
@@ -310,6 +318,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   8: migrateV8,
   9: migrateV9,
   10: migrateV10,
+  11: migrateV11,
 };
 
 /** Um único degrau da cadeia: da versão `from` para a `from + 1`. Serve para testar cada migração isolada. */

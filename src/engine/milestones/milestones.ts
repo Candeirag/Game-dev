@@ -9,6 +9,7 @@
  * então um save antigo, migrado sem momentos, não comemora uma vitória que não é a primeira.
  */
 import { TOP_CATEGORY_ID } from '@/domain/categoryNames';
+import { trackRef } from '@/domain/trackNames';
 import type { CareerState, Milestone, MilestoneKind, RoundRecord } from '@/domain/schemas';
 import { counted } from '@/domain/text';
 import { getTrack } from '@/data/tracks';
@@ -53,7 +54,8 @@ export function recordRoundMilestones(career: CareerState, record: RoundRecord):
   const entry = record.race.entries.find((e) => e.driverId === player.id);
   if (!entry) return career;
   const team = career.teams.find((t) => t.id === entry.teamId);
-  const track = getTrack(record.trackId);
+  // "no Kartódromo Vale do Sol", "na Pista da Lombardia": a preposição com o artigo do nome.
+  const atTrack = trackRef(getTrack(record.trackId), 'em');
   const base = {
     driverId: player.id,
     name: fullName(player),
@@ -70,7 +72,7 @@ export function recordRoundMilestones(career: CareerState, record: RoundRecord):
   const won = entry.status === 'finished' && entry.position === 1;
   const out: Milestone[] = [];
   if (won && winsBefore(career, player.id, record.round) === 0)
-    out.push({ ...base, id: milestoneId('firstWin', player.id), kind: 'firstWin', detail: `Largou em ${entry.grid}º e venceu em ${track.name}` });
+    out.push({ ...base, id: milestoneId('firstWin', player.id), kind: 'firstWin', detail: `Largou em ${entry.grid}º e venceu ${atTrack}` });
   if (career.categoryId === TOP_CATEGORY_ID) {
     if (!racedBefore(career, player.id, record.round, TOP_CATEGORY_ID))
       out.push({
@@ -79,11 +81,11 @@ export function recordRoundMilestones(career: CareerState, record: RoundRecord):
         kind: 'topDebut',
         detail:
           entry.status === 'finished'
-            ? `Largou em ${entry.grid}º e terminou em ${entry.position}º em ${track.name}`
-            : `Largou em ${entry.grid}º em ${track.name}; a primeira bandeirada fica para a próxima`,
+            ? `Largou em ${entry.grid}º e terminou em ${entry.position}º ${atTrack}`
+            : `Largou em ${entry.grid}º ${atTrack}; a primeira bandeirada fica para a próxima`,
       });
     if (won && winsBefore(career, player.id, record.round, TOP_CATEGORY_ID) === 0)
-      out.push({ ...base, id: milestoneId('topWin', player.id), kind: 'topWin', detail: `Largou em ${entry.grid}º e venceu em ${track.name}` });
+      out.push({ ...base, id: milestoneId('topWin', player.id), kind: 'topWin', detail: `Largou em ${entry.grid}º e venceu ${atTrack}` });
   }
   return add(career, out);
 }

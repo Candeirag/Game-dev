@@ -102,16 +102,19 @@ function playOut(career: CareerState, tag: string, log: Checkpoint[]): CareerSta
  * - A: robô talentoso, cinco temporadas a partir do kart regional, com todas as viradas de
  *   temporada: duas no kart regional, uma no kart nacional e duas na Fórmula Júnior. A carreira tem
  *   nascimento sorteado desde a Fase 2, e a semente e o sorteio são os que mantêm esse caminho.
- *   Desde a Fase 4 (curva de pneus e lances decisivos) é a semente 20260321, no terceiro sorteio (o
- *   segundo refeito): com a semente anterior nenhum sorteio passava mais pelas três categorias sem
- *   subir além da Fórmula Júnior (ver tests/golden/README.md). O robô não responde aos lances: o
- *   piloto decide pelo estilo, como em "simular até o fim";
+ *   Desde a Fase 4 (curva de pneus e lances decisivos) é a semente 20260321: com a semente anterior
+ *   nenhum sorteio passava mais pelas três categorias sem subir além da Fórmula Júnior. Na Fase 8
+ *   (o nascimento pesa mais no potencial) passou a valer o primeiro sorteio dela, sem refazer; antes
+ *   era o terceiro. Com a economia do kart da Fase 8 e o robô que não desce nem sobe devendo, o
+ *   primeiro sorteio fica na Fórmula Júnior na última virada, e vale o sexto (ver
+ *   tests/golden/README.md). O robô não responde aos lances: o piloto decide pelo estilo, como em
+ *   "simular até o fim";
  * - C: save de monopostos gravado no meio de uma temporada de Fórmula Elite, jogado até o fim do ano
  *   (boxes, compostos, combustível, safety car, ordens de equipe e o lance da parada).
  */
 export function referenceCheckpoints(): Checkpoint[] {
   const log: Checkpoint[] = [];
-  let a = botCareer(20260321, 9, { birthAttempt: 2 });
+  let a = botCareer(20260321, 9, { birthAttempt: 5 });
   for (let i = 0; i < 5; i++) {
     a = playOut(a, 'A', log);
     a = startNextSeason(a, pickBestOffer(a));

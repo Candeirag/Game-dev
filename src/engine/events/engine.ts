@@ -12,7 +12,7 @@
 import type { CareerState, Effect, EventLogEntry } from '@/domain/schemas';
 import { pushMessages } from '../career/inbox';
 import { createRng, hashSeed } from '../rng';
-import { applyEffects } from './effects';
+import { applyEffects, seasonClosed } from './effects';
 
 /** Tamanho do registro de eventos guardado no save (não é regra de jogo). */
 export const EVENT_RULES = {
@@ -28,6 +28,9 @@ export interface EventResolution {
   /** Efeitos aplicados (para a tela mostrar o que mudou). */
   effects: readonly Effect[];
 }
+
+/** Frase somada ao desfecho que tiraria (ou devolveria) pontos com o campeonato já fechado. */
+const closedSeasonNote = 'O campeonato já estava encerrado: a classificação final não muda.';
 
 /** Resolve um evento pendente com a escolha do jogador e aplica os efeitos. */
 export function resolveEvent(career: CareerState, eventId: string, choiceId: string): EventResolution {
@@ -46,6 +49,9 @@ export function resolveEvent(career: CareerState, eventId: string, choiceId: str
     }
   }
   if (!outcome) throw new Error('Evento sem desfecho.');
+  // Um ajuste de pontos não vale com o ano fechado (`applyEffect`): o texto diz isso ao jogador.
+  const late = seasonClosed(career) && outcome.effects.some((e) => e.type === 'pointsAdjustment');
+  const text = late ? `${outcome.text} ${closedSeasonNote}` : outcome.text;
 
   const entry: EventLogEntry = {
     id: event.id,
@@ -55,7 +61,7 @@ export function resolveEvent(career: CareerState, eventId: string, choiceId: str
     round: event.round,
     title: event.title,
     choiceLabel: choice.label,
-    outcome: outcome.text,
+    outcome: text,
   };
   let next: CareerState = {
     ...career,
@@ -67,8 +73,8 @@ export function resolveEvent(career: CareerState, eventId: string, choiceId: str
   next = {
     ...next,
     inbox: pushMessages(next.inbox, [
-      { id: `${event.id}-outcome`, date, category: 'media', title: event.title, body: `Você escolheu: ${choice.label}. ${outcome.text}` },
+      { id: `${event.id}-outcome`, date, category: 'media', title: event.title, body: `Você escolheu: ${choice.label}. ${text}` },
     ]),
   };
-  return { career: next, outcome: outcome.text, choiceLabel: choice.label, effects: outcome.effects };
+  return { career: next, outcome: text, choiceLabel: choice.label, effects: outcome.effects };
 }

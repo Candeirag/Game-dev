@@ -2,203 +2,253 @@
  * Eventos de gestão: decisões de dirigente que surgem depois de uma etapa.
  * Como os demais, cada escolha tem efeitos em dados (caixa da equipe,
  * reputação, pesquisa, equipe técnica e moral dos pilotos).
+ *
+ * Desde a Fase 8, os textos estão em variantes (`src/data/managementEvents.ts`) e seguem a regra
+ * dos cartões da Fase 5: cada variante sai no máximo uma vez por personagem. A memória é a das
+ * histórias (`career.story.seen`, com a chave `management-<tipo>#<variante>`): a cada vez que um
+ * tipo aparece, sai a primeira variante que o dirigente ainda não viu; acabadas as variantes, o
+ * tipo deixa de aparecer para ele. Os números de cada evento estão em MANAGEMENT_EVENTS
+ * (`src/config/balance.ts`); aqui fica só a conta.
  */
-import type { CareerState, Effect, EventChoice, PendingEvent, RoundRecord } from '@/domain/schemas';
+import { MANAGEMENT_EVENTS } from '@/config/balance';
+import type { CareerState, Effect, EventChoice, PendingEvent, RoundRecord, StoryMemory } from '@/domain/schemas';
 import { TEAM_ECONOMY } from '@/data/management';
+import {
+  MANAGEMENT_EVENT_TEXTS,
+  MANAGEMENT_EVENT_TYPES,
+  managementVariantKey,
+  type ManagementChoiceText,
+  type ManagementEventType,
+} from '@/data/managementEvents';
 import { createRng, hashSeed } from '../rng';
 import { money } from '../career/selectors';
+import { hasSeen, storyOf } from '../story/memory';
 
 /** Chance de um evento de gestão depois de cada etapa. */
 export const MANAGEMENT_EVENT_CHANCE = 0.35;
 
 const budget = (value: number, label: string): Effect => ({ type: 'teamBudget', value: Math.round(value), label });
 const sure = (text: string, ...effects: Effect[]): EventChoice['outcomes'] => [{ probability: 1, text, effects }];
-const choice = (id: string, label: string, description: string, outcomes: EventChoice['outcomes']): EventChoice => ({ id, label, description, outcomes });
+/** Dois desfechos: o primeiro com a chance dada, o segundo com o resto (arredondado: 1 − 0,7 dá 0,3 exato no save). */
+const either = (chance: number, first: EventChoice['outcomes'][number], second: EventChoice['outcomes'][number]): EventChoice['outcomes'] => [
+  { ...first, probability: chance },
+  { ...second, probability: Math.round((1 - chance) * 1e6) / 1e6 },
+];
+const outcome = (text: string, ...effects: Effect[]): EventChoice['outcomes'][number] => ({ probability: 1, text, effects });
+const choice = (id: string, words: ManagementChoiceText, outcomes: EventChoice['outcomes']): EventChoice => ({
+  id,
+  label: words.label,
+  description: words.description,
+  outcomes,
+});
 
-type Builder = (career: CareerState, record: RoundRecord) => Pick<PendingEvent, 'title' | 'body' | 'choices'> | null;
+type Content = Pick<PendingEvent, 'title' | 'body' | 'choices'>;
+/** Monta o evento com a variante de texto `variant`; null se a condição do tipo não vale (ou a variante não existe). */
+type Builder = (career: CareerState, record: RoundRecord, variant: number) => Content | null;
 
-const BUILDERS: Readonly<Record<string, Builder>> = {
-  activation: (career) => {
+const BUILDERS: Readonly<Record<ManagementEventType, Builder>> = {
+  activation: (career, _record, variant) => {
     const m = career.management;
-    if (!m || m.sponsors.length === 0) return null;
-    const sponsor = m.sponsors[0];
-    if (!sponsor) return null;
-    const fee = sponsor.perSeason * 0.12;
+    const sponsor = m?.sponsors[0];
+    const write = MANAGEMENT_EVENT_TEXTS.activation[variant];
+    if (!m || !sponsor || !write) return null;
+    const rules = MANAGEMENT_EVENTS.ACTIVATION;
+    const fee = sponsor.perSeason * rules.FEE_SHARE;
+    const t = write({ sponsor: sponsor.name, fee: money(career, fee) });
     return {
-      title: `${sponsor.name} pede uma ação promocional`,
-      body: `O patrocinador ${sponsor.name} quer os dois pilotos em um evento no meio da semana. Paga ${money(career, fee)} a mais, mas tira os pilotos da preparação.`,
+      title: t.title,
+      body: t.body,
       choices: [
         choice(
           'accept',
-          'Aceitar',
-          'Entra dinheiro; os pilotos chegam cansados à próxima etapa.',
-          sure('O evento foi um sucesso comercial.', budget(fee, 'Ação promocional'), { type: 'lineupCondition', stat: 'morale', value: -4 }),
+          t.accept,
+          sure(t.accept.text, budget(fee, 'Ação promocional'), { type: 'lineupCondition', stat: 'morale', value: rules.ACCEPT_MORALE }),
         ),
         choice(
           'decline',
-          'Recusar',
-          'Os pilotos agradecem; o patrocinador, não.',
-          sure('O patrocinador registrou a recusa.', { type: 'teamReputation', value: -1 }, { type: 'lineupCondition', stat: 'morale', value: 2 }),
+          t.decline,
+          sure(
+            t.decline.text,
+            { type: 'teamReputation', value: rules.DECLINE_REPUTATION },
+            { type: 'lineupCondition', stat: 'morale', value: rules.DECLINE_MORALE },
+          ),
         ),
       ],
     };
   },
-  poach: (career) => {
+  poach: (career, _record, variant) => {
     const m = career.management;
     const director = m?.staff.find((s) => s.role === 'technicalDirector');
-    if (!m || !director || director.rating < 55) return null;
-    const raise = director.salary * 0.3;
+    const write = MANAGEMENT_EVENT_TEXTS.poach[variant];
+    const rules = MANAGEMENT_EVENTS.POACH;
+    if (!m || !director || director.rating < rules.MIN_RATING || !write) return null;
+    const raise = director.salary * rules.RAISE_SHARE;
+    const t = write({ director: director.name, rating: director.rating, raise: money(career, raise) });
     return {
-      title: `Rival sonda ${director.name}`,
-      body: `Uma equipe rival fez uma proposta ao seu diretor técnico, ${director.name} (nota ${director.rating}). Ele espera uma resposta.`,
+      title: t.title,
+      body: t.body,
       choices: [
         choice(
           'raise',
-          'Cobrir a proposta',
-          `Custa ${money(career, raise)} agora.`,
-          sure(`${director.name} fica, motivado.`, budget(-raise, 'Aumento do diretor técnico'), { type: 'staffRating', role: 'technicalDirector', value: 1 }),
+          t.raise,
+          sure(t.raise.text, budget(-raise, 'Aumento do diretor técnico'), { type: 'staffRating', role: 'technicalDirector', value: rules.RAISE_RATING }),
         ),
-        choice('talk', 'Apelar ao projeto', 'Sem custo, mas pode não convencer.', [
-          { probability: 0.5, text: `${director.name} acreditou no projeto e fica.`, effects: [] },
-          {
-            probability: 0.5,
-            text: `${director.name} fica, mas contrariado: o trabalho dele perde rendimento.`,
-            effects: [{ type: 'staffRating', role: 'technicalDirector', value: -6 }],
-          },
-        ]),
         choice(
-          'ignore',
-          'Não responder',
-          'Ele se sente desvalorizado.',
-          sure(`${director.name} ficou, mas o clima piorou.`, { type: 'staffRating', role: 'technicalDirector', value: -8 }),
+          'talk',
+          t.talk,
+          either(
+            rules.TALK_CHANCE,
+            outcome(t.talk.stays),
+            outcome(t.talk.upset, { type: 'staffRating', role: 'technicalDirector', value: rules.TALK_FAIL_RATING }),
+          ),
         ),
+        choice('ignore', t.ignore, sure(t.ignore.text, { type: 'staffRating', role: 'technicalDirector', value: rules.IGNORE_RATING })),
       ],
     };
   },
-  directive: (career) => {
+  directive: (career, _record, variant) => {
     const m = career.management;
-    if (!m) return null;
+    const write = MANAGEMENT_EVENT_TEXTS.directive[variant];
+    if (!m || !write) return null;
+    const rules = MANAGEMENT_EVENTS.DIRECTIVE;
     const gains = Object.values(m.development.gains).reduce((a, b) => a + b, 0);
-    if (gains < 1) return null;
-    const fine = TEAM_ECONOMY[m.categoryId].operations * 0.04;
+    if (gains < rules.MIN_GAINS) return null;
+    const fine = TEAM_ECONOMY[m.categoryId].operations * rules.FINE_SHARE;
+    const t = write({ fine: money(career, fine) });
     return {
-      title: 'Diretriz técnica da federação',
-      body: 'Os comissários técnicos questionam uma solução usada na última atualização do seu carro. Você pode adaptar a peça ou defender a legalidade dela.',
+      title: t.title,
+      body: t.body,
       choices: [
+        choice('comply', t.comply, sure(t.comply.text, { type: 'devProgress', area: null, value: rules.RESEARCH_LOSS })),
         choice(
-          'comply',
-          'Adaptar a peça',
-          'Parte da pesquisa em andamento é refeita.',
-          sure('A equipe redesenhou a peça.', { type: 'devProgress', area: null, value: -2.5 }),
+          'protest',
+          t.protest,
+          either(
+            rules.PROTEST_CHANCE,
+            outcome(t.protest.won, { type: 'teamReputation', value: rules.WIN_REPUTATION }),
+            outcome(
+              t.protest.lost,
+              budget(-fine, 'Multa técnica'),
+              { type: 'teamReputation', value: rules.LOSE_REPUTATION },
+              { type: 'devProgress', area: null, value: rules.RESEARCH_LOSS },
+            ),
+          ),
         ),
-        choice('protest', 'Defender a solução', `Se perder, multa de ${money(career, fine)} e arranhão na reputação.`, [
-          {
-            probability: 0.5,
-            text: 'A federação aceitou os argumentos. A equipe ganhou respeito no paddock.',
-            effects: [{ type: 'teamReputation', value: 2 }],
-          },
-          {
-            probability: 0.5,
-            text: 'A federação manteve a diretriz e multou a equipe.',
-            effects: [budget(-fine, 'Multa técnica'), { type: 'teamReputation', value: -3 }, { type: 'devProgress', area: null, value: -2.5 }],
-          },
-        ]),
       ],
     };
   },
-  clash: (career, record) => {
+  clash: (career, record, variant) => {
     const m = career.management;
-    if (!m) return null;
+    const write = MANAGEMENT_EVENT_TEXTS.clash[variant];
+    if (!m || !write) return null;
+    const rules = MANAGEMENT_EVENTS.CLASH;
     const entries = record.race.entries.filter((e) => e.teamId === m.teamId && e.status === 'finished');
     const [a, b] = entries;
-    if (!a || !b || Math.abs(a.position - b.position) > 2) return null;
+    if (!a || !b || Math.abs(a.position - b.position) > rules.MAX_GAP) return null;
+    const t = write({});
     return {
-      title: 'Pilotos se estranham depois da corrida',
-      body: 'Os seus dois pilotos disputaram posição até a bandeirada e trocaram acusações no rádio. O clima nos boxes está pesado.',
+      title: t.title,
+      body: t.body,
       choices: [
-        choice('talk', 'Reunião franca', 'Costuma resolver; às vezes piora.', [
-          { probability: 0.7, text: 'A conversa limpou o ambiente.', effects: [{ type: 'lineupCondition', stat: 'morale', value: 4 }] },
-          { probability: 0.3, text: 'A reunião virou discussão.', effects: [{ type: 'lineupCondition', stat: 'morale', value: -4 }] },
-        ]),
+        choice(
+          'talk',
+          t.talk,
+          either(
+            rules.TALK_CHANCE,
+            outcome(t.talk.cleared, { type: 'lineupCondition', stat: 'morale', value: rules.TALK_MORALE }),
+            outcome(t.talk.worse, { type: 'lineupCondition', stat: 'morale', value: rules.TALK_FAIL_MORALE }),
+          ),
+        ),
         choice(
           'rules',
-          'Impor regras de disputa',
-          'Ordem na casa; os pilotos perdem um pouco de confiança.',
-          sure('As regras ficaram claras.', { type: 'lineupCondition', stat: 'confidence', value: -3 }, { type: 'teamReputation', value: 1 }),
+          t.rules,
+          sure(
+            t.rules.text,
+            { type: 'lineupCondition', stat: 'confidence', value: rules.RULES_CONFIDENCE },
+            { type: 'teamReputation', value: rules.RULES_REPUTATION },
+          ),
         ),
-        choice('ignore', 'Deixar correr', 'Sem intervenção.', sure('O assunto ficou no ar.', { type: 'lineupCondition', stat: 'morale', value: -3 })),
+        choice('ignore', t.ignore, sure(t.ignore.text, { type: 'lineupCondition', stat: 'morale', value: rules.IGNORE_MORALE })),
       ],
     };
   },
-  factory: (career) => {
+  factory: (career, _record, variant) => {
     const m = career.management;
-    if (!m) return null;
-    const overtime = TEAM_ECONOMY[m.categoryId].operations * 0.025;
+    const write = MANAGEMENT_EVENT_TEXTS.factory[variant];
+    if (!m || !write) return null;
+    const rules = MANAGEMENT_EVENTS.FACTORY;
+    const overtime = TEAM_ECONOMY[m.categoryId].operations * rules.OVERTIME_SHARE;
+    const t = write({ overtime: money(career, overtime) });
     return {
-      title: 'Atraso na fábrica',
-      body: 'Um lote de peças saiu com defeito. Refazê-lo no prazo exige horas extras; sem elas, o desenvolvimento atrasa.',
+      title: t.title,
+      body: t.body,
       choices: [
-        choice(
-          'overtime',
-          'Pagar horas extras',
-          `Custa ${money(career, overtime)}.`,
-          sure('As peças ficaram prontas a tempo.', budget(-overtime, 'Horas extras na fábrica')),
-        ),
-        choice(
-          'delay',
-          'Aceitar o atraso',
-          'A pesquisa perde parte do progresso.',
-          sure('O cronograma escorregou.', { type: 'devProgress', area: null, value: -2 }),
-        ),
+        choice('overtime', t.overtime, sure(t.overtime.text, budget(-overtime, 'Horas extras na fábrica'))),
+        choice('delay', t.delay, sure(t.delay.text, { type: 'devProgress', area: null, value: rules.DELAY_RESEARCH })),
       ],
     };
   },
-  windfall: (career, record) => {
+  windfall: (career, record, variant) => {
     const m = career.management;
-    if (!m) return null;
-    const best = record.race.entries.find((e) => e.teamId === m.teamId && e.status === 'finished' && e.position <= 3);
+    const write = MANAGEMENT_EVENT_TEXTS.windfall[variant];
+    if (!m || !write) return null;
+    const rules = MANAGEMENT_EVENTS.WINDFALL;
+    const best = record.race.entries.find((e) => e.teamId === m.teamId && e.status === 'finished' && e.position <= rules.MAX_POSITION);
     if (!best) return null;
-    const bonus = TEAM_ECONOMY[m.categoryId].operations * 0.03;
+    const bonus = TEAM_ECONOMY[m.categoryId].operations * rules.BONUS_SHARE;
+    const t = write({ position: best.position, bonus: money(career, bonus) });
     return {
-      title: 'Pódio rende bônus',
-      body: `O ${best.position}º lugar nesta etapa rendeu um bônus de ${money(career, bonus)} dos patrocinadores. Como usar o dinheiro?`,
+      title: t.title,
+      body: t.body,
       choices: [
-        choice(
-          'research',
-          'Investir em pesquisa',
-          'Acelera o desenvolvimento em curso.',
-          sure('O dinheiro foi para o departamento técnico.', { type: 'devProgress', area: null, value: 2 }),
-        ),
+        choice('research', t.research, sure(t.research.text, { type: 'devProgress', area: null, value: rules.RESEARCH })),
         choice(
           'staff',
-          'Premiar a equipe',
-          'Mecânicos e pilotos mais motivados.',
-          sure('A equipe comemorou o prêmio.', { type: 'staffRating', role: 'chiefMechanic', value: 2 }, { type: 'lineupCondition', stat: 'morale', value: 5 }),
+          t.staff,
+          sure(
+            t.staff.text,
+            { type: 'staffRating', role: 'chiefMechanic', value: rules.MECHANIC_RATING },
+            { type: 'lineupCondition', stat: 'morale', value: rules.STAFF_MORALE },
+          ),
         ),
-        choice('keep', 'Reforçar o caixa', 'O dinheiro fica na equipe.', sure('O bônus entrou no caixa.', budget(bonus, 'Bônus de pódio'))),
+        choice('keep', t.keep, sure(t.keep.text, budget(bonus, 'Bônus de pódio'))),
       ],
     };
   },
 };
 
-/** Evento de gestão desta etapa, se houver. Cada tipo acontece no máximo uma vez por temporada. */
+/** A primeira variante de um tipo que o personagem ainda não viu (null: já viu todas). */
+export function nextManagementVariant(story: StoryMemory, type: ManagementEventType): number | null {
+  const index = MANAGEMENT_EVENT_TEXTS[type].findIndex((_write, i) => !hasSeen(story, managementVariantKey(type, i)));
+  return index >= 0 ? index : null;
+}
+
+/**
+ * Evento de gestão desta etapa, se houver. Cada tipo acontece no máximo uma vez por temporada, e
+ * cada variante de texto, uma vez por personagem: o evento leva a chave da variante (`storyKey`),
+ * que quem o põe na fila grava na memória (`markSeen`).
+ */
 export function managementRoundEvent(career: CareerState, record: RoundRecord): PendingEvent | null {
   if (!career.management) return null;
   const rng = createRng(hashSeed(career.seed, career.season, record.round, 'management-event'));
   if (rng.next() >= MANAGEMENT_EVENT_CHANCE) return null;
   const used = new Set([...career.eventLog, ...career.pendingEvents].filter((e) => e.season === career.season).map((e) => e.definitionId));
-  const candidates = Object.entries(BUILDERS)
-    .filter(([id]) => !used.has(`management-${id}`))
-    .map(([id, build]) => ({ id, content: build(career, record) }))
-    .filter((c): c is { id: string; content: NonNullable<ReturnType<Builder>> } => c.content !== null);
+  const story = storyOf(career);
+  // A ordem dos tipos é a de sempre (MANAGEMENT_EVENT_TYPES): ela entra no sorteio.
+  const candidates = MANAGEMENT_EVENT_TYPES.filter((type) => !used.has(`management-${type}`)).flatMap((type) => {
+    const variant = nextManagementVariant(story, type);
+    const content = variant === null ? null : BUILDERS[type](career, record, variant);
+    return variant !== null && content ? [{ type, variant, content }] : [];
+  });
   const picked = candidates[Math.floor(rng.next() * candidates.length)];
   if (!picked) return null;
   return {
-    id: `s${career.season}-r${record.round}-management-${picked.id}`,
-    definitionId: `management-${picked.id}`,
+    id: `s${career.season}-r${record.round}-management-${picked.type}`,
+    definitionId: `management-${picked.type}`,
     category: 'management',
     season: career.season,
     round: record.round,
     ...picked.content,
+    storyKey: managementVariantKey(picked.type, picked.variant),
   };
 }

@@ -36,7 +36,7 @@ import { familySupport } from './sponsors';
 import { TRAINABLE_ATTRIBUTES } from './training';
 import { categoryRef } from '@/domain/categoryNames';
 import { currencyForNationality, formatMoney } from '@/domain/money';
-import { BIRTH } from '@/config/balance';
+import { BIRTH, ROOKIE_CONTRACT } from '@/config/balance';
 import { HOMETOWNS } from '@/data/birth';
 import { birthAttributeBonus, birthPotentialBonus, drawBirth, maxBirthRerolls } from '../birth/draw';
 import { emptyStory } from '../story/memory';
@@ -131,9 +131,6 @@ function familyHelpText(birth: Birth, currency: ReturnType<typeof currencyForNat
   return `${help}${interior}`;
 }
 
-/** Desconto no custo da vaga para o estreante: as equipes de entrada apostam em jovens. */
-const ROOKIE_SEAT_DISCOUNT = 0.25;
-
 export function createCareer(input: NewCareerInput, seed: number, now: string): CareerState {
   const problems = validateNewCareerInput(input);
   if (problems.length) throw new Error(problems.join(' '));
@@ -185,7 +182,8 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
 
   const rank = ranked.findIndex((t) => t.id === team.id);
   const [seatTop, seatBottom] = category.economy.seatCost;
-  const seatCost = Math.round(((seatTop + (seatBottom - seatTop) * (rank / 9)) * (1 - ROOKIE_SEAT_DISCOUNT)) / 500) * 500;
+  // O estreante paga a vaga com o desconto das equipes de entrada (`ROOKIE_CONTRACT`).
+  const seatCost = Math.round(((seatTop + (seatBottom - seatTop) * (rank / 9)) * (1 - ROOKIE_CONTRACT.SEAT_DISCOUNT)) / 500) * 500;
   const contract: Contract = {
     teamId: team.id,
     categoryId: category.id,

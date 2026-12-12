@@ -897,7 +897,7 @@ export const MONEY_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A palestra no salão do hotel',
-        body: 'Num hotel perto de {pista}, um palestrante de terno brilhante promete liberdade financeira para atletas. A entrada no “programa” é barata, e quem entra primeiro ganha mais.',
+        body: 'Num hotel perto {pista:de}, um palestrante de terno brilhante promete liberdade financeira para atletas. A entrada no “programa” é barata, e quem entra primeiro ganha mais.',
         choices: {
           recusar: {
             label: 'Sair no intervalo e contar tudo no grupo dos pilotos',

@@ -11,6 +11,7 @@
  * em todos os saves de exemplo.
  */
 import { TOP_CATEGORY_ID, categoryRef } from '@/domain/categoryNames';
+import { trackRef } from '@/domain/trackNames';
 import type { CareerState, RoundGoal } from '@/domain/schemas';
 import { counted } from '@/domain/text';
 import { categoryByTier, getCategory } from '@/data/categories';
@@ -104,7 +105,8 @@ function roundHorizon(career: CareerState): Goal[] {
       },
     ];
   const next = career.calendar[career.nextRoundIndex];
-  const trackName = next ? getTrack(next.trackId).name : null;
+  // O nome da próxima pista já com a preposição ("no Kartódromo Vale do Sol", "na Pista da Lombardia").
+  const atTrack = next ? trackRef(getTrack(next.trackId), 'em') : null;
   if (career.mode === 'driver') {
     if (career.offseason || isSeasonComplete(career)) {
       const last = career.rounds[career.rounds.length - 1];
@@ -133,7 +135,7 @@ function roundHorizon(career: CareerState): Goal[] {
           horizon: 'round',
           icon: 'rest',
           title: availability.reason === 'ban' ? 'Cumprir a suspensão' : resting ? 'Descansar nesta etapa' : 'Recuperar-se da lesão',
-          detail: `O reserva corre ${trackName ? `em ${trackName}` : 'no seu lugar'}${rounds > 0 ? `; você volta em ${counted(rounds, 'etapa', 'etapas')}` : ''}.`,
+          detail: `O reserva corre ${atTrack ?? 'no seu lugar'}${rounds > 0 ? `; você volta em ${counted(rounds, 'etapa', 'etapas')}` : ''}.`,
           status: 'open',
           progress: null,
         },
@@ -167,7 +169,7 @@ function roundHorizon(career: CareerState): Goal[] {
         horizon: 'round',
         icon: 'team',
         title: `Um carro da ${team.name} entre os ${team.driverTarget} primeiros`,
-        detail: `Meta da equipe ${trackName ? `em ${trackName}` : 'na próxima etapa'}: ${goalPositionText(team.driverTarget)}.`,
+        detail: `Meta da equipe ${atTrack ?? 'na próxima etapa'}: ${goalPositionText(team.driverTarget)}.`,
         status: 'open',
         progress: null,
       },
@@ -180,7 +182,7 @@ function roundHorizon(career: CareerState): Goal[] {
         horizon: 'round',
         icon: 'mentor',
         title: `Acompanhar ${transition.protegeName}`,
-        detail: `O pupilo treina mais a cada etapa${trackName ? `; a próxima é em ${trackName}` : ''}.`,
+        detail: `O pupilo treina mais a cada etapa${atTrack ? `; a próxima é ${atTrack}` : ''}.`,
         status: 'open',
         progress: null,
       },
@@ -190,7 +192,7 @@ function roundHorizon(career: CareerState): Goal[] {
       id: 'round-watch',
       horizon: 'round',
       icon: 'calendar',
-      title: trackName ? `Acompanhar a etapa em ${trackName}` : 'Acompanhar o campeonato',
+      title: atTrack ? `Acompanhar a etapa ${atTrack}` : 'Acompanhar o campeonato',
       detail: transition
         ? `${TRANSITION_ROLE_INFO[transition.role].label}: o cachê cai a cada etapa.`
         : 'Sem equipe nesta temporada: o mercado olha o seu nome no fim do ano.',

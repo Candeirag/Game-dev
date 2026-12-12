@@ -119,8 +119,10 @@ export function generateChild(career: CareerState, seed: number): Child {
   const rng = createRng(seed);
   const player = getPlayer(career);
   const partnerTalent = career.family.partner?.talent ?? 65;
-  // O potencial do jogador cai com a idade; a herança usa o melhor que ele já teve.
-  const parentTalent = Math.max(player.potential, ...TRAINABLE_ATTRIBUTES.map((k) => player.attributes[k]));
+  // O potencial do jogador cai com a idade; a herança usa o melhor que ele já teve. Acima do teto, só
+  // parte entra (Fase 8: o talento excepcional não se herda inteiro).
+  const peak = Math.max(player.potential, ...TRAINABLE_ATTRIBUTES.map((k) => player.attributes[k]));
+  const parentTalent = Math.min(peak, FAMILY.TALENT_PARENT_CEILING) + Math.max(0, peak - FAMILY.TALENT_PARENT_CEILING) * FAMILY.TALENT_PARENT_ABOVE_CEILING;
   const first = pick(rng, CHILD_TRAITS);
   const second = pick(rng, CHILD_TRAITS);
   const traits: ChildTrait[] = rng.next() < 0.6 && second !== first ? [first, second] : [first];
@@ -407,13 +409,23 @@ export function closeChildSeason(
 }
 
 function meetsRequirements(child: Child, racing: ChildRacing, category: CategoryDefinition, season: number): boolean {
+  return racerMeetsRequirements(child.driver, racing, category, season);
+}
+
+/**
+ * Um piloto da família com carreira própria (um filho que corre, o parente jovem) cumpre os requisitos
+ * de entrada da categoria na temporada dada: idade, pontos de licença na janela, reputação e
+ * experiência. É a conta da promoção dos filhos; a vaga do herdeiro na equipe da família um degrau
+ * acima usa a mesma (Fase 8).
+ */
+export function racerMeetsRequirements(driver: Driver | null, racing: ChildRacing, category: CategoryDefinition, season: number): boolean {
   const req = category.requirements;
   const points = racing.license.filter((h) => h.season > season - LICENSE_WINDOW_SEASONS).reduce((sum, h) => sum + h.points, 0);
   return (
-    (child.driver?.age ?? 0) >= req.minAge &&
+    (driver?.age ?? 0) >= req.minAge &&
     points >= req.licensePoints &&
     racing.reputation >= req.minReputation &&
-    Math.floor(child.driver?.attributes.experience ?? 0) >= req.minExperience
+    Math.floor(driver?.attributes.experience ?? 0) >= req.minExperience
   );
 }
 

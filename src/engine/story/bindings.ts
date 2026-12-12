@@ -154,6 +154,11 @@ export function resolveNeeds(ctx: StoryContext, needs: readonly StoryNeed[] | un
         break;
       }
       case 'roundPoints': {
+        // Só com o campeonato em aberto (Fase 8): logo depois da última etapa o ano fecha
+        // (`closeSeason`) e a classificação final não muda mais, então a vistoria que pode tirar os
+        // pontos da etapa não acontece nela. O cartão (ou o passo de cadeia) espera a próxima
+        // corrida pontuada.
+        if (ctx.round >= career.calendar.length) return null;
         const entry = ctx.entry;
         if (entry?.status !== 'finished' || entry.points <= 0) return null;
         out.roundPoints = entry.points;

@@ -24,6 +24,7 @@ import { RaceBroadcast } from '../race/RaceBroadcast';
 import { Button, Card, ChoiceCard, cx, EmptyState, PageHeader, Pill, Stat, TableWrap, td, TeamSwatch, th, WeatherBadge, YouMark } from '@/ui/kit';
 import { describeOvertaking, describeTyreWear, formatDate, formatInterval, formatLap, trackCredit, trackLocation } from '../format';
 import { useCareerView } from '../hooks/useCareer';
+import { useMediaQuery } from '../layout/chrome';
 import { ScreenAction } from '../layout/ScreenAction';
 import { counted, pluralWord } from '@/domain/text';
 
@@ -285,8 +286,13 @@ function QualifyingPhase() {
   );
 }
 
+/** A partir de onde o grid mostra o carro de cada piloto (o `lg` do Tailwind). */
+const GRID_CARS_QUERY = '(min-width: 64rem)';
+
 function PreRacePhase() {
   const { career, player, drivers, teams, category, carNumbers } = useCareerView();
+  // Abaixo disso o carro nem aparece: sem montar o desenho, a pintura dos vinte carros não roda à toa.
+  const gridCars = useMediaQuery(GRID_CARS_QUERY);
   const beginRace = useGameStore((s) => s.beginRace);
   const resume = useGameStore((s) => s.raceResume);
   const resumeRace = useGameStore((s) => s.resumeRace);
@@ -358,14 +364,16 @@ function PreRacePhase() {
                       <td className={cx(td, 'w-full max-w-0')}>
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="flex min-w-0 items-center gap-2">
-                            <CarSprite
-                              categoryId={category.id}
-                              teamId={e.teamId}
-                              color={teams[e.teamId]?.color ?? '#9aa3b2'}
-                              driverId={e.driverId}
-                              number={carNumbers[e.driverId]}
-                              className="hidden w-10 shrink-0 lg:block"
-                            />
+                            {gridCars && (
+                              <CarSprite
+                                categoryId={category.id}
+                                teamId={e.teamId}
+                                color={teams[e.teamId]?.color ?? '#9aa3b2'}
+                                driverId={e.driverId}
+                                number={carNumbers[e.driverId]}
+                                className="w-10 shrink-0"
+                              />
+                            )}
                             <span className="w-6 shrink-0 text-right text-xs text-ink-400">{carNumbers[e.driverId]}</span>
                             <span className="min-w-0 truncate">{drivers[e.driverId] ? fullName(drivers[e.driverId]!) : e.driverId}</span>
                             {e.driverId === player.id && <YouMark />}

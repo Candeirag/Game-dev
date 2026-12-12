@@ -72,7 +72,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A porta fechada de {outro}',
-        body: '{outro} mudou de traçado na freada e mandou você para a grama em {pista}. No parque fechado, ele passa reto, de capacete ainda na mão.',
+        body: '{outro} mudou de traçado na freada e mandou você para a grama {pista:em}. No parque fechado, ele passa reto, de capacete ainda na mão.',
         choices: {
           conversar: {
             label: 'Ir até ele e conversar de cabeça fria',
@@ -165,7 +165,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Convocação para a sala dos comissários',
-        body: 'Os comissários de {pista} querem ouvir a sua versão do toque em {outro}. A decisão vale para o grid da próxima etapa.',
+        body: 'Os comissários {pista:de} querem ouvir a sua versão do toque em {outro}. A decisão vale para o grid da próxima etapa.',
         choices: {
           assumir: { label: 'Admitir que errou o ponto de freada', outcomes: ['A punição vem, mas branda. Os comissários anotam a honestidade.'] },
           defender: {
@@ -261,7 +261,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Uma largada espremida contra o muro',
-        body: 'Mal as luzes apagaram em {pista}, {outro} puxou o carro para o seu lado e não deixou espaço. Você escapou do muro por centímetros e perdeu todo o embalo da primeira curva.',
+        body: 'Mal as luzes apagaram {pista:em}, {outro} puxou o carro para o seu lado e não deixou espaço. Você escapou do muro por centímetros e perdeu todo o embalo da primeira curva.',
         choices: {
           relevar: {
             label: 'Engolir a raiva e pensar na próxima etapa',
@@ -309,7 +309,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A primeira curva virou emboscada',
-        body: 'Você largou bem em {pista}, mas {outro} freou tarde por dentro e jogou você para fora da pista. Quando você conseguiu voltar, metade do pelotão já tinha passado.',
+        body: 'Você largou bem {pista:em}, mas {outro} freou tarde por dentro e jogou você para fora da pista. Quando você conseguiu voltar, metade do pelotão já tinha passado.',
         choices: {
           relevar: {
             label: 'Reconhecer que largada é assim e virar a página',
@@ -420,7 +420,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Você mergulhou, e {outro} rodou',
-        body: 'A tentativa de ultrapassagem em {pista} chegou um metro atrasada. A sua roda dianteira acertou a traseira de {outro}, que rodou e caiu para o fim do pelotão.',
+        body: 'A tentativa de ultrapassagem {pista:em} chegou um metro atrasada. A sua roda dianteira acertou a traseira de {outro}, que rodou e caiu para o fim do pelotão.',
         choices: {
           desculpas: {
             label: 'Procurar {outro} depois da prova e pedir desculpas',
@@ -571,7 +571,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Roda com roda com {outro}',
-        body: 'Vocês dividiram três curvas seguidas em {pista}, lado a lado, até as rodas se tocarem na saída da última. Os dois seguiram, com os carros avariados e o sangue fervendo.',
+        body: 'Vocês dividiram três curvas seguidas {pista:em}, lado a lado, até as rodas se tocarem na saída da última. Os dois seguiram, com os carros avariados e o sangue fervendo.',
         choices: {
           rever: {
             label: 'Rever o lance quadro a quadro com o engenheiro',
@@ -712,7 +712,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A carenagem que entregou você',
-        body: 'Você terminou a prova em {pista} com a carenagem dianteira fora do lugar, sinal de que empurrou alguém. A regra do kart não perdoa: punição de tempo depois da bandeirada.',
+        body: 'Você terminou a prova {pista:em} com a carenagem dianteira fora do lugar, sinal de que empurrou alguém. A regra do kart não perdoa: punição de tempo depois da bandeirada.',
         choices: {
           aceitar: {
             label: 'Aceitar a punição e aprender a pressionar sem encostar',
@@ -754,7 +754,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O gabarito do fiscal',
-        body: 'No parque fechado de {pista}, o fiscal se abaixa, mede a carenagem do seu kart com o gabarito e balança a cabeça. Mais uma corrida que termina na mesa da direção de prova.',
+        body: 'No parque fechado {pista:de}, o fiscal se abaixa, mede a carenagem do seu kart com o gabarito e balança a cabeça. Mais uma corrida que termina na mesa da direção de prova.',
         choices: {
           aceitar: {
             label: 'Ouvir a explicação do fiscal e agradecer o aviso',
@@ -838,7 +838,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Punição de tempo no meio da prova',
-        body: 'Os comissários entenderam que você saiu da pista para ganhar vantagem em {pista} e aplicaram punição de tempo. O resultado escorregou, e o caso ainda rende pontos na licença.',
+        body: 'Os comissários entenderam que você saiu da pista para ganhar vantagem {pista:em} e aplicaram punição de tempo. O resultado escorregou, e o caso ainda rende pontos na licença.',
         choices: {
           cumprir: {
             label: 'Aceitar a decisão e não alimentar polêmica',
@@ -862,7 +862,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Largada queimada, punição na conta',
-        body: 'O sensor não perdoou: o seu carro se mexeu antes de as luzes apagarem em {pista}. Segundos somados ao tempo final, uma advertência na ficha e a direção de prova de olho em você.',
+        body: 'O sensor não perdoou: o seu carro se mexeu antes de as luzes apagarem {pista:em}. Segundos somados ao tempo final, uma advertência na ficha e a direção de prova de olho em você.',
         choices: {
           cumprir: {
             label: 'Admitir a ansiedade e treinar a largada',
@@ -964,7 +964,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A pole que todo mundo viu',
-        body: 'Você largou na frente de todo mundo em {pista}. O tempo da classificação ficou na tela da transmissão o fim de semana inteiro, e o paddock quer saber se foi sorte ou se veio para ficar.',
+        body: 'Você largou na frente de todo mundo {pista:em}. O tempo da classificação ficou na tela da transmissão o fim de semana inteiro, e o paddock quer saber se foi sorte ou se veio para ficar.',
         choices: {
           foco: {
             label: 'Dispensar a festa e estudar a largada com o engenheiro',
@@ -984,7 +984,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
         },
       },
       {
-        title: 'O primeiro lugar no grid de {pista}',
+        title: 'O primeiro lugar no grid {pista:de}',
         body: 'A volta da classificação saiu perfeita: nenhum erro, todas as zebras no lugar. Na foto oficial, o seu carro aparece na frente do pelotão inteiro. Agora é transformar isso em costume.',
         choices: {
           foco: {
@@ -1006,7 +1006,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Pole, e o peso de largar na frente',
-        body: 'Largar na frente tem um lado que ninguém conta: o pelotão inteiro mira você na primeira curva. A pole de {pista} foi linda, mas a equipe quer conversar sobre o que vem depois das luzes.',
+        body: 'Largar na frente tem um lado que ninguém conta: o pelotão inteiro mira você na primeira curva. A pole {pista:de} foi linda, mas a equipe quer conversar sobre o que vem depois das luzes.',
         choices: {
           foco: {
             label: 'Pedir uma reunião para treinar defesa na primeira curva',
@@ -1083,7 +1083,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A largada travou de novo',
-        body: 'Luzes apagadas em {pista} e, mais uma vez, o seu carro saiu como se pensasse antes de andar. Até a primeira curva, já tinha gente demais na sua frente.',
+        body: 'Luzes apagadas {pista:em} e, mais uma vez, o seu carro saiu como se pensasse antes de andar. Até a primeira curva, já tinha gente demais na sua frente.',
         choices: {
           treinar: {
             label: 'Contratar sessões de treino de reação',
@@ -1104,7 +1104,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O grid inteiro passou por você',
-        body: 'Em {pista}, a arrancada foi lenta outra vez, e o pelotão aproveitou. Quando a corrida assentou, o resultado já estava comprometido. Não é azar: é padrão.',
+        body: '{^pista:em}, a arrancada foi lenta outra vez, e o pelotão aproveitou. Quando a corrida assentou, o resultado já estava comprometido. Não é azar: é padrão.',
         choices: {
           treinar: {
             label: 'Treinar largadas até cansar, com cronômetro na mão',
@@ -1177,7 +1177,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: 'A corrida de recuperação em {pista}',
+        title: 'A corrida de recuperação {pista:em}',
         body: 'Você largou lá atrás e foi passando um por um, volta após volta. Na bandeirada, a equipe inteira pulava na beira da pista, e o narrador já chamava a prova de recuperação do ano.',
         choices: {
           dividir: {
@@ -1199,7 +1199,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Ultrapassagens que ninguém esperava',
-        body: 'Com o carro acertado para a corrida, você transformou uma classificação ruim numa tarde de ultrapassagens em {pista}. A cada volta, um adversário a menos na sua frente.',
+        body: 'Com o carro acertado para a corrida, você transformou uma classificação ruim numa tarde de ultrapassagens {pista:em}. A cada volta, um adversário a menos na sua frente.',
         choices: {
           dividir: {
             label: 'Elogiar o acerto de corrida que os mecânicos fizeram',
@@ -1220,7 +1220,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A tarde em que nada segurou você',
-        body: 'Um começo ruim, um pelotão embolado e, mesmo assim, você atravessou o grid de {pista} com freadas que fizeram a torcida levantar. A equipe nunca viu tantas ultrapassagens numa prova só.',
+        body: 'Um começo ruim, um pelotão embolado e, mesmo assim, você atravessou o grid {pista:de} com freadas que fizeram a torcida levantar. A equipe nunca viu tantas ultrapassagens numa prova só.',
         choices: {
           dividir: {
             label: 'Dedicar a corrida aos mecânicos da equipe',
@@ -1293,7 +1293,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: 'Um domingo para esquecer em {pista}',
+        title: 'Um domingo para esquecer {pista:em}',
         body: 'Nada encaixou: o ritmo sumiu, os pneus não aguentaram e, volta a volta, os adversários foram passando. Você cruzou a linha bem atrás de onde largou.',
         choices: {
           analisar: {
@@ -1315,7 +1315,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Ladeira abaixo, do grid à bandeirada',
-        body: 'A largada foi boa, a primeira volta também. Depois, o carro começou a escorregar, e cada ultrapassagem sofrida doía mais que a anterior. Uma tarde longa em {pista}.',
+        body: 'A largada foi boa, a primeira volta também. Depois, o carro começou a escorregar, e cada ultrapassagem sofrida doía mais que a anterior. Uma tarde longa {pista:em}.',
         choices: {
           analisar: {
             label: 'Pedir a telemetria e procurar o erro com os engenheiros',
@@ -1410,7 +1410,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A longa caminhada de volta',
-        body: 'O erro foi seu, e a corrida em {pista} acabou ali. Você volta a pé pela beira da pista, capacete na mão, ouvindo a torcida vaiar e aplaudir ao mesmo tempo.',
+        body: 'O erro foi seu, e a corrida {pista:em} acabou ali. Você volta a pé pela beira da pista, capacete na mão, ouvindo a torcida vaiar e aplaudir ao mesmo tempo.',
         choices: {
           assumir: {
             label: 'Chegar à equipe e pedir desculpas aos mecânicos',
@@ -1431,7 +1431,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Um descuido, e fim de prova',
-        body: 'Bastou um momento de descuido em {pista} para jogar fora a corrida inteira. O carro parado fora do traçado resume o domingo, e a equipe ainda nem sabe o que dizer.',
+        body: 'Bastou um momento de descuido {pista:em} para jogar fora a corrida inteira. O carro parado fora do traçado resume o domingo, e a equipe ainda nem sabe o que dizer.',
         choices: {
           assumir: {
             label: 'Assumir a culpa com o chefe antes de qualquer pergunta',
@@ -1452,7 +1452,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Ninguém para culpar além de você',
-        body: 'Nenhum adversário por perto, nenhuma quebra: o abandono em {pista} foi erro seu, do começo ao fim. O chefe de equipe passa por você sem dizer uma palavra.',
+        body: 'Nenhum adversário por perto, nenhuma quebra: o abandono {pista:em} foi erro seu, do começo ao fim. O chefe de equipe passa por você sem dizer uma palavra.',
         choices: {
           assumir: {
             label: 'Procurar o chefe e assumir o erro olho no olho',
@@ -1533,7 +1533,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: 'Na frente de {companheiro} em {pista}',
+        title: 'Na frente de {companheiro} {pista:em}',
         body: 'Mesmo carro, mesma equipe, e você terminou na frente de {companheiro}. Na reunião técnica, os engenheiros olham os seus dados com interesse, e ele olha para o chão.',
         choices: {
           dados: {
@@ -1558,7 +1558,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O duelo interno ficou com você',
-        body: 'Na equipe, a comparação é diária, e em {pista} ela ficou com você. {companheiro} foi embora sem falar com ninguém, e os engenheiros já marcaram reunião para entender a diferença.',
+        body: 'Na equipe, a comparação é diária, e {pista:em} ela ficou com você. {companheiro} foi embora sem falar com ninguém, e os engenheiros já marcaram reunião para entender a diferença.',
         choices: {
           dados: {
             label: 'Chamar {companheiro} para comparar as duas corridas',
@@ -1582,7 +1582,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Os números contra {companheiro}',
-        body: 'Na tabela interna da equipe, você está na frente de {companheiro} em quase tudo depois de {pista}. O assunto chega aos jornais, que adoram uma briga de garagem.',
+        body: 'Na tabela interna da equipe, você está na frente de {companheiro} em quase tudo depois {pista:de}. O assunto chega aos jornais, que adoram uma briga de garagem.',
         choices: {
           dados: {
             label: 'Dizer aos jornais que a dupla trabalha junta, e provar',
@@ -1670,7 +1670,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: '{companheiro} foi mais rápido em {pista}',
+        title: '{companheiro} foi mais rápido {pista:em}',
         body: 'Mesmo equipamento, mesmos mecânicos, e {companheiro} cruzou a linha na sua frente. Na reunião, o engenheiro projeta os dados dos dois lado a lado. A diferença está toda na saída das curvas.',
         choices: {
           aprender: {
@@ -1695,7 +1695,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Atrás de {companheiro} na bandeirada',
-        body: 'Na tabela da equipe, {companheiro} terminou na sua frente em {pista}. Todos comemoram o resultado da dupla, mas ninguém pergunta o que faltou para você.',
+        body: 'Na tabela da equipe, {companheiro} terminou na sua frente {pista:em}. Todos comemoram o resultado da dupla, mas ninguém pergunta o que faltou para você.',
         choices: {
           aprender: {
             label: 'Cumprimentar {companheiro} e pedir uma conversa técnica',
@@ -1719,7 +1719,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O companheiro levou a melhor',
-        body: 'Depois de {pista}, a tabela interna mostra {companheiro} à sua frente, e o paddock repara. O chefe de equipe não diz nada, mas hoje o primeiro cumprimento foi para ele.',
+        body: 'Depois {pista:de}, a tabela interna mostra {companheiro} à sua frente, e o paddock repara. O chefe de equipe não diz nada, mas hoje o primeiro cumprimento foi para ele.',
         choices: {
           aprender: {
             label: 'Dobrar as horas no simulador para recuperar o terreno',
@@ -1797,7 +1797,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O lance que podia dar errado',
-        body: 'A chance era pequena, e você foi assim mesmo. A manobra em {pista} deu certo por centímetros, e a transmissão repetiu o lance de três ângulos diferentes.',
+        body: 'A chance era pequena, e você foi assim mesmo. A manobra {pista:em} deu certo por centímetros, e a transmissão repetiu o lance de três ângulos diferentes.',
         choices: {
           estudar: {
             label: 'Rever o lance e entender por que deu certo',
@@ -1818,7 +1818,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Tudo ou nada, e deu tudo',
-        body: 'Você viu a brecha, sabia do risco e foi. O adversário não esperava, a equipe também não. Em {pista}, a aposta valeu, e os mecânicos ainda estão tentando respirar.',
+        body: 'Você viu a brecha, sabia do risco e foi. O adversário não esperava, a equipe também não. {^pista:em}, a aposta valeu, e os mecânicos ainda estão tentando respirar.',
         choices: {
           estudar: {
             label: 'Sentar com o engenheiro e medir o risco que correu',
@@ -1839,7 +1839,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A manobra de que todos falam',
-        body: 'No grupo dos mecânicos, nas redes, no café do paddock: só se fala do lance arriscado que você ganhou em {pista}. Uns chamam de genial; outros, de loucura.',
+        body: 'No grupo dos mecânicos, nas redes, no café do paddock: só se fala do lance arriscado que você ganhou {pista:em}. Uns chamam de genial; outros, de loucura.',
         choices: {
           estudar: {
             label: 'Fugir do barulho e analisar a manobra em silêncio',
@@ -1900,7 +1900,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: 'A volta mais rápida de {pista}',
+        title: 'A volta mais rápida {pista:de}',
         body: 'No meio da corrida, você cravou a melhor volta do fim de semana. O tempo ficou na tela por voltas e voltas, e a pergunta na equipe é uma só: por que esse ritmo não apareceu sempre?',
         choices: {
           regularidade: {
@@ -1918,7 +1918,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Uma volta melhor que a de todo mundo',
-        body: 'O cronômetro não mente: em {pista}, ninguém fez uma volta tão boa quanto a sua. O resto da corrida, porém, não acompanhou. A equipe quer transformar o lampejo em rotina.',
+        body: 'O cronômetro não mente: {pista:em}, ninguém fez uma volta tão boa quanto a sua. O resto da corrida, porém, não acompanhou. A equipe quer transformar o lampejo em rotina.',
         choices: {
           regularidade: {
             label: 'Montar um programa de treino de ritmo com a equipe',
@@ -1935,7 +1935,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A volta que ninguém conseguiu bater',
-        body: 'Com a pista limpa e o carro no ponto, você arrancou uma volta que ninguém igualou em {pista}. Os engenheiros adversários passaram a noite estudando o seu traçado.',
+        body: 'Com a pista limpa e o carro no ponto, você arrancou uma volta que ninguém igualou {pista:em}. Os engenheiros adversários passaram a noite estudando o seu traçado.',
         choices: {
           regularidade: {
             label: 'Investir em sessões para repetir aquela volta sempre',
@@ -2014,7 +2014,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Protesto contra o carro de {outro}?',
-        body: '{outro} cruzou a linha logo à sua frente em {pista}, e o seu mecânico jura que o carro dele estava baixo demais. Dá tempo de entrar com protesto, mas protesto custa dinheiro e pode custar imagem.',
+        body: '{outro} cruzou a linha logo à sua frente {pista:em}, e o seu mecânico jura que o carro dele estava baixo demais. Dá tempo de entrar com protesto, mas protesto custa dinheiro e pode custar imagem.',
         choices: {
           deixar: {
             label: 'Cumprimentar {outro} e esquecer a desconfiança',
@@ -2120,7 +2120,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Bandeira azul e a reclamação do líder',
-        body: 'Você brigava por posição no fim do pelotão em {pista} quando a bandeira azul apareceu. A passagem só foi aberta duas curvas depois, e quem vinha na ponta reclamou no rádio do tempo perdido.',
+        body: 'Você brigava por posição no fim do pelotão {pista:em} quando a bandeira azul apareceu. A passagem só foi aberta duas curvas depois, e quem vinha na ponta reclamou no rádio do tempo perdido.',
         choices: {
           ceder: {
             label: 'Pedir desculpas ao líder da prova e rever o procedimento',
@@ -2143,7 +2143,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
         },
       },
       {
-        title: 'Tomando volta em {pista}',
+        title: 'Tomando volta {pista:em}',
         body: 'As bandeiras azuis apareceram cedo demais para o seu gosto. Você passou boa parte da prova olhando o retrovisor e abrindo caminho, e o box quer saber o que dá para mudar.',
         choices: {
           ceder: {
@@ -2212,7 +2212,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O retardatário que não abriu',
-        body: 'Você vinha para o pódio em {pista} quando um retardatário ignorou a bandeira azul por quase uma volta inteira. O tempo perdido não mudou o resultado, mas mudou o seu humor.',
+        body: 'Você vinha para o pódio {pista:em} quando um retardatário ignorou a bandeira azul por quase uma volta inteira. O tempo perdido não mudou o resultado, mas mudou o seu humor.',
         choices: {
           relevar: {
             label: 'Deixar para lá: o pódio está garantido',
@@ -2229,7 +2229,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Trânsito na hora errada',
-        body: 'Os retardatários surgiram justo quando você atacava a posição da frente em {pista}. Um hesitou, outro trocou de traçado, e a chance de subir mais um degrau no pódio evaporou.',
+        body: 'Os retardatários surgiram justo quando você atacava a posição da frente {pista:em}. Um hesitou, outro trocou de traçado, e a chance de subir mais um degrau no pódio evaporou.',
         choices: {
           relevar: {
             label: 'Aceitar que trânsito faz parte da corrida',
@@ -2246,7 +2246,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Passar retardatário também é arte',
-        body: 'Em {pista}, você colocou volta em vários adversários e terminou no pódio. O engenheiro mostra que você perdeu mais tempo no trânsito que os rivais diretos, e quer conversar sobre isso.',
+        body: '{^pista:em}, você colocou volta em vários adversários e terminou no pódio. O engenheiro mostra que você perdeu mais tempo no trânsito que os rivais diretos, e quer conversar sobre isso.',
         choices: {
           relevar: {
             label: 'Ouvir a crítica do engenheiro sem culpar os retardatários',
@@ -2295,7 +2295,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O vácuo que valeu a ultrapassagem',
-        body: 'Na reta mais longa de {pista}, você grudou na traseira do carro da frente, pegou o vácuo e saiu de lado na freada. O engenheiro viu potencial ali e quer explorar mais.',
+        body: 'Na reta mais longa {pista:de}, você grudou na traseira do carro da frente, pegou o vácuo e saiu de lado na freada. O engenheiro viu potencial ali e quer explorar mais.',
         choices: {
           treinar: {
             label: 'Passar horas no simulador estudando o vácuo',
@@ -2312,7 +2312,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A reta, o vácuo e a freada',
-        body: 'A corrida em {pista} mostrou que você sabe usar o vácuo: duas ultrapassagens no fim da reta, as duas iguais. Os rivais já perceberam, e na próxima vão se defender por dentro.',
+        body: 'A corrida {pista:em} mostrou que você sabe usar o vácuo: duas ultrapassagens no fim da reta, as duas iguais. Os rivais já perceberam, e na próxima vão se defender por dentro.',
         choices: {
           treinar: {
             label: 'Treinar outras formas de sair do vácuo',
@@ -2329,7 +2329,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Caçando vácuo na reta principal',
-        body: 'Você passou a corrida em {pista} caçando o vácuo de quem estivesse na frente. Funcionou mais de uma vez, e o engenheiro quer saber se dá para transformar isso numa arma.',
+        body: 'Você passou a corrida {pista:em} caçando o vácuo de quem estivesse na frente. Funcionou mais de uma vez, e o engenheiro quer saber se dá para transformar isso numa arma.',
         choices: {
           treinar: {
             label: 'Pedir ao engenheiro um estudo de cada reta do calendário',
@@ -2535,7 +2535,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Primeiras corridas {categoria:em}',
-        body: 'Tudo é novo: o equipamento, o paddock, os adversários que já sabem o nome de todos os fiscais. Depois de {pista}, um mecânico experiente puxa você de lado para dar um conselho.',
+        body: 'Tudo é novo: o equipamento, o paddock, os adversários que já sabem o nome de todos os fiscais. Depois {pista:de}, um mecânico experiente puxa você de lado para dar um conselho.',
         choices: {
           ouvir: {
             label: 'Ouvir o conselho do mecânico com atenção',
@@ -2556,7 +2556,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Novidade no paddock {categoria:de}',
-        body: 'Ninguém sabe muito sobre você ainda. Em {pista}, os adversários testaram os seus limites na pista e na conversa. Os primeiros meses vão definir como o paddock vai enxergar você.',
+        body: 'Ninguém sabe muito sobre você ainda. {^pista:em}, os adversários testaram os seus limites na pista e na conversa. Os primeiros meses vão definir como o paddock vai enxergar você.',
         choices: {
           ouvir: {
             label: 'Observar os veteranos antes de falar qualquer coisa',
@@ -2577,7 +2577,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Tudo novo, menos a vontade',
-        body: 'Primeira temporada {categoria:em}, e cada etapa traz uma lição. Depois de {pista}, o engenheiro sugere ir com calma; o seu instinto diz o contrário.',
+        body: 'Primeira temporada {categoria:em}, e cada etapa traz uma lição. Depois {pista:de}, o engenheiro sugere ir com calma; o seu instinto diz o contrário.',
         choices: {
           ouvir: {
             label: 'Seguir o engenheiro e somar quilometragem',
@@ -2638,7 +2638,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Carro igual?',
-        body: '{companheiro} terminou atrás de você em {pista} e reclamou no rádio, para quem quisesse ouvir, que o carro da família não é igual para os dois.',
+        body: '{companheiro} terminou atrás de você {pista:em} e reclamou no rádio, para quem quisesse ouvir, que o carro da família não é igual para os dois.',
         choices: {
           'abrir-os-dados': {
             label: 'Oferecer a {companheiro} acesso a todos os seus dados',
@@ -2652,7 +2652,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Suspeita no box',
-        body: 'Depois da corrida em {pista}, {companheiro} pede uma reunião para conferir se as peças novas foram só para o seu carro. A equipe é da sua família, e a suspeita pega mal.',
+        body: 'Depois da corrida {pista:em}, {companheiro} pede uma reunião para conferir se as peças novas foram só para o seu carro. A equipe é da sua família, e a suspeita pega mal.',
         choices: {
           'abrir-os-dados': {
             label: 'Pedir aos engenheiros que mostrem tudo a {companheiro}',
@@ -2705,7 +2705,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Atrás do companheiro, na equipe da família',
-        body: '{companheiro} terminou na sua frente em {pista}. Na equipe que é da sua família, o resultado vira pergunta: quem está ali por mérito?',
+        body: '{companheiro} terminou na sua frente {pista:em}. Na equipe que é da sua família, o resultado vira pergunta: quem está ali por mérito?',
         choices: {
           'admitir-o-dia-ruim': {
             label: 'Admitir que {companheiro} andou melhor hoje',
@@ -2722,7 +2722,7 @@ export const TRACK_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O placar interno',
-        body: 'O quadro de tempos no box mostra {companheiro} à frente em {pista}. Alguém da imprensa pergunta se a escalação da equipe da família seria a mesma com um chefe de fora.',
+        body: 'O quadro de tempos no box mostra {companheiro} à frente {pista:em}. Alguém da imprensa pergunta se a escalação da equipe da família seria a mesma com um chefe de fora.',
         choices: {
           'admitir-o-dia-ruim': {
             label: 'Responder que escalação se discute com resultado',

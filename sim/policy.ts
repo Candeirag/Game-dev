@@ -8,8 +8,10 @@
  * Mexer em qualquer decisão daqui muda os valores gravados em `tests/golden/simulation.json`
  * e a linha de base do simulador. Se for de propósito, regrave e explique no PR.
  */
-import type { CareerState, Child, MomentRecord, PracticeProgram, QualifyingApproach, RaceMode } from '@/domain/schemas';
+import { INVESTOR } from '@/config/balance';
+import type { CareerState, Child, MomentRecord, Offer, PracticeProgram, QualifyingApproach, RaceMode, TeamListing } from '@/domain/schemas';
 import { BIRTH_TRAITS } from '@/data/birth';
+import { compareText } from '@/domain/text';
 import { getCategory } from '@/data/categories';
 import { FAMILY } from '@/data/family';
 import type { ScoutBand } from '@/data/heritage';
@@ -143,8 +145,19 @@ export function pickBestOffer(career: CareerState, preference: OfferPreference =
   // sem nenhuma assim, a de maior interesse. Evita assinar com uma equipe exigente demais.
   const keen = (o: (typeof offers)[number]) => (o.interest >= 60 || o.kind === 'continue' ? 1 : 0);
   // Antes de tudo, as contas: o robô prefere uma vaga que não o deixe devendo no fim do ano
-  // (ou o contrato que já tem) a uma melhor que o endivide.
-  const sound = (o: (typeof offers)[number]) => (o.kind === 'continue' || engine.financeProjection(career, o).projected >= 0 ? 1 : 0);
+  // (ou o contrato que já tem) a uma melhor que o endivide. Uma vaga no degrau em que ele já corre,
+  // que a equipe aceita, conta como segura: ele não desce de degrau por prudência. Até a Fase 7
+  // descia (trocava o Brasileiro pelo kart regional para não terminar o ano devendo, com dinheiro
+  // em caixa e a vaga do Brasileiro na mão), e o piloto que caía ganhava o campeonato de baixo.
+  const currentTier = getCategory(career.categoryId).tier;
+  const stays = (o: (typeof offers)[number]) => o.kind === 'continue' || (o.kind !== 'fallback' && getCategory(o.categoryId).tier === currentTier);
+  const projected = (o: (typeof offers)[number]) => engine.financeProjection(career, o).projected;
+  // Fase 8: quando ficar no degrau também deixa o robô devendo, a vaga que endivida menos que a melhor
+  // delas também é segura. Antes ele ficava para sempre no degrau, devendo cada vez mais, e um campeão
+  // do kart regional sem dinheiro para subir chegou a ganhar 14 títulos seguidos ali.
+  const staying = offers.filter(stays).map(projected);
+  const floor = staying.length > 0 ? Math.min(0, Math.max(...staying)) : 0;
+  const sound = (o: (typeof offers)[number]) => (stays(o) || projected(o) >= floor ? 1 : 0);
   const family = (o: (typeof offers)[number]) => (preference.familyTeam && engine.isFamilyTeamOffer(career, o) ? 1 : 0);
   offers.sort(
     (a, b) =>
@@ -161,11 +174,46 @@ export function pickBestOffer(career: CareerState, preference: OfferPreference =
 export type BotDoor = engine.DoorKey | 'none';
 
 /**
+ * Quando o robô fecha com o investidor (Fase 8). É política do robô, não regra do jogo: o investidor
+ * é a porta cara, e um jogador cuidadoso só a usa quando não há outra saída razoável. Até a Fase 7 o
+ * robô assinava sempre que ela abria um degrau acima, e 48 de 50 carreiras terminavam com investidor.
+ */
+export const BOT_INVESTOR = {
+  /**
+   * Para subir de degrau, só na terceira batida na porta: o fechamento da terceira temporada, na
+   * passagem atual pelo campeonato, terminada ao alcance do investidor (INVESTOR.MAX_POSITION) sem
+   * que o piloto consiga subir com o que tem, com a academia ou com a vaquinha. Antes disso, ele fica
+   * mais um ano atrás de resultado e de bolsa.
+   */
+  KNOCKS_TO_CLIMB: 3,
+} as const;
+
+/**
+ * Temporadas da passagem atual pelo campeonato (seguidas, até a que acaba de fechar) que o piloto
+ * terminou ao alcance do investidor. Só conta a carreira do personagem atual.
+ */
+export function botInvestorKnocks(career: CareerState): number {
+  const since = career.dynasty.lineage[career.dynasty.lineage.length - 1]?.fromSeason ?? 1;
+  const inReach = (position: number) => position <= INVESTOR.MAX_POSITION;
+  let knocks = career.offseason && inReach(career.offseason.playerPosition) ? 1 : 0;
+  for (let i = career.history.length - 1; i >= 0; i--) {
+    const past = career.history[i];
+    if (past?.mode !== 'driver' || past.season < since || past.categoryId !== career.categoryId) break;
+    if (inReach(past.playerPosition)) knocks++;
+  }
+  return knocks;
+}
+
+/**
  * Portas no fim do ano: o robô fica com a melhor proposta que consegue aceitar sozinho
- * (`pickBestOffer`), a não ser que uma porta paga (academia, vaquinha ou investidor, nesta ordem
- * de preço) abra uma vaga num degrau acima dela, ou qualquer vaga de verdade quando só sobrou a
- * de aluguel. Devolve a carreira com a porta já aberta e a proposta a assinar. `preference` vai para
- * `pickBestOffer`.
+ * (`pickBestOffer`), a não ser que uma porta paga abra uma vaga num degrau acima dela, ou qualquer
+ * vaga de verdade quando só sobrou a de aluguel. A academia e a vaquinha ele usa sempre que abrem
+ * uma vaga assim e também quando deixam a subida mais em conta que pagar sozinho (`cheaperClimbs`).
+ * O investidor, só sem outra saída razoável: para subir de degrau, na terceira batida na porta
+ * (BOT_INVESTOR); e o de último recurso, quando só sobrou a vaga de aluguel ou para subir (o
+ * campeão sem dinheiro para subir, `climbEarned`). Para segurar a vaga no mesmo degrau ele não
+ * assina: cai um degrau e tenta de novo. Devolve a carreira com a porta já aberta e a proposta a
+ * assinar. `preference` vai para `pickBestOffer`.
  */
 export function botOffseason(career: CareerState, preference: OfferPreference = {}): { career: CareerState; offerId: string; door: BotDoor } {
   const strength = (categoryId: CareerState['categoryId'], teamId: string) => {
@@ -175,22 +223,54 @@ export function botOffseason(career: CareerState, preference: OfferPreference = 
   const best = pickBestOffer(career, preference);
   const bestTier = getCategory(career.offseason?.offers.find((o) => o.id === best)?.categoryId ?? career.categoryId).tier;
   const fallbackOnly = career.offseason?.offers.find((o) => o.id === best)?.kind === 'fallback';
+  const currentTier = getCategory(career.categoryId).tier;
   // Só vale abrir uma porta paga por uma vaga melhor do que a que o robô já consegue sozinho: um
   // degrau acima, ou qualquer vaga de verdade quando só sobrou a de aluguel.
   const wanted = engine
     .realOffers(career)
     .filter((o) => !engine.canAcceptOffer(career, o) && (fallbackOnly || getCategory(o.categoryId).tier > bestTier))
     .sort((a, b) => getCategory(b.categoryId).tier - getCategory(a.categoryId).tier || strength(b.categoryId, b.teamId) - strength(a.categoryId, a.teamId));
+  // O investidor só entra sem outra saída razoável (ver BOT_INVESTOR).
+  const lastResort = engine.lastResortActive(career);
+  const climbing = botInvestorKnocks(career) >= BOT_INVESTOR.KNOCKS_TO_CLIMB;
+  const investorOk = (offer: (typeof wanted)[number]) => {
+    const up = getCategory(offer.categoryId).tier > currentTier;
+    return (lastResort && (fallbackOnly || up)) || (climbing && up);
+  };
   // Dentro do degrau mais alto que abre, a porta mais barata: academia, vaquinha e, por último, investidor.
   const cost: Record<engine.DoorKey, number> = { own: 0, academy: 1, crowdfund: 2, investor: 3 };
   const options = wanted.flatMap((offer) => {
     const door = engine.doorFor(career, offer);
-    return door === null ? [] : [{ offer, door }];
+    return door === null || (door === 'investor' && !investorOk(offer)) ? [] : [{ offer, door }];
   });
+  options.push(...cheaperClimbs(career, bestTier, currentTier));
   const topTier = Math.max(0, ...options.map((o) => getCategory(o.offer.categoryId).tier));
   const choice = options.filter((o) => getCategory(o.offer.categoryId).tier === topTier).sort((a, b) => cost[a.door] - cost[b.door])[0];
   if (choice) return { career: engine.openDoor(career, choice.offer, choice.door), offerId: choice.offer.id, door: choice.door };
   return { career, offerId: best, door: fallbackOnly ? 'none' : 'own' };
+}
+
+/**
+ * Portas que deixam a subida mais em conta do que pagar sozinho (Fase 8), para as vagas de um degrau
+ * acima do atual que estão pelo menos no degrau da melhor proposta: a academia, quando deixa as contas
+ * do ano melhores do que pagar a vaga por conta própria (ela paga a vaga e, em troca, cobra
+ * exclusividade: o patrocínio que sai já entra na conta); a vaquinha, só quando o robô até conseguiria
+ * a vaga sozinho, mas terminaria o ano devendo, e com ela não termina (a cidade só ajuda uma vez a cada
+ * CROWDFUND.COOLDOWN_SEASONS: não se gasta à toa). Até a Fase 7 o robô só olhava as portas para as
+ * vagas que não conseguia pagar, e a academia quase nunca aparecia.
+ */
+function cheaperClimbs(career: CareerState, bestTier: number, currentTier: number): { offer: Offer; door: 'academy' | 'crowdfund' }[] {
+  const projected = (c: CareerState, offer: Offer) => engine.financeProjection(c, offer).projected;
+  const joined = engine.canJoinAcademy(career) ? engine.joinAcademyDoor(career) : null;
+  const funded = engine.canLaunchCrowdfund(career) ? engine.launchCrowdfund(career) : null;
+  return engine.realOffers(career).flatMap((offer): { offer: Offer; door: 'academy' | 'crowdfund' }[] => {
+    const tier = getCategory(offer.categoryId).tier;
+    if (tier <= currentTier || tier < bestTier) return [];
+    const own = engine.canAcceptOffer(career, offer) ? projected(career, offer) : Number.NEGATIVE_INFINITY;
+    if (joined && engine.canAcceptOffer(joined, offer) && projected(joined, offer) > own) return [{ offer, door: 'academy' }];
+    if (funded && own < 0 && engine.canAcceptOffer(funded, offer) && projected(funded, offer) >= 0) return [{ offer, door: 'crowdfund' }];
+    return [];
+  });
 }
 
 /**
@@ -269,11 +349,42 @@ export interface LifePolicy {
   heirChoice?: 'first' | 'outlook';
   /** No fim de cada temporada de piloto, prefere a equipe da família (`OfferPreference.familyTeam`). */
   familyTeamFirst?: boolean;
+  /**
+   * Como dirigente, espera para passar o comando enquanto o herdeiro das pistas, ainda jovem, não
+   * alcança a equipe da família (Fase 8: `botWaitsForFamilyTeam`). Vale com `heirChoice: 'outlook'`.
+   */
+  familyTeamForHeir?: boolean;
   choices?: Choices;
 }
 
-/** A ordem em que o robô escolhe o papel do ano de transição (o primeiro disponível). */
+/** O desempate entre dois papéis do ano de transição que rendem o mesmo para o robô (`botTransitionValue`). */
 export const BOT_TRANSITION_ORDER = ['commentator', 'ambassador', 'mentor'] as const;
+
+/**
+ * Quanto o robô dá a cada papel do ano de transição (Fase 8), em custos de vida anuais de referência:
+ * o cachê do ano (o que a tela mostra por etapa, vezes as etapas do calendário) e o legado, quando ele
+ * serve ao que o robô vai fazer depois. É política do robô, não regra do jogo. Até a Fase 7 ele ficava
+ * com o primeiro papel disponível da lista, e a TV saía em 49 de 50 carreiras.
+ */
+export const BOT_TRANSITION_VALUE = {
+  /**
+   * Com o caixa abaixo deste tanto de custos de vida anuais, o cachê vale inteiro; acima, vale
+   * RICH_FEE: quem tem folga escolhe pelo legado.
+   */
+  TIGHT_CASH: 10,
+  RICH_FEE: 0.25,
+  /** Mentoria de um filho que corre: ele treina mais no ano (`TRANSITION.MENTOR_CHILD_DEVELOPMENT`). */
+  MENTOR_CHILD: 1.5,
+  /** Mentoria de um jovem do grid, para quem vai comprar equipe: o pupilo aceita correr por ela com mais facilidade. */
+  MENTOR_TEAM: 0.6,
+  /** Comentários na TV, para quem vai procurar cargo: o prestígio no mercado de dirigentes do fechamento. */
+  COMMENTATOR_JOB: 0.6,
+  /** Imagem de uma marca, com um filho que corre ou quer correr: a marca patrocina quem herdar as pistas. */
+  AMBASSADOR_HEIR: 0.15,
+} as const;
+
+/** O robô dirigente compra uma equipe que custe até esta parte do caixa (política do robô). */
+export const BOT_BUY_CASH_SHARE = 0.6;
 
 /**
  * Quanto o robô dá a cada coisa que se sabe de um herdeiro que pode correr (`heirOutlook`), na
@@ -296,8 +407,20 @@ export const BOT_HEIR_SCORE = {
   YOUTH_AGE: 18,
 } as const;
 
-/** A ordem em que o robô escolhe a vaga do herdeiro piloto (a primeira disponível). */
-export const BOT_HEIR_SEAT_ORDER = ['top', 'family', 'current'] as const satisfies readonly engine.HeirSeat[];
+/**
+ * A ordem em que o robô escolhe a vaga do herdeiro piloto (a primeira disponível). Fase 8: a equipe da
+ * família vem primeiro (o robô espera o herdeiro alcançá-la, `botWaitsForFamilyTeam`, e a vaga nela não
+ * custa nada); a equipe da frente, paga com a herança, fica para quando ela não está ao alcance. Até a
+ * Fase 7 a da frente vinha primeiro.
+ */
+export const BOT_HEIR_SEAT_ORDER = ['family', 'top', 'current'] as const satisfies readonly engine.HeirSeat[];
+
+/**
+ * Até esta idade do herdeiro das pistas, o robô dirigente espera para passar o comando enquanto a
+ * equipe da família corre acima do alcance dele (Fase 8). É política do robô: o herdeiro segue a
+ * carreira própria, com o apoio da família, e sobe pelos resultados.
+ */
+export const BOT_FAMILY_WAIT_AGE = 22;
 
 /** A pontuação que o robô dá a um herdeiro pelo que se sabe dele (`BOT_HEIR_SCORE`). */
 export function botHeirScore(outlook: engine.HeirOutlook): number {
@@ -348,6 +471,40 @@ export function botChildProspect(child: Child): number {
 }
 
 /**
+ * O filho que o robô vê como herdeiro das pistas antes da sucessão: entre os que correm, o de maior
+ * pontuação pelo que se vê, na escala de `botHeirScore` (`botChildProspect`, mais o degrau em que corre
+ * e menos a idade acima de YOUTH_AGE); no empate, o mais velho e o id.
+ */
+export function botLikelyHeir(career: CareerState): Child | undefined {
+  const score = BOT_HEIR_SCORE;
+  return career.family.children
+    .flatMap((k) =>
+      k.stage === 'racing' && k.driver !== null && k.racing !== null
+        ? [{ k, s: botChildProspect(k) + getCategory(k.racing.categoryId).tier * score.TIER - Math.max(0, k.age - score.YOUTH_AGE) * score.AGE }]
+        : [],
+    )
+    .sort((a, b) => b.s - a.s || b.k.age - a.k.age || compareText(a.k.id, b.k.id))[0]?.k;
+}
+
+/**
+ * O robô espera mais um ano para passar o comando, pela equipe da família (Fase 8, com
+ * `familyTeamForHeir`)? Sim enquanto o filho que ele vê como herdeiro (`botLikelyHeir`) tem menos de
+ * BOT_FAMILY_WAIT_AGE anos, ainda não alcança a vaga da família (`engine.familySeatCategory`: a
+ * categoria dele ou um degrau vizinho) e a equipe da família corre acima dele: subindo pelos
+ * resultados, ele chega perto dela. Até a Fase 7 o robô passava o comando com o herdeiro no kart, e a
+ * vaga da família ficava ao alcance em 1 a 3 de 50 sucessões.
+ */
+export function botWaitsForFamilyTeam(career: CareerState, policy: LifePolicy): boolean {
+  if (!policy.familyTeamForHeir) return false;
+  const heir = botLikelyHeir(career);
+  if (!heir?.racing || heir.age >= BOT_FAMILY_WAIT_AGE || engine.familySeatCategory(career, heir) !== null) return false;
+  const tier = getCategory(heir.racing.categoryId).tier;
+  const m = career.management;
+  const teams = [...(m?.position === 'owner' ? [m.categoryId] : []), ...career.finance.stakes.filter((x) => x.share >= 1).map((x) => x.categoryId)];
+  return teams.some((categoryId) => getCategory(categoryId).tier > tier);
+}
+
+/**
  * O robô dirigente passa o comando em vida neste fechamento? Aos `handoverAge` anos ou, com
  * `handoverHeirAge`, assim que um filho com carreira de piloto chega a essa idade. Com
  * `transitionFirst`, espera o ano de transição enquanto algum papel estiver ao alcance. Com
@@ -373,14 +530,58 @@ export function botWantsHandover(career: CareerState, policy: LifePolicy): boole
       (k.stage === 'racing' || ((k.stage === 'child' || k.stage === 'karting') && k.interest >= FAMILY.CAREER_INTEREST)) &&
       botChildProspect(k) > best,
   );
-  return !coming;
+  return !coming && !botWaitsForFamilyTeam(career, policy);
 }
 
-/** O ano de transição no primeiro papel disponível na ordem do robô, ou null fora da janela. */
-function botTransition(career: CareerState): CareerState | null {
-  const offers = engine.transitionOffers(career);
-  const role = BOT_TRANSITION_ORDER.find((r) => offers.some((o) => o.role === r && o.available));
-  return role ? engine.startExecutiveSeason(career, { kind: 'transition', role }) : null;
+/** A equipe à venda que o robô dirigente compraria agora: a mais cara que caiba em BOT_BUY_CASH_SHARE do caixa. */
+function botListing(career: CareerState): TeamListing | undefined {
+  const off = career.executiveOffseason;
+  return off?.listings.filter((l) => l.price <= career.finance.cash * BOT_BUY_CASH_SHARE).sort((a, b) => b.price - a.price)[0];
+}
+
+/**
+ * O que um papel do ano de transição rende para o robô (`BOT_TRANSITION_VALUE`): o cachê do ano, que
+ * pesa menos com o caixa folgado, e o legado que serve ao que ele vai fazer depois. Comprar equipe
+ * (com `buyTeam` e uma equipe ao alcance) valoriza a mentoria de um jovem do grid; procurar cargo, a
+ * TV; um filho que corre ou quer correr, a marca; e a mentoria de um filho vale sempre.
+ */
+export function botTransitionValue(career: CareerState, offer: engine.TransitionOffer, policy: LifePolicy = {}): number {
+  const v = BOT_TRANSITION_VALUE;
+  const living = Math.max(1, engine.livingCostBase(career));
+  const fee = (offer.feePerRound * career.calendar.length) / living;
+  const buys = policy.buyTeam === true && botListing(career) !== undefined;
+  const racingFamily = career.family.children.some(
+    (k) => k.stage === 'racing' || ((k.stage === 'child' || k.stage === 'karting') && k.interest >= FAMILY.CAREER_INTEREST),
+  );
+  const legacy =
+    offer.role === 'mentor'
+      ? offer.protegeIsChild
+        ? v.MENTOR_CHILD
+        : buys
+          ? v.MENTOR_TEAM
+          : 0
+      : offer.role === 'commentator'
+        ? buys
+          ? 0
+          : v.COMMENTATOR_JOB
+        : racingFamily
+          ? v.AMBASSADOR_HEIR
+          : 0;
+  return fee * (career.finance.cash < v.TIGHT_CASH * living ? 1 : v.RICH_FEE) + legacy;
+}
+
+/**
+ * O ano de transição no papel disponível que mais rende para o robô (`botTransitionValue`; no empate,
+ * a ordem BOT_TRANSITION_ORDER), ou null fora da janela.
+ */
+function botTransition(career: CareerState, policy: LifePolicy = {}): CareerState | null {
+  const offers = engine
+    .transitionOffers(career)
+    .filter((o) => o.available)
+    .map((offer) => ({ offer, value: botTransitionValue(career, offer, policy), order: BOT_TRANSITION_ORDER.indexOf(offer.role) }))
+    .sort((a, b) => b.value - a.value || a.order - b.order);
+  const best = offers[0];
+  return best ? engine.startExecutiveSeason(career, { kind: 'transition', role: best.offer.role }) : null;
 }
 
 /** Joga uma etapa no modo dirigente (o jogador não corre). */
@@ -402,17 +603,17 @@ export function botExecutiveOffseason(career: CareerState, policy: LifePolicy = 
     return engine.startExecutiveSeason(c, { kind: 'continue' });
   }
   if (policy.transitionFirst) {
-    const transition = botTransition(c);
+    const transition = botTransition(c, policy);
     if (transition) return transition;
   }
   if (policy.buyTeam) {
-    const affordable = off.listings.filter((l) => l.price <= c.finance.cash * 0.6).sort((a, b) => b.price - a.price)[0];
+    const affordable = botListing(c);
     if (affordable) return engine.startExecutiveSeason(c, { kind: 'buy', listingId: affordable.id });
   }
   const job = off.jobOffers[0];
   if (job) return engine.startExecutiveSeason(c, { kind: 'job', offerId: job.id });
   // Sem equipe comprada nem cargo aceito: o ano de transição no lugar do ano sem cargo (Fase 6).
-  return botTransition(c) ?? engine.startExecutiveSeason(c, { kind: 'spectate' });
+  return botTransition(c, policy) ?? engine.startExecutiveSeason(c, { kind: 'spectate' });
 }
 
 /**

@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { latestMoment, latestRadio, type RaceTimeline, type TimedMoment, type TimedRadio } from '@/engine';
 import { feedback } from '../feedback/feedback';
-import { MOMENT_RESULT_SECONDS, RADIO_SECONDS } from './useRacePlayback';
+import { MOMENT_RESULT_SECONDS, RADIO_SECONDS } from './pacing';
 
 /** Um acontecimento só conta como "acabou de aparecer" se a imagem está a menos disto dele (fração da volta). */
 const NEAR_LAPS = 0.6;

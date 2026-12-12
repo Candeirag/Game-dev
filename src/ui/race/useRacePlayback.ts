@@ -16,46 +16,9 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { lapInfoAt, type RaceTimeline } from '@/engine';
 import { readPreference, writePreference } from '@/persistence/preferences';
 import { useGameStore } from '@/store/gameStore';
-
-/**
- * Ritmo da transmissão. A corrida roda sozinha e só para nos lances decisivos, então ela inteira
- * tem de caber em poucos minutos: em 1×, as voltas somam no máximo RACE_SECONDS na tela (uma
- * corrida de kart de 22 voltas dá 7,5 s por volta; uma do topo, de 60, dá 2,75 s). Corridas curtas
- * não esticam além do ritmo natural da pista (24 s por volta num kartódromo; até 40 s num
- * autódromo de traçado real, que é mais longo no desenho), e nenhuma volta dura menos que
- * MIN_LAP_SECONDS. As velocidades 2×, 4× e 8× dividem esse tempo.
- *
- * Com as luzes de largada e os desfechos dos lances, uma corrida jogada em 1× fica abaixo de
- * 4 minutos em qualquer pista de qualquer categoria (tests/pacing.test.ts confere a conta).
- */
-export const LAP_SECONDS = 24;
-export const RACE_SECONDS = 165;
-export const MIN_LAP_SECONDS = 2.4;
-export function lapSecondsFor(circuitLength: number, totalLaps: number): number {
-  const natural = Math.min(40, Math.max(LAP_SECONDS, circuitLength / 170));
-  return Math.max(MIN_LAP_SECONDS, Math.min(natural, RACE_SECONDS / Math.max(1, totalLaps)));
-}
-export const SPEEDS = [1, 2, 4, 8] as const;
-/** Tempo de corrida que a imagem continua rodando depois que o último carro termina (fração da volta). */
-const TAIL = 0.05;
-/** Duração de cada luz de largada e da espera antes de apagarem, em segundos reais (em 1×). */
-const LIGHT_STEP = 0.55;
-const LIGHT_HOLD = 0.75;
-/** Quanto tempo o desfecho de um lance fica na tarja, em segundos reais (ver `RaceBroadcast`). */
-export const MOMENT_RESULT_SECONDS = 4;
-
-/**
- * Tempo de tela de uma corrida inteira, em segundos reais: as luzes de largada mais todas as voltas
- * no ritmo da velocidade dada. Não conta o tempo que o jogador leva pensando em cada lance (não há
- * limite) nem bandeira vermelha. É a conta do critério "uma corrida leva menos de 4 minutos".
- */
-export function raceScreenSeconds(circuitLength: number, totalLaps: number, speed = 1): number {
-  const lights = (5 * LIGHT_STEP + LIGHT_HOLD) / Math.sqrt(speed);
-  return lights + (totalLaps * (1 + TAIL / totalLaps) * lapSecondsFor(circuitLength, totalLaps)) / speed;
-}
-
-/** Tempo que uma mensagem de rádio do engenheiro fica na faixa, em segundos reais. */
-export const RADIO_SECONDS = 5;
+// O ritmo (quanto dura uma volta na tela, as luzes de largada, as velocidades) é conta pura, sem
+// React: mora em `pacing.ts`, com os números em ROUND_PACING (`src/config/balance.ts`).
+import { LIGHT_STEP, LIGHTS, LIGHTS_SECONDS, SPEEDS, TAIL, lapSecondsFor } from './pacing';
 
 /** `order` e `moment`: a imagem chegou ao ponto em que o motor espera uma resposta do jogador. */
 export type PlaybackPhase = 'grid' | 'lights' | 'racing' | 'paused' | 'order' | 'moment' | 'suspended' | 'finished';
@@ -149,8 +112,8 @@ export function useRacePlayback(): RacePlayback {
       // Procedimento de largada: cinco luzes acendem, apagam, e só então o tempo corre.
       if (lightsRef.current) {
         lightsRef.current.elapsed += dt * Math.sqrt(speedRef.current);
-        const lit = Math.min(5, Math.floor(lightsRef.current.elapsed / LIGHT_STEP) + 1);
-        if (lightsRef.current.elapsed >= 5 * LIGHT_STEP + LIGHT_HOLD) {
+        const lit = Math.min(LIGHTS, Math.floor(lightsRef.current.elapsed / LIGHT_STEP) + 1);
+        if (lightsRef.current.elapsed >= LIGHTS_SECONDS) {
           lightsRef.current = null;
           showLights(null);
         } else {

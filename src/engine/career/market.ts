@@ -2,14 +2,14 @@
  * Mercado: interesse das equipes no jogador e movimentação dos pilotos da IA
  * entre as temporadas.
  */
-import { HUB_RULES } from '@/config/balance';
+import { AI_MARKET, HUB_RULES } from '@/config/balance';
 import type { CareerState, CategoryId, Driver, Team } from '@/domain/schemas';
 import { compareText } from '@/domain/text';
 import { categoryByTier, getCategory, type CategoryDefinition } from '@/data/categories';
 import { CATEGORY_HUB, getHub } from '@/data/hubs';
 import { initialTeams } from '@/data/teams';
 import { computeDriverStandings } from '../championship/standings';
-import { hashSeed } from '../rng';
+import { chance, createRng, hashSeed } from '../rng';
 import { overallRating } from '../simulation/performance';
 import { generateDriver, rankTeams } from '../world/generation';
 import { driverStandings, fullName, getPlayer, teamKey } from './selectors';
@@ -119,8 +119,9 @@ export interface MarketResult {
  * Quem deixa a categoria na virada do ano (o passo 1 de `runAiMarket`), na ordem das notícias:
  * os três melhores da IA no campeonato sobem de categoria, se terminaram até o 5º (exceto no Grand
  * Prix Mundial); depois, quem passou da idade da categoria sai e, no Grand Prix Mundial, aposenta-se
- * quem tem 38 anos ou mais, ou 34 e nível abaixo do grid. `position` só vem para quem sobe. `ai` são
- * os pilotos da IA que entram no mercado; a classificação é a da temporada que termina.
+ * quem tem 38 anos ou mais, ou 34 e nível abaixo do grid (os números estão em `AI_MARKET`).
+ * `position` só vem para quem sobe. `ai` são os pilotos da IA que entram no mercado; a classificação
+ * é a da temporada que termina.
  */
 export function aiDepartures(career: CareerState, ai: readonly Driver[]): { driver: Driver; position: number | null }[] {
   const category = getCategory(career.categoryId);
@@ -128,9 +129,9 @@ export function aiDepartures(career: CareerState, ai: readonly Driver[]): { driv
   const departures: { driver: Driver; position: number | null }[] = [];
   const leaving = new Set<string>();
   if (category.tier < 7) {
-    for (const s of standings.filter((x) => x.driverId !== career.playerDriverId).slice(0, 3)) {
+    for (const s of standings.filter((x) => x.driverId !== career.playerDriverId).slice(0, AI_MARKET.PROMOTED)) {
       const d = ai.find((x) => x.id === s.driverId);
-      if (d?.teamId && s.position <= 5) {
+      if (d?.teamId && s.position <= AI_MARKET.PROMOTED_MAX_POSITION) {
         leaving.add(d.id);
         departures.push({ driver: d, position: s.position });
       }
@@ -139,7 +140,10 @@ export function aiDepartures(career: CareerState, ai: readonly Driver[]): { driv
   for (const d of ai) {
     if (leaving.has(d.id)) continue;
     const tooOld =
-      category.tier < 7 ? d.age > category.field.maxAge + 1 : d.age >= 38 || (d.age >= 34 && overallRating(d.attributes) < category.field.driverLevel - 5);
+      category.tier < 7
+        ? d.age > category.field.maxAge + AI_MARKET.AGE_TOLERANCE
+        : d.age >= AI_MARKET.RETIREMENT_AGE ||
+          (d.age >= AI_MARKET.EARLY_RETIREMENT_AGE && overallRating(d.attributes) < category.field.driverLevel - AI_MARKET.EARLY_RETIREMENT_GAP);
     if (tooOld) departures.push({ driver: d, position: null });
   }
   return departures;
@@ -156,8 +160,13 @@ export function aiDepartures(career: CareerState, ai: readonly Driver[]): { driv
  * 3. Chegadas: estreantes gerados para repor as saídas.
  * 4. As equipes escolhem, da mais forte para a mais fraca, o melhor piloto
  *    livre (nível + pontos da temporada). A vaga do jogador já está definida.
+ *    O contrato novo vale uma ou duas temporadas, pelo sorteio 'contract-years'
+ *    (por piloto e temporada).
  * 5. Em cada equipe, o piloto de maior valor de mercado é o primeiro piloto,
  *    salvo quando o contrato do jogador diz o contrário.
+ *
+ * Os números (quem sobe, idades, valor de mercado, estreantes, duração do
+ * contrato) estão em `AI_MARKET`, em `src/config/balance.ts`.
  */
 export function runAiMarket(
   career: CareerState,
@@ -172,7 +181,10 @@ export function runAiMarket(
   const standings = computeDriverStandings(career.rounds, career.drivers, career.adjustments);
   const pointsOf = new Map(standings.map((s) => [s.driverId, s.points]));
   const maxPoints = Math.max(1, ...standings.map((s) => s.points));
-  const value = (d: Driver) => overallRating(d.attributes) + 6 * ((pointsOf.get(d.id) ?? 0) / maxPoints) + Math.max(0, 22 - d.age) * 0.3;
+  const value = (d: Driver) =>
+    overallRating(d.attributes) +
+    AI_MARKET.VALUE_POINTS * ((pointsOf.get(d.id) ?? 0) / maxPoints) +
+    Math.max(0, AI_MARKET.VALUE_YOUTH_AGE - d.age) * AI_MARKET.VALUE_PER_YOUNG_YEAR;
   const news: string[] = [];
   const reservedIds = new Set(reserved?.drivers.map((d) => d.id) ?? []);
   const ai = drivers.filter((d) => !d.isPlayer && !reservedIds.has(d.id));
@@ -193,7 +205,8 @@ export function runAiMarket(
   for (const team of teams) {
     const first = staying.find((d) => d.teamId === team.id && d.role === 'first');
     const second = staying.find((d) => d.teamId === team.id && d.role === 'second');
-    if (first && second && (pointsOf.get(second.id) ?? 0) > (pointsOf.get(first.id) ?? 0) * 1.25 + 5) unhappy.add(second.id);
+    if (first && second && (pointsOf.get(second.id) ?? 0) > (pointsOf.get(first.id) ?? 0) * AI_MARKET.UNHAPPY_FACTOR + AI_MARKET.UNHAPPY_MARGIN)
+      unhappy.add(second.id);
   }
   const seats = new Map<string, Driver[]>(teams.map((t) => [t.id, []]));
   const free: Driver[] = [];
@@ -204,16 +217,16 @@ export function runAiMarket(
     else free.push({ ...d, teamId: null, role: null });
   }
 
-  // 3. Estreantes: um para cada saída, mais três de margem.
+  // 3. Estreantes: um para cada saída, mais os de margem.
   const ranked = rankTeams(teams);
-  for (let i = 0; i < leaving.size + 3; i++) {
+  for (let i = 0; i < leaving.size + AI_MARKET.SPARE_ROOKIES; i++) {
     const id = `${category.id}-s${nextSeason}-rookie-${i}`;
     free.push(
       generateDriver({
         id,
         seed: hashSeed(career.seed, 'driver', id),
         category,
-        teamRank: 4 + (i % 5),
+        teamRank: AI_MARKET.ROOKIE_FIRST_RANK + (i % AI_MARKET.ROOKIE_RANKS),
         teamId: null,
         role: 'second',
         season: nextSeason,
@@ -231,10 +244,12 @@ export function runAiMarket(
     while (list.length < capacity(team.id) && free.length > 0) {
       const pick = free.shift();
       if (!pick) break;
-      const years = 1 + (hashSeed(career.seed, 'contract', pick.id, nextSeason) % 2);
-      list.push({ ...pick, teamId: team.id, contractEnd: nextSeason + years - 1 });
+      // Duração do contrato: sorteio próprio por piloto e temporada (Fase 8). Antes saía do resto da
+      // divisão de um hash por 2, que alternava de um ano para o outro quase como relógio.
+      const twoYears = chance(createRng(hashSeed(career.seed, nextSeason, 'contract-years', pick.id)), AI_MARKET.TWO_YEAR_CHANCE);
+      list.push({ ...pick, teamId: team.id, contractEnd: twoYears ? nextSeason + 1 : nextSeason });
       const from = previousTeam.get(pick.id);
-      if (from !== team.id && news.length < 8) {
+      if (from !== team.id && news.length < AI_MARKET.NEWS_LIMIT) {
         const origin = teams.find((t) => t.id === from);
         news.push(origin ? `${fullName(pick)} troca a ${origin.name} pela ${team.name}.` : `${fullName(pick)} assina com a ${team.name}.`);
       }
@@ -259,11 +274,13 @@ export function runAiMarket(
       });
     }
     // Reserva: o piloto livre mais jovem entre os melhores que sobraram.
-    const reserveIndex = free.findIndex((d) => d.age <= category.field.minAge + Math.ceil((category.field.maxAge - category.field.minAge) * 0.6));
+    const reserveIndex = free.findIndex(
+      (d) => d.age <= category.field.minAge + Math.ceil((category.field.maxAge - category.field.minAge) * AI_MARKET.RESERVE_AGE_SHARE),
+    );
     const reserve = free.splice(Math.max(reserveIndex, 0), 1)[0];
     if (reserve) result.push({ ...reserve, teamId: team.id, role: 'reserve', contractEnd: nextSeason });
   }
-  return { drivers: result, news: news.slice(0, 8) };
+  return { drivers: result, news: news.slice(0, AI_MARKET.NEWS_LIMIT) };
 }
 
 /** Os melhores pilotos da IA que acompanham o jogador quando ele sobe de categoria. */

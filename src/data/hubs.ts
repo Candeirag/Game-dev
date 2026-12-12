@@ -36,7 +36,7 @@ export const HUBS: readonly HubDefinition[] = [
     country: 'Itália',
     foreign: true,
     language: 'italiano',
-    description: 'O centro do kart internacional: as fábricas, as equipes de ponta e os olheiros das fórmulas.',
+    description: 'O centro do kart mundial: as fábricas, as equipes de ponta e os olheiros das fórmulas.',
   },
   {
     id: 'inglaterra',

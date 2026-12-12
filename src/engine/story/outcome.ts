@@ -133,7 +133,8 @@ export function describeEffects(before: CareerState, after: CareerState, effects
         break;
       }
       case 'pointsAdjustment':
-        if (e.driverId === before.playerDriverId) views.push({ kind: 'points', value: e.points });
+        // Com o ano já fechado o ajuste não entra na tabela (o campeonato não muda mais): sem linha.
+        if (e.driverId === before.playerDriverId && after.adjustments.length > before.adjustments.length) views.push({ kind: 'points', value: e.points });
         break;
       case 'interest': {
         const team = teamOf(e.teamKey);

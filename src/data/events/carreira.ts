@@ -62,7 +62,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Microfones depois da bandeirada',
-        body: 'Você venceu em {pista}. Na sala de imprensa, a primeira pergunta é a de sempre: a que você atribui a vitória?',
+        body: 'Você venceu {pista:em}. Na sala de imprensa, a primeira pergunta é a de sempre: a que você atribui a vitória?',
         choices: {
           equipe: {
             label: 'Dividir o troféu com os mecânicos',
@@ -82,7 +82,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
         },
       },
       {
-        title: 'O pódio mais alto de {pista}',
+        title: 'O pódio mais alto {pista:de}',
         body: 'O champanhe ainda escorre do macacão quando o assessor puxa você para a coletiva. Há câmeras de canais que nunca tinham aparecido.',
         choices: {
           equipe: {
@@ -218,7 +218,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Champanhe, mas não o do topo',
-        body: 'Você subiu ao pódio em {pista}, só que não no degrau mais alto. Na sala de imprensa, o repórter vai direto ao ponto: faltou equipamento ou faltou piloto?',
+        body: 'Você subiu ao pódio {pista:em}, só que não no degrau mais alto. Na sala de imprensa, o repórter vai direto ao ponto: faltou equipamento ou faltou piloto?',
         choices: {
           reconhecer: {
             label: 'Admitir que o vencedor foi mais rápido hoje',
@@ -239,7 +239,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Câmera ligada no parque fechado',
-        body: 'Ainda de capacete na mão, você ganha um microfone na cara. O canal de TV quer saber se o pódio em {pista} muda alguma coisa na briga do campeonato.',
+        body: 'Ainda de capacete na mão, você ganha um microfone na cara. O canal de TV quer saber se o pódio {pista:em} muda alguma coisa na briga do campeonato.',
         choices: {
           reconhecer: {
             label: 'Dizer que hoje o resultado possível foi esse',
@@ -281,7 +281,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O jornal de {cidade} quer a manchete',
-        body: 'O jornal da sua cidade mandou um repórter só para cobrir a corrida em {pista}. Pódio é capa, mas ele quer uma frase forte para acompanhar a foto.',
+        body: 'O jornal da sua cidade mandou um repórter só para cobrir a corrida {pista:em}. Pódio é capa, mas ele quer uma frase forte para acompanhar a foto.',
         choices: {
           reconhecer: {
             label: 'Dar a frase honesta: dava para mais, mas não hoje',
@@ -355,7 +355,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     ],
     variants: [
       {
-        title: 'A corrida acabou cedo em {pista}',
+        title: 'A corrida acabou cedo {pista:em}',
         body: 'O abandono ainda está quente quando a assessoria da {equipe} aponta a fila de jornalistas. Todo mundo quer saber o que deu errado, e as câmeras já estão gravando.',
         choices: {
           proteger: {
@@ -377,7 +377,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Um repórter no caminho de volta',
-        body: 'Você nem tirou a balaclava e já tem um repórter perguntando se o fim de semana em {pista} foi jogado fora. Atrás dele, o chefe de equipe faz sinal para você medir as palavras.',
+        body: 'Você nem tirou a balaclava e já tem um repórter perguntando se o fim de semana {pista:em} foi jogado fora. Atrás dele, o chefe de equipe faz sinal para você medir as palavras.',
         choices: {
           proteger: {
             label: 'Dizer que a equipe acertou e o azar foi seu',
@@ -419,7 +419,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Mensagens dos fãs depois do abandono',
-        body: 'O telefone não para: fãs, curiosos e um jornalista que acompanha você desde {cidade} pedem uma palavra sobre o abandono em {pista}. A equipe sugere uma nota curta nas redes.',
+        body: 'O telefone não para: fãs, curiosos e um jornalista que acompanha você desde {cidade} pedem uma palavra sobre o abandono {pista:em}. A equipe sugere uma nota curta nas redes.',
         choices: {
           proteger: {
             label: 'Publicar a nota da equipe sem mudar uma vírgula',
@@ -614,7 +614,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A punição que dividiu o paddock',
-        body: 'A punição que você recebeu em {pista} virou assunto. Metade do paddock acha justa, a outra metade acha absurda, e os jornalistas querem saber de que lado você está.',
+        body: 'A punição que você recebeu {pista:em} virou assunto. Metade do paddock acha justa, a outra metade acha absurda, e os jornalistas querem saber de que lado você está.',
         choices: {
           acatar: {
             label: 'Aceitar a decisão e dizer que vai aprender com ela',
@@ -656,7 +656,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Comunicado oficial pede silêncio',
-        body: 'A organização soltou um comunicado curto sobre a sua punição em {pista} e pediu que os pilotos não comentem o caso. Os repórteres, claro, comentam por você.',
+        body: 'A organização soltou um comunicado curto sobre a sua punição {pista:em} e pediu que os pilotos não comentem o caso. Os repórteres, claro, comentam por você.',
         choices: {
           acatar: {
             label: 'Respeitar o pedido e falar só da próxima etapa',
@@ -731,7 +731,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O repórter que não larga o osso',
-        body: 'Fora dos pontos em {pista}, você tenta passar direto pela zona de entrevistas. Um repórter insistente corre ao seu lado e repete a mesma pergunta pela terceira vez.',
+        body: 'Fora dos pontos {pista:em}, você tenta passar direto pela zona de entrevistas. Um repórter insistente corre ao seu lado e repete a mesma pergunta pela terceira vez.',
         choices: {
           cumprir: {
             label: 'Parar e responder o básico, sem floreio',
@@ -1112,7 +1112,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Mesmo voo, poltronas vizinhas',
-        body: 'No portão de embarque para {pista}, você descobre que vai sentar ao lado de {rival}. Três horas de voo, um apoio de braço e nenhum lugar para fugir.',
+        body: 'No portão de embarque {pista:para}, você descobre que vai sentar ao lado de {rival}. Três horas de voo, um apoio de braço e nenhum lugar para fugir.',
         choices: {
           conversar: {
             label: 'Puxar conversa como gente civilizada',
@@ -1374,7 +1374,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Mantenha a posição, repito, mantenha',
-        body: 'Nas voltas finais em {pista}, o rádio foi claro: nada de atacar {companheiro}. Você obedeceu, mas tinha ritmo para passar. Agora o engenheiro quer conversar.',
+        body: 'Nas voltas finais {pista:em}, o rádio foi claro: nada de atacar {companheiro}. Você obedeceu, mas tinha ritmo para passar. Agora o engenheiro quer conversar.',
         choices: {
           obedecer: {
             label: 'Dizer que entende a ordem: a equipe vem primeiro',
@@ -1501,7 +1501,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O vídeo da equipe só mostra ele',
-        body: 'Você terminou à frente de {companheiro} em {pista}, mas o vídeo oficial da {equipe} tem dois minutos dele e oito segundos seus. O pessoal das redes jura que foi sem querer.',
+        body: 'Você terminou à frente de {companheiro} {pista:em}, mas o vídeo oficial da {equipe} tem dois minutos dele e oito segundos seus. O pessoal das redes jura que foi sem querer.',
         choices: {
           dividir: {
             label: 'Sugerir que o próximo vídeo seja dos dois juntos',
@@ -1543,7 +1543,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Capa de revista para um só',
-        body: 'A revista da categoria quer um piloto da {equipe} na capa da próxima edição. {companheiro} já mandou fotos para a redação, mesmo tendo terminado atrás de você em {pista}.',
+        body: 'A revista da categoria quer um piloto da {equipe} na capa da próxima edição. {companheiro} já mandou fotos para a redação, mesmo tendo terminado atrás de você {pista:em}.',
         choices: {
           dividir: {
             label: 'Sugerir à revista uma capa com os dois',
@@ -1741,7 +1741,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Tapinha nas costas depois da bandeirada',
-        body: 'Você largou lá atrás em {pista} e foi ganhando posição atrás de posição. O chefe da {equipe} atravessa o paddock só para dizer que foi a melhor corrida da sua vida.',
+        body: 'Você largou lá atrás {pista:em} e foi ganhando posição atrás de posição. O chefe da {equipe} atravessa o paddock só para dizer que foi a melhor corrida da sua vida.',
         choices: {
           'merito-do-carro': {
             label: 'Dizer que o equipamento é que estava perfeito',
@@ -1762,7 +1762,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Elogio no grupo da equipe',
-        body: 'No grupo de mensagens da {equipe}, o chefe manda um áudio de dois minutos só sobre as suas ultrapassagens em {pista}. Os mecânicos respondem com aplausos e figurinhas.',
+        body: 'No grupo de mensagens da {equipe}, o chefe manda um áudio de dois minutos só sobre as suas ultrapassagens {pista:em}. Os mecânicos respondem com aplausos e figurinhas.',
         choices: {
           'merito-do-carro': {
             label: 'Responder que o mérito é de quem preparou o equipamento',
@@ -1783,7 +1783,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O chefe fala bem de você na TV',
-        body: 'Em entrevista ao canal oficial, o chefe da {equipe} diz que a sua recuperação em {pista} foi coisa de piloto grande. A frase chega ao seu telefone antes de você tirar o macacão.',
+        body: 'Em entrevista ao canal oficial, o chefe da {equipe} diz que a sua recuperação {pista:em} foi coisa de piloto grande. A frase chega ao seu telefone antes de você tirar o macacão.',
         choices: {
           'merito-do-carro': {
             label: 'Devolver o elogio: sem a equipe, nada feito',
@@ -1857,7 +1857,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'A bronca que a equipe inteira ouviu',
-        body: 'O equipamento voltou de {pista} em pedaços, e o chefe da {equipe} não esperou a porta do caminhão fechar. A bronca é alta, e os mecânicos fingem que não estão ouvindo.',
+        body: 'O equipamento voltou {pista:de} em pedaços, e o chefe da {equipe} não esperou a porta do caminhão fechar. A bronca é alta, e os mecânicos fingem que não estão ouvindo.',
         choices: {
           ouvir: {
             label: 'Ouvir até o fim, sem interromper',
@@ -1878,7 +1878,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A conta do conserto na mesa',
-        body: 'Na segunda-feira, o chefe da {equipe} coloca na sua frente a conta das peças trocadas depois do acidente em {pista}. Não fala nada. Só espera.',
+        body: 'Na segunda-feira, o chefe da {equipe} coloca na sua frente a conta das peças trocadas depois do acidente {pista:em}. Não fala nada. Só espera.',
         choices: {
           ouvir: {
             label: 'Pedir desculpas e garantir que vai aprender com o erro',
@@ -1899,7 +1899,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Bronca na frente do patrocinador',
-        body: 'O chefe da {equipe} perdeu a paciência com a sua batida em {pista} logo na área de convidados, com o patrocinador principal assistindo. Todo mundo olha para você.',
+        body: 'O chefe da {equipe} perdeu a paciência com a sua batida {pista:em} logo na área de convidados, com o patrocinador principal assistindo. Todo mundo olha para você.',
         choices: {
           ouvir: {
             label: 'Esperar o chefe terminar e pedir para continuar lá dentro',
@@ -2251,7 +2251,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
         },
       },
       {
-        title: 'Faixa na arquibancada de {pista}',
+        title: 'Faixa na arquibancada {pista:de}',
         body: 'Lá no alto da arquibancada, uma faixa enorme com o seu nome e o desenho do seu capacete. No fim do dia, os autores da faixa esperam na grade pedindo um minuto.',
         choices: {
           apoiar: {
@@ -2630,7 +2630,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: '{primeiro:car-mentor-veterano} viu a corrida inteira',
-        body: 'Uma hora depois da bandeirada em {pista}, {pessoa:car-mentor-veterano} liga com uma lista de erros anotada volta a volta. Quer repassar tudo agora, antes que você esqueça.',
+        body: 'Uma hora depois da bandeirada {pista:em}, {pessoa:car-mentor-veterano} liga com uma lista de erros anotada volta a volta. Quer repassar tudo agora, antes que você esqueça.',
         choices: {
           'ouvir-licao': {
             label: 'Pegar papel e caneta e ouvir até o fim',
@@ -2643,7 +2643,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
         },
       },
       {
-        title: 'Um áudio longo depois de {pista}',
+        title: 'Um áudio longo depois {pista:de}',
         body: '{pessoa:car-mentor-veterano} manda um áudio de quinze minutos sobre a sua corrida sem pontos. Começa com "não leve a mal" e piora a partir daí.',
         choices: {
           'ouvir-licao': {
@@ -3004,7 +3004,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Na sua idade, {antecessor}...',
-        body: 'Depois da corrida sem pontos em {pista}, um repórter abre o caderno e lê os números de {antecessor} na mesma idade. A pergunta vem em seguida: o sobrenome {sobrenome} pesa?',
+        body: 'Depois da corrida sem pontos {pista:em}, um repórter abre o caderno e lê os números de {antecessor} na mesma idade. A pergunta vem em seguida: o sobrenome {sobrenome} pesa?',
         choices: {
           'aceitar-a-comparacao': {
             label: 'Admitir que a comparação existe e faz parte',
@@ -3025,7 +3025,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'O vídeo lado a lado',
-        body: 'Nas redes, alguém montou um vídeo lado a lado: {antecessor} no auge, anos atrás, e você terminando fora dos pontos em {pista}. O vídeo corre o paddock.',
+        body: 'Nas redes, alguém montou um vídeo lado a lado: {antecessor} no auge, anos atrás, e você terminando fora dos pontos {pista:em}. O vídeo corre o paddock.',
         choices: {
           'aceitar-a-comparacao': {
             label: 'Assistir ao vídeo e guardar a lição',
@@ -3046,7 +3046,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'A tabela que ninguém pediu',
-        body: 'Uma revista publica a tabela das primeiras temporadas de {antecessor} ao lado das suas, e a corrida sem pontos em {pista} entra na conta. O título pergunta se a família {sobrenome} ainda tem o mesmo fôlego.',
+        body: 'Uma revista publica a tabela das primeiras temporadas de {antecessor} ao lado das suas, e a corrida sem pontos {pista:em} entra na conta. O título pergunta se a família {sobrenome} ainda tem o mesmo fôlego.',
         choices: {
           'aceitar-a-comparacao': {
             label: 'Dizer que a tabela é justa e que o jogo é longo',
@@ -3151,7 +3151,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'O sobrenome na manchete',
-        body: 'O pódio em {pista} rende a manchete do dia, mas a foto maior é de {antecessor}, de arquivo. O título fala no sobrenome {sobrenome} de volta aos holofotes.',
+        body: 'O pódio {pista:em} rende a manchete do dia, mas a foto maior é de {antecessor}, de arquivo. O título fala no sobrenome {sobrenome} de volta aos holofotes.',
         choices: {
           'dividir-o-merito': {
             label: 'Agradecer a {antecessor} em todas as entrevistas',
@@ -3168,7 +3168,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Herança ou talento?',
-        body: 'Depois do pódio em {pista}, um colunista escreve que o resultado é metade talento, metade sobrenome. A pergunta corre o paddock.',
+        body: 'Depois do pódio {pista:em}, um colunista escreve que o resultado é metade talento, metade sobrenome. A pergunta corre o paddock.',
         choices: {
           'dividir-o-merito': {
             label: 'Responder que o sobrenome ajuda e que o volante é seu',
@@ -3284,7 +3284,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Bandeiras antigas na arquibancada',
-        body: 'Em {pista}, um grupo de torcedores aparece com bandeiras desbotadas de {antecessor}. Eles esperam por você na saída do box, com fotos para autografar.',
+        body: '{^pista:em}, um grupo de torcedores aparece com bandeiras desbotadas de {antecessor}. Eles esperam por você na saída do box, com fotos para autografar.',
         choices: {
           'atender-todo-mundo': {
             label: 'Parar e atender um por um',
@@ -3340,7 +3340,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
     variants: [
       {
         title: 'Melhor que {antecessor}?',
-        body: 'A sua volta mais rápida em {pista} vira manchete: um jornal garante que nem {antecessor}, no auge, fazia uma volta assim na sua idade. A equipe imprime a reportagem.',
+        body: 'A sua volta mais rápida {pista:em} vira manchete: um jornal garante que nem {antecessor}, no auge, fazia uma volta assim na sua idade. A equipe imprime a reportagem.',
         choices: {
           'mirar-o-recorde': {
             label: 'Pendurar a reportagem na parede do box',
@@ -3354,7 +3354,7 @@ export const CAREER_EVENTS: readonly StoryEventSpec[] = [
       },
       {
         title: 'Uma volta, um sobrenome',
-        body: 'Os engenheiros brincam que a sua volta mais rápida em {pista} deixaria {antecessor} com inveja, e abrem a telemetria para mostrar onde ainda sobra tempo.',
+        body: 'Os engenheiros brincam que a sua volta mais rápida {pista:em} deixaria {antecessor} com inveja, e abrem a telemetria para mostrar onde ainda sobra tempo.',
         choices: {
           'mirar-o-recorde': {
             label: 'Estudar curva por curva onde ainda dá para ganhar',
