@@ -112,17 +112,24 @@ export const MODE_CARD_TEXTS = {
     `Você terminou o campeonato em ${position}º de ${drivers}. Pontuação da semana: ${counted(score, 'ponto', 'pontos')}.`,
 } as const;
 
+/** De quem é a vez no salvamento automático: a carreira de sempre ou um dos modos. */
+export type AutosaveGuardSubject = 'career' | 'challenge';
+
+const GUARD_SUBJECT: Record<AutosaveGuardSubject, string> = { career: 'A carreira nova', challenge: 'O desafio' };
+
 /**
- * Antes de começar um desafio (ou o semanal) com o salvamento automático ocupado: o desafio grava
- * nele, e a carreira que estiver lá sai (`AutosaveInUseError`, na store do jogo). O cartão diz qual
- * carreira é e oferece guardá-la num slot antes, com o mesmo peso de começar mesmo assim e de voltar.
+ * Antes de começar uma carreira nova, um desafio ou o semanal com o salvamento automático ocupado: o
+ * começo grava nele, e a carreira que estiver lá sai (`AutosaveInUseError`, na store do jogo). O cartão
+ * diz qual carreira é e oferece guardá-la num slot antes, com o mesmo peso de começar mesmo assim e de
+ * voltar.
  */
 export const AUTOSAVE_GUARD_TEXTS = {
   kicker: 'Salvamento automático',
-  title: 'Antes de começar o desafio',
-  body: (playerName: string) => `O desafio usa o salvamento automático: a carreira de ${playerName} sai de lá.`,
-  bodyDamaged: 'O desafio usa o salvamento automático: o save danificado que está nele sai de lá.',
-  bodyNewer: 'O desafio usa o salvamento automático: o save de uma versão mais nova do jogo que está nele sai de lá.',
+  title: (subject: AutosaveGuardSubject) => (subject === 'career' ? 'Antes de começar a carreira nova' : 'Antes de começar o desafio'),
+  body: (subject: AutosaveGuardSubject, playerName: string) => `${GUARD_SUBJECT[subject]} usa o salvamento automático: a carreira de ${playerName} sai de lá.`,
+  bodyDamaged: (subject: AutosaveGuardSubject) => `${GUARD_SUBJECT[subject]} usa o salvamento automático: o save danificado que está nele sai de lá.`,
+  bodyNewer: (subject: AutosaveGuardSubject) =>
+    `${GUARD_SUBJECT[subject]} usa o salvamento automático: o save de uma versão mais nova do jogo que está nele sai de lá.`,
   keepHint: (slot: string) => `Guardada no ${slot}, ela continua no menu, em "Carregar carreira".`,
   noFreeSlot: 'Os slots estão todos ocupados. Abra essa carreira em Saves para exportá-la ou gravá-la por cima de outro slot.',
   anywayHint: 'Começando mesmo assim, ela só continua onde já estiver guardada: num slot ou num arquivo exportado.',

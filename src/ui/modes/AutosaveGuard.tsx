@@ -1,7 +1,7 @@
 /**
- * O cartão de antes de um desafio (Fase 9, achado codigo-1 da revisão): os modos começam no menu e
- * gravam no salvamento automático, onde mora a carreira de sempre do jogador. Com ele ocupado, a store
- * do jogo recusa começar (`AutosaveInUseError`) até o jogador escolher entre três botões do mesmo peso:
+ * O cartão de antes de começar (Fase 9): toda carreira nova, a de sempre e a dos modos, grava no
+ * salvamento automático, onde mora a carreira que o jogador vinha jogando. Com ele ocupado, a store do
+ * jogo recusa começar (`AutosaveInUseError`) até o jogador escolher entre três botões do mesmo peso:
  *
  * - guardar a carreira no primeiro slot livre e começar (`keepAutosaveInSlot`, depois `newCareer` com
  *   `replaceAutosave`); sem slot livre, abrir essa carreira na tela Saves (que só existe com uma
@@ -9,7 +9,8 @@
  * - começar mesmo assim;
  * - voltar ao formulário.
  *
- * A "Nova carreira" de sempre não passa por aqui: é decisão do dono (ver a revisão da Fase 9).
+ * Nasceu para os modos (achado codigo-1 da revisão); por decisão do dono, a "Nova carreira" de sempre
+ * também passa por aqui. Só o texto muda entre uma e outra (`autosaveGuardSubject`).
  */
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +19,7 @@ import type { NewCareerInput } from '@/engine';
 import { SLOT_LABELS, type SaveSummary } from '@/persistence/saveService';
 import { type AutosaveInUse, useGameStore } from '@/store/gameStore';
 import { Button, Dialog } from '@/ui/kit';
-import { AUTOSAVE_GUARD_TEXTS as T } from './modeTexts';
+import { type AutosaveGuardSubject, AUTOSAVE_GUARD_TEXTS as T } from './modeTexts';
 
 /** A carreira do salvamento automático numa linha, como no menu principal. */
 export function autosaveSummaryLine(summary: SaveSummary): string {
@@ -26,11 +27,16 @@ export function autosaveSummaryLine(summary: SaveSummary): string {
   return `${summary.playerName} · ${category} ${summary.year} · ${summary.roundsCompleted}/${summary.totalRounds} etapas · ${summary.teamName}`;
 }
 
+/** Quem vai ocupar o salvamento automático: a carreira de sempre ou um dos modos. */
+export function autosaveGuardSubject(input: NewCareerInput): AutosaveGuardSubject {
+  return !input.mode || input.mode.kind === 'career' ? 'career' : 'challenge';
+}
+
 /** A frase de abertura do cartão: de quem é a carreira que sai do salvamento automático. */
-export function autosaveGuardBody(inUse: AutosaveInUse): string {
+export function autosaveGuardBody(inUse: AutosaveInUse, subject: AutosaveGuardSubject): string {
   const { occupant } = inUse;
-  if (occupant.summary) return T.body(occupant.summary.playerName);
-  return occupant.status === 'newer' ? T.bodyNewer : T.bodyDamaged;
+  if (occupant.summary) return T.body(subject, occupant.summary.playerName);
+  return occupant.status === 'newer' ? T.bodyNewer(subject) : T.bodyDamaged(subject);
 }
 
 /**
@@ -54,6 +60,7 @@ export function AutosaveGuardDialog({ inUse, input, onClose }: { inUse: Autosave
   if (inUse) last.current = inUse;
   const current = last.current;
   const keep = current ? autosaveKeepAction(current) : null;
+  const subject = autosaveGuardSubject(input);
 
   async function run(step: () => Promise<void>) {
     setError(null);
@@ -93,7 +100,7 @@ export function AutosaveGuardDialog({ inUse, input, onClose }: { inUse: Autosave
       closable={!busy}
       dismissable={false}
       kicker={T.kicker}
-      title={T.title}
+      title={T.title(subject)}
       actions={
         <>
           {keep && (
@@ -112,7 +119,7 @@ export function AutosaveGuardDialog({ inUse, input, onClose }: { inUse: Autosave
     >
       {current && (
         <div className="space-y-2 text-sm leading-snug text-ink-100">
-          <p>{autosaveGuardBody(current)}</p>
+          <p>{autosaveGuardBody(current, subject)}</p>
           {current.occupant.summary && <p className="text-ink-300">{autosaveSummaryLine(current.occupant.summary)}</p>}
           {keep?.kind === 'keep' && <p className="text-ink-300">{T.keepHint(keep.slot)}</p>}
           {keep?.kind === 'saves' && <p className="text-ink-300">{T.noFreeSlot}</p>}

@@ -90,27 +90,29 @@ export interface AutosaveInUse {
 
 export interface NewCareerOptions {
   /**
-   * Desafios e desafio semanal: o jogador viu que o que está no slot automático sai de lá (ou já o
-   * guardou num slot, `keepAutosaveInSlot`). Sem isto, `newCareer` recusa começar o modo por cima.
+   * O jogador viu que o que está no slot automático sai de lá (ou já o guardou num slot,
+   * `keepAutosaveInSlot`). Sem isto, `newCareer` recusa começar por cima.
    */
   replaceAutosave?: boolean;
 }
 
 /**
- * Um desafio ou o desafio semanal ia começar por cima do que está no slot automático (Fase 9). Os
- * modos começam no menu, sem carreira aberta, e toda gravação automática vai para o slot 'auto', onde
- * mora a carreira de sempre do jogador: a cópia de segurança só guarda a gravação anterior, e o passo
- * seguinte do desafio a tira de lá também. Sem a confirmação, nada é gravado. A tela mostra o resumo
- * (`autosaveInUse`) e oferece guardar a carreira num slot antes (`keepAutosaveInSlot`).
+ * Uma carreira nova, um desafio ou o desafio semanal ia começar por cima do que está no slot
+ * automático. Toda carreira nova grava no slot 'auto', onde mora a carreira que o jogador vinha
+ * jogando: a cópia de segurança só guarda a gravação anterior, e o passo seguinte a tira de lá também.
+ * Sem a confirmação, nada é gravado. A tela mostra o resumo (`autosaveInUse`) e oferece guardar a
+ * carreira num slot antes (`keepAutosaveInSlot`). Valia só para os modos (Fase 9, achado codigo-1 da
+ * revisão); por decisão do dono, vale também para a "Nova carreira" de sempre.
  */
 export class AutosaveInUseError extends Error {
   readonly occupant: SlotInfo;
 
-  constructor(occupant: SlotInfo) {
+  constructor(occupant: SlotInfo, challenge: boolean) {
+    const what = challenge ? 'O desafio' : 'A carreira nova';
     super(
       occupant.summary
-        ? `O desafio usa o salvamento automático, que guarda a carreira de ${occupant.summary.playerName}: ela sairia de lá. Guarde essa carreira num slot antes de começar o desafio.`
-        : 'O desafio usa o salvamento automático, onde há um save que sairia de lá. Confirme antes de começar o desafio.',
+        ? `${what} usa o salvamento automático, que guarda a carreira de ${occupant.summary.playerName}: ela sairia de lá. Guarde essa carreira num slot antes de começar.`
+        : `${what} usa o salvamento automático, onde há um save que sairia de lá. Confirme antes de começar.`,
     );
     this.name = 'AutosaveInUseError';
     this.occupant = occupant;
@@ -195,11 +197,11 @@ export interface GameStore {
   /** Passa ao sorteio seguinte, se ainda houver sorteios (`allowed` refeitos, conforme a versão do jogo). */
   rerollBirth(allowed: number): void;
   /**
-   * Cria a carreira com o nascimento do rascunho e o apaga. Um desafio ou o desafio semanal por cima
-   * do que está no slot automático pede `replaceAutosave` (senão, `AutosaveInUseError`).
+   * Cria a carreira com o nascimento do rascunho e o apaga. Com algo no slot automático, pede
+   * `replaceAutosave` (senão, `AutosaveInUseError`): vale para a carreira de sempre e para os modos.
    */
   newCareer(input: NewCareerInput, options?: NewCareerOptions): Promise<void>;
-  /** O que o slot automático guarda (null: nada) e o primeiro slot manual livre. Para a tela avisar antes de um desafio. */
+  /** O que o slot automático guarda (null: nada) e o primeiro slot manual livre. Para a tela avisar antes de começar. */
   autosaveInUse(): Promise<AutosaveInUse | null>;
   /**
    * Copia a carreira do slot automático para o primeiro slot manual livre, sem abri-la, e diz qual.
@@ -758,11 +760,10 @@ export const useGameStore = create<GameStore>((set, get) => {
       const requirement = premiumRequirement(input, birthAttempt);
       if (requirement && !hasPremium()) throw new Error(requirement);
       if (weekly && weekly.week !== currentWeek()) throw new Error('Este desafio semanal já terminou: o desta semana é outro.');
-      // Os modos começam no menu e gravam no slot automático: o que estiver lá só sai com a confirmação
-      // do jogador. A "Nova carreira" de sempre continua sem essa trava (ver a revisão da Fase 9).
-      if (input.mode && input.mode.kind !== 'career' && !options.replaceAutosave) {
+      // Toda carreira nova grava no slot automático: o que estiver lá só sai com a confirmação do jogador.
+      if (!options.replaceAutosave) {
         const inUse = await get().autosaveInUse();
-        if (inUse) throw new AutosaveInUseError(inUse.occupant);
+        if (inUse) throw new AutosaveInUseError(inUse.occupant, input.mode !== undefined && input.mode.kind !== 'career');
       }
       const seed = weekly ? engine.weeklyChallengeSeed(weekly.week) : (draft?.seed ?? engine.randomSeed());
       const career = engine.createCareer({ ...input, birthAttempt }, seed, now());

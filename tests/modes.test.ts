@@ -29,7 +29,7 @@ import {
   planNeedsPremium,
   planReady,
 } from '@/ui/modes/modeRoutes';
-import { autosaveGuardBody, autosaveKeepAction, autosaveSummaryLine } from '@/ui/modes/AutosaveGuard';
+import { autosaveGuardBody, autosaveGuardSubject, autosaveKeepAction, autosaveSummaryLine } from '@/ui/modes/AutosaveGuard';
 import { AUTOSAVE_GUARD_TEXTS, BIRTH_PREMIUM_TEXTS, MODES_TEXTS, MODE_CARD_TEXTS } from '@/ui/modes/modeTexts';
 import { weekDays, weekRange } from '@/ui/modes/weekDates';
 import { DEFAULT_INPUT, NOW, newCareer } from './helpers';
@@ -283,6 +283,11 @@ describe('textos do nascimento premium e dos modos', () => {
         else out.push(...Object.values(value as Record<string, string>));
       }
     }
+    // O cartão do salvamento automático muda de texto entre a carreira nova e o desafio: os dois.
+    for (const subject of ['career', 'challenge'] as const) {
+      const t = AUTOSAVE_GUARD_TEXTS;
+      out.push(t.title(subject), t.body(subject, 'Ana Teste'), t.bodyDamaged(subject), t.bodyNewer(subject));
+    }
     return out;
   };
 
@@ -307,7 +312,7 @@ describe('textos do nascimento premium e dos modos', () => {
   });
 });
 
-describe('o cartão do salvamento automático antes de um desafio (codigo-1)', () => {
+describe('o cartão do salvamento automático antes de começar (codigo-1 e decisão 8 do dono)', () => {
   const summary = {
     playerName: 'Ana Teste',
     teamName: 'Equipe Cerrado',
@@ -322,11 +327,24 @@ describe('o cartão do salvamento automático antes de um desafio (codigo-1)', (
   const occupied = (freeSlot: 'slot1' | 'slot3' | null) => ({ occupant: { slot: 'auto' as const, status: 'ok' as const, summary }, freeSlot });
 
   it('diz de quem é a carreira que sai do salvamento automático, com o resumo do menu', () => {
-    expect(autosaveGuardBody(occupied('slot1'))).toBe('O desafio usa o salvamento automático: a carreira de Ana Teste sai de lá.');
+    expect(autosaveGuardBody(occupied('slot1'), 'challenge')).toBe('O desafio usa o salvamento automático: a carreira de Ana Teste sai de lá.');
     expect(autosaveSummaryLine(summary)).toBe('Ana Teste · Kart Regional 2027 · 4/10 etapas · Equipe Cerrado');
     // Save danificado ou de versão mais nova: sem nome, mas o aviso continua.
-    expect(autosaveGuardBody({ occupant: { slot: 'auto', status: 'corrupted' }, freeSlot: 'slot1' })).toBe(AUTOSAVE_GUARD_TEXTS.bodyDamaged);
-    expect(autosaveGuardBody({ occupant: { slot: 'auto', status: 'newer' }, freeSlot: 'slot1' })).toBe(AUTOSAVE_GUARD_TEXTS.bodyNewer);
+    const damaged = { occupant: { slot: 'auto' as const, status: 'corrupted' as const }, freeSlot: 'slot1' as const };
+    const newer = { occupant: { slot: 'auto' as const, status: 'newer' as const }, freeSlot: 'slot1' as const };
+    expect(autosaveGuardBody(damaged, 'challenge')).toBe(AUTOSAVE_GUARD_TEXTS.bodyDamaged('challenge'));
+    expect(autosaveGuardBody(newer, 'challenge')).toBe(AUTOSAVE_GUARD_TEXTS.bodyNewer('challenge'));
+  });
+
+  it('a "Nova carreira" de sempre também avisa, com o texto dela (decisão 8 do dono)', () => {
+    expect(autosaveGuardSubject(DEFAULT_INPUT)).toBe('career');
+    expect(autosaveGuardSubject({ ...DEFAULT_INPUT, mode: { kind: 'career' } })).toBe('career');
+    expect(autosaveGuardSubject({ ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') })).toBe('challenge');
+    expect(autosaveGuardSubject(weeklyChallengeInput(WEEK, { firstName: 'Ana', lastName: 'Teste', nationality: 'BR' }))).toBe('challenge');
+    expect(AUTOSAVE_GUARD_TEXTS.title('career')).toBe('Antes de começar a carreira nova');
+    expect(AUTOSAVE_GUARD_TEXTS.title('challenge')).toBe('Antes de começar o desafio');
+    expect(autosaveGuardBody(occupied('slot1'), 'career')).toBe('A carreira nova usa o salvamento automático: a carreira de Ana Teste sai de lá.');
+    expect(autosaveGuardBody({ occupant: { slot: 'auto', status: 'corrupted' }, freeSlot: null }, 'career')).toMatch(/^A carreira nova usa/);
   });
 
   it('o primeiro botão guarda no primeiro slot livre; sem slot livre, abre a carreira em Saves', () => {

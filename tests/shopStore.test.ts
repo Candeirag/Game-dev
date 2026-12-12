@@ -267,11 +267,11 @@ describe('o premium de teste libera origens, sorteios e slots', () => {
     await game().saveToSlot('slot4');
     expect(game().saveStatus).toMatchObject({ kind: 'saved', slot: 'slot4' });
 
+    // O slot automático guarda a carreira de antes: toda carreira nova pede a confirmação (ver o bloco seguinte).
     game().beginBirth();
-    await game().newCareer({ ...DEFAULT_INPUT, origin: 'abroad', nationality: 'IT' });
+    await game().newCareer({ ...DEFAULT_INPUT, origin: 'abroad', nationality: 'IT' }, { replaceAutosave: true });
     expect(game().career?.drivers.find((driver) => driver.id === game().career?.playerDriverId)?.nationality).toBe('IT');
 
-    // O slot automático guarda a carreira de antes: os modos pedem a confirmação (ver o bloco seguinte).
     await game().newCareer({ ...DEFAULT_INPUT, mode: challengeMode('sem-vermelho') }, { replaceAutosave: true });
     expect(game().career?.gameMode.kind).toBe('challenge');
 
@@ -302,7 +302,7 @@ describe('o premium de teste libera origens, sorteios e slots', () => {
   });
 });
 
-describe('desafios e o slot automático', () => {
+describe('carreira nova, desafios e o slot automático', () => {
   const weeklyInput = () => weeklyChallengeInput(currentWeek(), { firstName: 'Ana', lastName: 'Semanal', nationality: 'BR' });
   const autoCareerId = async () => (await loadCareer(game().storage, 'auto')).career.id;
 
@@ -336,6 +336,37 @@ describe('desafios e o slot automático', () => {
     expect(write).not.toHaveBeenCalled();
     expect(await game().storage.get('auto')).toEqual(before);
     expect(await autoCareerId()).toBe(id);
+  });
+
+  it('a "Nova carreira" de sempre também pede a confirmação antes de tirar a carreira do automático (decisão 8 do dono)', async () => {
+    const id = await careerInAutosave();
+    const before = await game().storage.get('auto');
+    const write = vi.spyOn(game().storage, 'setMany');
+
+    game().beginBirth();
+    const attempt = game().newCareer({ ...DEFAULT_INPUT, firstName: 'Bia' });
+    await expect(attempt).rejects.toBeInstanceOf(AutosaveInUseError);
+    await expect(game().newCareer({ ...DEFAULT_INPUT, mode: { kind: 'career' } })).rejects.toThrow(/^A carreira nova usa o salvamento automático.*Ana Teste/);
+    // Recusada, nada muda: nem o slot automático, nem o rascunho do nascimento.
+    expect(game().career).toBeNull();
+    expect(game().birthDraft).not.toBeNull();
+    expect(write).not.toHaveBeenCalled();
+    expect(await game().storage.get('auto')).toEqual(before);
+    expect(await autoCareerId()).toBe(id);
+
+    // Com a confirmação, a carreira nova ocupa o automático.
+    await game().newCareer({ ...DEFAULT_INPUT, firstName: 'Bia' }, { replaceAutosave: true });
+    expect(game().career?.gameMode.kind).toBe('career');
+    expect(await autoCareerId()).not.toBe(id);
+    expect(game().birthDraft).toBeNull();
+  });
+
+  it('a "Nova carreira" com o slot automático vazio começa sem perguntar', async () => {
+    await start('premium');
+    expect(await game().autosaveInUse()).toBeNull();
+    game().beginBirth();
+    await game().newCareer(DEFAULT_INPUT);
+    expect(game().career?.gameMode.kind).toBe('career');
   });
 
   it('"guardar e começar": a carreira vai para o primeiro slot livre e o desafio para o automático', async () => {

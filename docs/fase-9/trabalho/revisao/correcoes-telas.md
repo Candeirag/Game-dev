@@ -145,7 +145,7 @@ que não estiver marcado como feito.
   e2e `e2e/loja/premium.spec.ts`, "um desafio com o salvamento automático ocupado…" (texto, três botões
   com a mesma altura e largura, print `loja-desafio-salvamento-automatico`, "Voltar" não muda nada,
   "Guardar no Slot 1 e começar" leva a carreira antiga para o Slot 1 e começa o desafio).
-- A "Nova carreira" de sempre continua sem o cartão: decisão do dono (abaixo).
+- A "Nova carreira" de sempre ficou sem o cartão até a decisão do dono (abaixo), que o estendeu a ela.
 
 ### Opcional: "Carregando anúncio…" com Cancelar — não feito
 - Pede uma ação nova na store da loja (cancelar o anúncio que carrega, pelo `stillAllowed` da ponte),
@@ -177,6 +177,11 @@ que não estiver marcado como feito.
   carreira" sempre gravou por cima do salvamento automático, e o menu já mostra o que há nele); (b)
   usar o mesmo cartão dos desafios também na carreira de sempre (o componente já está pronto; a store
   teria de recusar também sem `mode`).
+
+Decididas em 12/12/2026: compras-1 pela opção (b) (`DEBT_SETTLEMENT`, em `src/config/balance.ts`); a
+"Nova carreira" pede confirmação, com o mesmo cartão e o texto da carreira ("Antes de começar a
+carreira nova"), e a store recusa toda carreira nova com o salvamento automático ocupado sem
+`replaceAutosave`.
 
 ## Verificação final (parte das telas)
 
