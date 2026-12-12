@@ -310,6 +310,7 @@ export function createCareer(input: NewCareerInput, seed: number, now: string): 
     milestones: [],
     shop: emptyShop(1),
     gameMode,
+    importedAt: null,
     inbox: [
       // Em desafio, a mensagem do objetivo fica no topo da caixa de entrada.
       ...(modeMessage ? [modeMessage] : []),

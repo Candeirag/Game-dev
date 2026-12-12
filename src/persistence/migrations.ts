@@ -63,8 +63,11 @@
  * modo de jogo (`gameMode`). Um save antigo fica com a loja vazia e no modo carreira. Ver
  * migrateV12.ts.
  *
+ * Versão 13 → 14 (Fase 9.1): entra `importedAt`, a data em que a carreira entrou no aparelho por um
+ * arquivo importado. Um save antigo fica com `importedAt: null`. Ver migrateV13.ts.
+ *
  * Como acrescentar a próxima versão (a migração é encadeada: um save da
- * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → … até a atual):
+ * versão 1 passa por 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → … até a atual):
  * 1. suba CAREER_SCHEMA_VERSION em src/domain/schemas.ts e ajuste o schema;
  * 2. escreva `migrateVN` (N = a versão de origem) num arquivo próprio,
  *    `migrateVN.ts`, só com dados: recebe o save da versão N e devolve o da
@@ -102,6 +105,7 @@ import { migrateV9 } from './migrateV9';
 import { migrateV10 } from './migrateV10';
 import { migrateV11 } from './migrateV11';
 import { migrateV12 } from './migrateV12';
+import { migrateV13 } from './migrateV13';
 
 type Loose = Record<string, unknown>;
 type Migration = (data: Loose) => Loose;
@@ -326,6 +330,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   10: migrateV10,
   11: migrateV11,
   12: migrateV12,
+  13: migrateV13,
 };
 
 /** Um único degrau da cadeia: da versão `from` para a `from + 1`. Serve para testar cada migração isolada. */

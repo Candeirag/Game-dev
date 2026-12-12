@@ -1538,8 +1538,10 @@ export type StoryMemory = z.infer<typeof StoryMemorySchema>;
  * de anúncio usadas na temporada e as fichas de revisão de lance guardadas), o modo de jogo
  * (`gameMode`: carreira, desafio ou desafio semanal) e o lançamento `store-investment`. Saves antigos
  * ficam com a loja vazia e no modo carreira.
+ * Versão 14 (Fase 9.1): `importedAt`, quando a carreira entrou no aparelho por importação de arquivo.
+ * Saves antigos ficam com `importedAt: null`.
  */
-export const CAREER_SCHEMA_VERSION = 13;
+export const CAREER_SCHEMA_VERSION = 14;
 
 /* ---------------- Loja (Fase 9 da grande atualização) ---------------- */
 
@@ -1797,6 +1799,13 @@ export const CareerStateSchema = z.object({
   shop: ShopStateSchema,
   /** Modo de jogo (Fase 9): carreira, desafio ou desafio semanal. Não é `mode`, que diz se o personagem corre ou é dirigente. */
   gameMode: CareerModeSchema,
+  /**
+   * Quando a carreira entrou no aparelho por um arquivo importado (Fase 9.1; ISO, a data da primeira
+   * importação). O checksum do arquivo é público, então um save importado pode ter sido editado: as
+   * conquistas que ele cumpre valem dentro do jogo, mas não vão para o Game Center nem para o Play
+   * Games (`storeEligibleIds`, em `src/persistence/progress.ts`). Null: a carreira nasceu aqui.
+   */
+  importedAt: z.string().nullable(),
 });
 export type CareerState = z.infer<typeof CareerStateSchema>;
 

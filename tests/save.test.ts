@@ -473,8 +473,8 @@ describe('migração da versão 3 para a 4', () => {
       data = migrateStep(data, data.schemaVersion as number);
       seen.push(data.schemaVersion);
     }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(Object.keys(MIGRATIONS).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(() => migrateStep(data, CAREER_SCHEMA_VERSION)).toThrow(/Não há migração/);
   });
 });
@@ -1094,6 +1094,30 @@ describe('migração da versão 11 para a 12 (nomes do kart, pistas na frase, ev
     expect(career.adjustments).toEqual([]);
     expect(me.position).toBe(career.offseason!.playerPosition);
     expect(me.points).toBe(career.offseason!.playerPoints);
+  });
+});
+
+describe('migração da versão 13 para a 14 (carreira importada)', () => {
+  const files = readdirSync('tests/fixtures/v13').filter((name) => name.endsWith('.json'));
+  type Loose = Record<string, unknown>;
+  const read = (name: string) => (JSON.parse(readFileSync(`tests/fixtures/v13/${name}`, 'utf8')) as { career: Loose }).career;
+
+  it.each(files)('%s: só acrescenta a marca de importação vazia e sobe a versão', (name) => {
+    const before = read(name);
+    expect(before.schemaVersion).toBe(13);
+    expect('importedAt' in before).toBe(false);
+    const after = migrateStep(before, 13);
+    expect(after).toEqual({ ...before, schemaVersion: 14, importedAt: null });
+    // Rodar de novo sobre o resultado não muda nada, e uma data já gravada fica.
+    expect(migrateStep({ ...after, schemaVersion: 13 }, 13)).toEqual(after);
+    expect(migrateStep({ ...before, importedAt: '2026-12-01T10:00:00.000Z' }, 13).importedAt).toBe('2026-12-01T10:00:00.000Z');
+  });
+
+  it.each(files)('%s: abre na versão atual, íntegro e sem a marca (quem marca é a importação na store)', (name) => {
+    const career = importCareer(readFileSync(`tests/fixtures/v13/${name}`, 'utf8'));
+    expect(career.schemaVersion).toBe(CAREER_SCHEMA_VERSION);
+    expect(career.importedAt).toBeNull();
+    expect(validateCareerIntegrity(career)).toEqual([]);
   });
 });
 
