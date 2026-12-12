@@ -31,8 +31,9 @@
 >    do jogo (`SUPPORT.privacyUrl`, em `src/config/store.ts`).
 > 5. **Tempo de uso.** A Lei 15.211/2025 (arts. 17 e 18) também pede que os responsáveis vejam e limitem
 >    o tempo de uso. Isso ficou fora da Fase 9. O texto não promete o que o jogo ainda não tem.
-> 6. **Números do PIN.** Quatro dígitos, cinco tentativas, um minuto de bloqueio e 24 horas de espera
->    vêm de `GUARDIAN_RULES` (`src/config/store.ts`). Se mudarem lá, mudam aqui.
+> 6. **Números do PIN.** Quatro dígitos, cinco tentativas, o bloqueio que cresce (1 minuto, 5 minutos,
+>    15 minutos e, daí em diante, 1 hora) e 24 horas de espera vêm de `GUARDIAN_RULES`
+>    (`src/config/store.ts`). Se mudarem lá, mudam aqui.
 > 7. **Modelo de aceite dos anúncios.** O texto vale para `AD_POLICY.CONSENT_MODEL = 'opt-in'` (nenhum
 >    anúncio antes do aceite), que é o que o jogo faz hoje. Se o dono trocar para só um aviso, as
 >    seções 4.2, 5 e 9 e o resumo do fim precisam ser reescritos, com orientação jurídica.
@@ -296,7 +297,9 @@ aparelho tem 18 anos ou mais, o jogo não deixa comprar: primeiro um responsáve
 
 Como o PIN funciona:
 
-- Depois de 5 tentativas erradas, o jogo espera 1 minuto antes de aceitar outra.
+- Depois de 5 tentativas erradas, o jogo espera 1 minuto antes de aceitar outra. Se errar de novo
+  5 vezes sem acertar no meio, a espera cresce: 5 minutos, depois 15 minutos e, daí em diante, 1 hora.
+  Acertar o PIN volta a espera para 1 minuto.
 - Em "Esqueci o PIN", o jogo abre um prazo de 24 horas para criar um PIN novo. Enquanto o PIN novo não
   for criado, as restrições continuam como estavam. Pedir um PIN novo nunca libera nada.
 - O PIN e as escolhas ficam só no aparelho. O PIN é guardado embaralhado, não como o número digitado.

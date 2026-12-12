@@ -29,7 +29,7 @@ import { useGameStore } from '@/store/gameStore';
 import { VEHICLES } from '@/data/vehicles';
 import { CarSprite } from '../components/CarSprite';
 import { Button, Card, Check, Chip, cx, EmptyState, Meter, PageHeader, Pill, Stat, Tabs, TeamSwatch } from '@/ui/kit';
-import { formatMoney } from '../format';
+import { formatMoney, formatPercent } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { capitalize, counted } from '@/domain/text';
 import { ExportReminder } from '../components/SaveNotices';
@@ -447,6 +447,14 @@ function SeatPrice({ offer }: { offer: Offer }) {
   );
 }
 
+/**
+ * O selo da bolsa no detalhe da proposta: só quando a vaga custa algo. Uma proposta que paga salário
+ * (vaga R$ 0, como as do Grand Prix Mundial) não tem o que a bolsa descontar, e o selo enganaria.
+ */
+export function scholarshipBadge(offer: Pick<Offer, 'scholarship' | 'seatCost'>): string | null {
+  return offer.scholarship > 0 && offer.seatCost > 0 ? `Bolsa de ${formatPercent(offer.scholarship)}` : null;
+}
+
 function kindTone(offer: Offer): 'good' | 'warn' | 'neutral' {
   return offer.kind === 'promotion' ? 'good' : offer.kind === 'demotion' || offer.kind === 'fallback' ? 'warn' : 'neutral';
 }
@@ -480,6 +488,7 @@ function OfferDetail({ offer }: { offer: Offer }) {
   const courted = offer.kind !== 'continue' && offer.kind !== 'fallback';
   const family = isFamilyTeamOffer(career, offer);
   const familyNote = familyTeamOfferNote(career, offer);
+  const scholarship = scholarshipBadge(offer);
 
   return (
     <Card
@@ -493,7 +502,7 @@ function OfferDetail({ offer }: { offer: Offer }) {
         <span className="flex shrink-0 flex-wrap justify-end gap-2 py-1">
           <Pill tone={kindTone(offer)}>{OFFER_KIND_LABELS[offer.kind]}</Pill>
           {family && <FamilyTeamChip />}
-          {offer.scholarship > 0 && <Pill tone="good">Bolsa de {Math.round(offer.scholarship * 100)}%</Pill>}
+          {scholarship && <Pill tone="good">{scholarship}</Pill>}
           {withdrawn && <Pill tone="bad">Retirada</Pill>}
         </span>
       }

@@ -17,7 +17,7 @@ import {
 import { Award, Users } from 'lucide-react';
 import { Card, Chip, cx, Delta, Meter, PageHeader, Pill, Stat, TableWrap, Tabs } from '@/ui/kit';
 import { TrendLine, cashSeries } from '../components/TrendLine';
-import { formatMoney, formatMoneyFull } from '../format';
+import { formatMoney, formatMoneyFull, formatPercent } from '../format';
 import { useCareerView } from '../hooks/useCareer';
 import { CreditPanel, PropertyPanel, SavingsPanel, StakesPanel, StocksPanel } from './finance/AssetPanels';
 import { LifeBackLink } from './life/LifeBackLink';
@@ -131,7 +131,7 @@ function SummaryTab() {
         <Stat
           label="Caixa"
           value={<span className={f.cash < 0 ? 'text-gold-400' : ''}>{formatMoney(f.cash)}</span>}
-          hint={f.cash < 0 ? `Juros de ${ECONOMY.LOAN_INTEREST * 100}% no fim do ano` : undefined}
+          hint={f.cash < 0 ? `Juros de ${formatPercent(ECONOMY.LOAN_INTEREST)} no fim do ano` : undefined}
         />
         <Stat
           label="Aplicações e bens"

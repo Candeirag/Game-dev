@@ -11,6 +11,7 @@ import { RELATIVE_PATHS, TRANSITION_ROLES } from '@/domain/schemas';
 import { counted } from '@/domain/text';
 import { APTITUDE_INFO, APTITUDE_ORDER, BIRTH_ORIGIN_INFO, BIRTH_TRAITS } from '@/data/birth';
 import { CATEGORIES, getCategory } from '@/data/categories';
+import { FAMILY } from '@/data/family';
 import { RELATIVE_PATH_INFO } from '@/data/dynasty';
 import { PLAYER_BACKGROUNDS } from '@/data/rules';
 import { MOMENT_TEXTS } from '@/data/raceMoments';
@@ -749,6 +750,7 @@ function dynastySection(d: DynastyStats): string[] {
   return [
     `Chegaram à 2ª geração: ${d.reached} de ${careers}. Herdeiro piloto: um filho ou uma filha que já corria em ${d.childHeir}; sem filho piloto, o parente jovem em ${d.relativeHeir}${d.relativeOverRacingChild ? ` (com um filho piloto preterido: ${d.relativeOverRacingChild})` : ''}.`,
     `Como a 1ª geração passou a família adiante: em vida, ${d.causes.handover} · por morte, ${d.causes.death} · por acidente, ${d.causes.accident}${heirs ? ` (aos ${decimal(d.averageFormerAge)} anos, em média)` : ''}.`,
+    `Mortes antes dos ${FAMILY.ADULT_AGE} anos, de idade ou em acidente (tem de dar zero): 1ª geração, ${d.minorDeaths.gen1} · 2ª geração, ${d.minorDeaths.gen2}.`,
     '',
     ...table(
       [

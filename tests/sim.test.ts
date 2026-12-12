@@ -1419,11 +1419,12 @@ describe('dinastia nos agregados (Fase 6)', () => {
     overallStart: 70,
     ...extra,
   });
-  const generation = (startAge: number, seasons: DynastySeason[], end: GenerationEnd = 'retired'): GenerationSample => ({
+  const generation = (startAge: number, seasons: DynastySeason[], end: GenerationEnd = 'retired', endAge: number | null = null): GenerationSample => ({
     startAge,
     startTier: seasons[0]?.tier ?? 1,
     seasons,
     end,
+    endAge,
   });
   const heir = (extra: Partial<HeirSample> = {}): HeirSample => ({
     kind: 'child',
@@ -1503,9 +1504,10 @@ describe('dinastia nos agregados (Fase 6)', () => {
     }),
     afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 2, none: 20, managementEvents: 5, managementRepeats: 2 }),
   });
-  // C: não chega à 2ª geração (a amostra acabou antes).
+  // C: não chega à 2ª geração (a amostra acabou antes). Um acidente aos 14 já não acontece no jogo (Fase 9.1),
+  // mas a amostra feita à mão mostra que o relatório o contaria.
   const c = career(3, {
-    gen1: generation(14, [run(14, 1)], 'accident'),
+    gen1: generation(14, [run(14, 1)], 'accident', 14),
     gen2: null,
     succession: null,
     afterDriving: offTrack({ transition: null, transitionSeasons: 0, owner: 0, principal: 0, none: 0, managementEvents: 0 }),
@@ -1513,7 +1515,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
   // D: a 2ª geração, pela equipe da família, vai menos longe e morre num acidente.
   const d = career(4, {
     gen1: generation(16, [run(16, 1), run(17, 5)]),
-    gen2: generation(17, [run(17, 2)], 'accident'),
+    gen2: generation(17, [run(17, 2)], 'accident', 19),
     succession: succession({
       estate: 500_000,
       tax: 50_000,
@@ -1592,6 +1594,8 @@ describe('dinastia nos agregados (Fase 6)', () => {
       relativeHeir: 1,
       relativeOverRacingChild: 0,
       causes: { handover: 2, death: 1, accident: 0 },
+      // Morte antes dos 18: só C (aos 14); D morre aos 19.
+      minorDeaths: { gen1: 1, gen2: 0 },
       // A: mais longe em tudo; B (parente): mesmo degrau, sem título, menos vitórias; D: menos longe, o resto empata.
       paired: {
         tier: { more: 1, same: 1, less: 1 },
@@ -1645,6 +1649,7 @@ describe('dinastia nos agregados (Fase 6)', () => {
       'Chegaram à 2ª geração: 3 de 4 carreiras. Herdeiro piloto: um filho ou uma filha que já corria em 2; sem filho piloto, o parente jovem em 1.',
     );
     expect(section).toContain('em vida, 2 · por morte, 1 · por acidente, 0 (aos 49,7 anos, em média).');
+    expect(section).toContain('Mortes antes dos 18 anos, de idade ou em acidente (tem de dar zero): 1ª geração, 1 · 2ª geração, 0.');
     expect(section).toMatch(/1ª geração +4 +2,3 +15,3 +1,0 +3,25 +50% +0% +0,25 +2,0 +1 +11%/);
     expect(section).toMatch(/2ª geração +3 +2,3 +16,0 +1,7 +4,00 +33% +33% +0,67 +3,3 +2 +29%/);
     expect(section).toMatch(/2ª: filho herdeiro +2 +2,5 +16,5 +2,0 +4,50 +50% +50% +1,00 +5,0 +2 +40%/);

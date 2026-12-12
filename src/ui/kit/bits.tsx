@@ -59,7 +59,8 @@ export function WeatherTag({ weather, compact = false }: { weather: SessionWeath
   return (
     <Chip tone={weather.condition === 'dry' ? 'neutral' : 'attention'} icon={<Icon size={14} strokeWidth={2} aria-hidden />}>
       {WEATHER_LABELS[weather.condition]}
-      {!compact && <span className="font-normal">{weather.trackTemp}°C</span>}
+      {/* A temperatura é a do asfalto, não a do ar: o número vem com o nome, sem quebra no meio. */}
+      {!compact && <span className="whitespace-nowrap font-normal">· pista {weather.trackTemp}°C</span>}
     </Chip>
   );
 }

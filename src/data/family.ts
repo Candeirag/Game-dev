@@ -228,9 +228,12 @@ export const FAMILY = {
     { upTo: 99, risk: 0.3 },
     { upTo: 200, risk: 1 },
   ],
-  /** Chance de uma lesão grave em corrida ser fatal. */
+  /** Chance de uma lesão grave em corrida ser fatal (só nas fórmulas e para adultos: ver `fatalAccidentPossible`). */
   FATAL_ACCIDENT_CHANCE: 0.02,
-  /** Idade mínima para assumir os negócios da família. */
+  /**
+   * Maioridade: a idade mínima para assumir os negócios da família. Abaixo dela, ninguém morre no
+   * jogo, nem de causa natural nem em acidente (Fase 9.1).
+   */
   ADULT_AGE: 18,
   /** Parte da melhor reputação da família que o herdeiro carrega no sobrenome. */
   NAME_PRESTIGE: 0.35,

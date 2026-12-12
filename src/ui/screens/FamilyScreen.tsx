@@ -31,7 +31,7 @@ import {
 } from '@/engine';
 import { useGameStore } from '@/store/gameStore';
 import { Button, Card, Chip, cx, EmptyState, Meter, PageHeader, Pill, SecretCard, Segmented, Stat, TableWrap, Tabs, td, th } from '@/ui/kit';
-import { formatInterval, formatMoney } from '../format';
+import { formatInterval, formatMoney, formatPercent } from '../format';
 import { useCareer, useCareerView } from '../hooks/useCareer';
 import { DynastyLink } from './DynastyScreen';
 import { LifeBackLink } from './life/LifeBackLink';
@@ -45,9 +45,6 @@ const TABS: { value: FamilyTab; label: string }[] = [
 
 /** Linhas compactas das tabelas de leitura. */
 const cell = 'px-2 py-2 text-sm';
-
-/** "40%": as frações das tabelas, em porcentagem. */
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 const stagePill = (stage: Child['stage']) => (
   <Pill tone={stage === 'racing' ? 'good' : stage === 'other' ? 'neutral' : 'warn'}>{CHILD_STAGE_LABELS[stage]}</Pill>
@@ -215,9 +212,9 @@ function ChildCard({ child }: { child: Child }) {
         <div className="space-y-2 border-ink-800 border-t pt-4">
           <SupportPicker label="Investimento no kart:" value={child.kartFunding} onChange={(v) => setKartFunding(child.id, v)} />
           <p className="text-xs leading-snug text-ink-400">
-            Parcial: {formatMoney(FAMILY.KART_COST.basic)} por ano (rende {percent(FAMILY.KART_YIELD.basic)}). Total: {formatMoney(FAMILY.KART_COST.full)} por
-            ano. Formação acumulada: <b className="text-ink-100">{counted(child.kartYears.toFixed(1).replace('.', ','), 'ano', 'anos')}</b>; cada ano vale cerca
-            de {FAMILY.START_PER_KART_YEAR} pontos em todos os atributos na estreia.
+            Parcial: {formatMoney(FAMILY.KART_COST.basic)} por ano (rende {formatPercent(FAMILY.KART_YIELD.basic)}). Total: {formatMoney(FAMILY.KART_COST.full)}{' '}
+            por ano. Formação acumulada: <b className="text-ink-100">{counted(child.kartYears.toFixed(1).replace('.', ','), 'ano', 'anos')}</b>; cada ano vale
+            cerca de {FAMILY.START_PER_KART_YEAR} pontos em todos os atributos na estreia.
           </p>
         </div>
       )}
@@ -403,14 +400,14 @@ export function FamilyScreen() {
               <Stat label="Idade" value={player.age} hint={career.mode === 'driver' ? 'Piloto em atividade' : 'Aposentado das pistas'} />
               <Stat label="Geração" value={`${career.dynasty.generation}ª`} />
               <Stat label="Filhos" value={children.length} hint={children.length > 0 ? `${formatMoney(cost)} por ano` : `Máximo: ${FAMILY.MAX_CHILDREN}`} />
-              <Stat label="Risco anual de morte" value={`${(mortalityRisk(player.age) * 100).toLocaleString('pt-BR')}%`} hint="Cresce com a idade" />
+              <Stat label="Risco anual de morte" value={formatPercent(mortalityRisk(player.age), 1)} hint="Cresce com a idade" />
             </div>
             <p className="text-xs leading-snug text-ink-300">
               A carreira é da família. Quando o personagem morre ou passa o comando, alguém da família assume: quem já corre pode continuar nas pistas; quem é
-              adulto pode assumir o patrimônio e a equipe. Cada filho herda parte do talento ({percent(FAMILY.TALENT_PARENT)} vem de você,{' '}
-              {percent(FAMILY.TALENT_PARTNER)} da outra metade do casal e o resto é acaso) e parte dos talentos e defeitos de nascença:{' '}
+              adulto pode assumir o patrimônio e a equipe. Cada filho herda parte do talento ({formatPercent(FAMILY.TALENT_PARENT)} vem de você,{' '}
+              {formatPercent(FAMILY.TALENT_PARTNER)} da outra metade do casal e o resto é acaso) e parte dos talentos e defeitos de nascença:{' '}
               {ownTraits
-                ? `cada um dos seus passa para cada filho com ${percent(HERITAGE.INHERIT_CHANCE)} de chance, e o resto é sorteado.`
+                ? `cada um dos seus passa para cada filho com ${formatPercent(HERITAGE.INHERIT_CHANCE)} de chance, e o resto é sorteado.`
                 : 'como esta carreira não tem nascimento sorteado, os dos filhos são todos sorteados.'}{' '}
               Eles ficam ocultos até o teste no kart, aos {HERITAGE.KART_TEST_AGE} anos, e as temporadas de carreira própria.
             </p>
@@ -420,7 +417,7 @@ export function FamilyScreen() {
               </Button>
               <span className="min-w-40 flex-1 text-xs leading-snug text-ink-400">
                 {canHandOver
-                  ? `Imposto de ${percent(ASSET_RULES.HANDOVER_TAX)} sobre o patrimônio acima de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)} (o de herança é ${percent(ASSET_RULES.INHERITANCE_TAX)}).`
+                  ? `Imposto de ${formatPercent(ASSET_RULES.HANDOVER_TAX)} sobre o patrimônio acima de ${formatMoney(ASSET_RULES.INHERITANCE_EXEMPT)} (o de herança é ${formatPercent(ASSET_RULES.INHERITANCE_TAX)}).`
                   : handoverBlocked}
               </span>
             </div>

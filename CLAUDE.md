@@ -116,7 +116,7 @@ não tem data nem duração: com os mesmos argumentos e o mesmo código, sai sem
 - **Identificadores.** Os ids das categorias (`f4`, `f3`, `f2`, `f1`, `kart-…`) e das equipes
   estão nos saves e entram nas sementes. O nome exibido pode mudar; o id, não
   (`tests/names.test.ts` trava a lista).
-- **Saves.** Os de `tests/fixtures/` (versões 1 a 13) têm de continuar abrindo e jogáveis. Os
+- **Saves.** Os de `tests/fixtures/` (versões 1 a 14) têm de continuar abrindo e jogáveis. Os
   das versões antigas são registros e nunca são regravados.
 - **Telas.** `e2e/telas.spec.ts` abre todas as telas principais em 844×390 (a referência),
   390×844, 1180×820 e 1366×768, tira um print de cada (em `test-results/telas/`) e falha se uma
@@ -213,7 +213,8 @@ simulador, que só usam a API pública do motor).
   momentos (`milestones`). Conquistas, capacete escolhido e Hall da Fama ficam FORA do save, no
   aparelho (`src/persistence/progress.ts`, chave própria do armazenamento que `deleteSave` não toca),
   gravados pela store depois de cada passo. Camada das lojas (Game Center, Play Games) em
-  `src/platform/gameServices.ts`, atrás da flag `storeAchievements`; avisos locais em
+  `src/platform/gameServices.ts`, atrás da flag `storeAchievements` (conquista que só uma carreira
+  importada cumpriu, com `career.importedAt` desde o save v14, não vai para as lojas); avisos locais em
   `src/platform/notifications.ts` e `src/ui/notifications` (pedem permissão por um cartão antes; um
   aviso só, ao ir para o fundo). Regras que não podem quebrar: metas sempre preenchidas nos três
   tempos; o sorteio das metas não mexe em nenhum outro; Hall da Fama e conquistas nunca saem do
@@ -289,7 +290,9 @@ simulador, que só usam a API pública do motor).
   botão à direita, perto do polegar; `ScreenAction` e `ActionBar`, em
   `src/ui/layout/ScreenAction.tsx`). A página reserva o espaço da barra (`--action-bar-h`):
   rolando até o fim, o conteúdo termina acima dela (`e2e/telas.spec.ts` confere). Margens de
-  segurança do aparelho pelos tokens `--safe-*`.
+  segurança do aparelho pelos tokens `--safe-*`. Em tela baixa (até 430 px de altura, o celular
+  deitado), os avisos passageiros (aviso da ação, conquistas, Hall da Fama) fazem fila: um de cada
+  vez, no canto da barra superior, sem cobrir botão nem conteúdo (`src/ui/components/TransientNotices.tsx`).
 - Imagens geradas (carros por categoria, retratos): os originais vão em `assets/higgsfield/` e
   `npm run app:images` os converte para `src/assets/generated/`. Faltando imagem, a tela usa a
   reserva (o carro desenhado pelo jogo, a placa com o número). Ver `ASSETS.md`.

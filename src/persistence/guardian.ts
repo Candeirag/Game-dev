@@ -30,6 +30,9 @@ import { readPreference, writePreference } from './preferences';
 /** Chave da anotação (`apex.guardian` no navegador; `guardian` na cópia do aparelho). */
 export const GUARDIAN_KEY = 'guardian';
 
+/** A partir daqui todo bloqueio dura o último degrau; a conta de bloqueios seguidos não precisa passar disso. */
+const MAX_LOCKOUTS = GUARDIAN_RULES.LOCK_STEPS_SECONDS.length - 1;
+
 /**
  * Faixa de idade de quem joga, quando a loja informa (`src/platform/ageSignal.ts`). 'unknown': a
  * loja não informou ou o jogador não quis compartilhar; é tratada como a de quem precisa de um
@@ -64,6 +67,11 @@ export interface GuardianState {
   ads: AdsRule;
   /** Tentativas erradas seguidas desde o último acerto ou bloqueio. */
   failedAttempts: number;
+  /**
+   * Bloqueios seguidos desde o último acerto (Fase 9.1): escolhe o degrau de
+   * `GUARDIAN_RULES.LOCK_STEPS_SECONDS` do próximo bloqueio. Acertar o PIN ou criar um novo zera.
+   */
+  lockouts: number;
   /** Até quando o PIN não é aceito, depois de tentativas demais (ISO). */
   lockedUntil: string | null;
   /** Quando "Esqueci o PIN" foi pedido (ISO). */
@@ -72,7 +80,17 @@ export interface GuardianState {
 }
 
 export function defaultGuardian(): GuardianState {
-  return { v: 1, pin: null, purchases: 'ask', ads: 'allowed', failedAttempts: 0, lockedUntil: null, resetRequestedAt: null, adConsent: 'unasked' };
+  return {
+    v: 1,
+    pin: null,
+    purchases: 'ask',
+    ads: 'allowed',
+    failedAttempts: 0,
+    lockouts: 0,
+    lockedUntil: null,
+    resetRequestedAt: null,
+    adConsent: 'unasked',
+  };
 }
 
 const isoOrNull = (value: unknown): string | null => (typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null);
@@ -96,6 +114,8 @@ export function parseGuardian(raw: string | null): GuardianState {
     savedPin && typeof savedPin.salt === 'string' && typeof savedPin.hash === 'string' && savedPin.hash ? { salt: savedPin.salt, hash: savedPin.hash } : null;
   const purchases = PURCHASE_RULES.find((rule) => rule === saved.purchases) ?? base.purchases;
   const attempts = typeof saved.failedAttempts === 'number' && Number.isInteger(saved.failedAttempts) ? saved.failedAttempts : 0;
+  // Anotação de antes da Fase 9.1 (sem o campo): nenhum bloqueio seguido.
+  const lockouts = typeof saved.lockouts === 'number' && Number.isInteger(saved.lockouts) ? saved.lockouts : 0;
   return {
     v: 1,
     pin,
@@ -103,6 +123,7 @@ export function parseGuardian(raw: string | null): GuardianState {
     ads: ADS_RULES.find((rule) => rule === saved.ads) ?? base.ads,
     // Sem PIN não há o que errar, bloquear nem redefinir.
     failedAttempts: pin ? Math.max(0, Math.min(GUARDIAN_RULES.MAX_ATTEMPTS - 1, attempts)) : 0,
+    lockouts: pin ? Math.max(0, Math.min(MAX_LOCKOUTS, lockouts)) : 0,
     lockedUntil: pin ? isoOrNull(saved.lockedUntil) : null,
     resetRequestedAt: pin ? isoOrNull(saved.resetRequestedAt) : null,
     adConsent: AD_CONSENTS.find((consent) => consent === saved.adConsent) ?? base.adConsent,
@@ -142,6 +163,15 @@ function later(from: string, seconds: number): string {
   return Number.isFinite(start) ? new Date(start + seconds * 1000).toISOString() : from;
 }
 
+/**
+ * Quanto dura o próximo bloqueio, depois de `lockouts` bloqueios seguidos sem acertar o PIN: o degrau
+ * de `GUARDIAN_RULES.LOCK_STEPS_SECONDS`, parando no último (1 hora).
+ */
+export function lockSeconds(lockouts: number): number {
+  const steps = GUARDIAN_RULES.LOCK_STEPS_SECONDS;
+  return steps[Math.max(0, Math.min(MAX_LOCKOUTS, lockouts))] ?? Math.max(...steps);
+}
+
 /** Até quando o PIN está bloqueado, se o bloqueio ainda vale em `now`. */
 export function pinLockedUntil(state: GuardianState, now: string): string | null {
   if (state.pin === null || state.lockedUntil === null) return null;
@@ -164,9 +194,10 @@ export interface PinResult {
 }
 
 /**
- * Confere o PIN. Errar conta: na tentativa de número `MAX_ATTEMPTS` o PIN fica bloqueado por
- * `LOCK_SECONDS`, e durante o bloqueio nem o PIN certo é aceito. Acertar zera os erros e cancela um
- * pedido de "Esqueci o PIN" (quem lembrou do PIN não precisa de outro).
+ * Confere o PIN. Errar conta: na tentativa de número `MAX_ATTEMPTS` o PIN fica bloqueado, e durante
+ * o bloqueio nem o PIN certo é aceito. Cada bloqueio seguido dura mais (`lockSeconds`: 1 minuto,
+ * 5 minutos, 15 minutos, 1 hora). Acertar zera os erros e os bloqueios seguidos e cancela um pedido
+ * de "Esqueci o PIN" (quem lembrou do PIN não precisa de outro).
  */
 export function checkPin(state: GuardianState, pin: string, now: string): PinResult {
   const max = GUARDIAN_RULES.MAX_ATTEMPTS;
@@ -175,9 +206,9 @@ export function checkPin(state: GuardianState, pin: string, now: string): PinRes
   if (lock !== null) return { state, outcome: 'locked', attemptsLeft: 0, lockedUntil: lock };
 
   if (isValidPin(pin) && pinHash(state.pin.salt, pin) === state.pin.hash) {
-    const clean = state.failedAttempts === 0 && state.lockedUntil === null && state.resetRequestedAt === null;
+    const clean = state.failedAttempts === 0 && state.lockouts === 0 && state.lockedUntil === null && state.resetRequestedAt === null;
     return {
-      state: clean ? state : { ...state, failedAttempts: 0, lockedUntil: null, resetRequestedAt: null },
+      state: clean ? state : { ...state, failedAttempts: 0, lockouts: 0, lockedUntil: null, resetRequestedAt: null },
       outcome: 'ok',
       attemptsLeft: max,
       lockedUntil: null,
@@ -185,8 +216,9 @@ export function checkPin(state: GuardianState, pin: string, now: string): PinRes
   }
   const failed = state.failedAttempts + 1;
   if (failed >= max) {
-    const lockedUntil = later(now, GUARDIAN_RULES.LOCK_SECONDS);
-    return { state: { ...state, failedAttempts: 0, lockedUntil }, outcome: 'locked', attemptsLeft: 0, lockedUntil };
+    const lockedUntil = later(now, lockSeconds(state.lockouts));
+    const lockouts = Math.min(MAX_LOCKOUTS, state.lockouts + 1);
+    return { state: { ...state, failedAttempts: 0, lockouts, lockedUntil }, outcome: 'locked', attemptsLeft: 0, lockedUntil };
   }
   return { state: { ...state, failedAttempts: failed, lockedUntil: null }, outcome: 'wrong', attemptsLeft: max - failed, lockedUntil: null };
 }
@@ -224,7 +256,7 @@ export function createPin(state: GuardianState, pin: string, now: string): { sta
 
 function withPin(state: GuardianState, pin: string, now: string): GuardianState {
   const salt = pinSalt(now);
-  return { ...state, pin: { salt, hash: pinHash(salt, pin) }, failedAttempts: 0, lockedUntil: null, resetRequestedAt: null };
+  return { ...state, pin: { salt, hash: pinHash(salt, pin) }, failedAttempts: 0, lockouts: 0, lockedUntil: null, resetRequestedAt: null };
 }
 
 /** Troca o PIN, conferindo o atual. PIN novo fora do formato ('invalid') não gasta tentativa. */

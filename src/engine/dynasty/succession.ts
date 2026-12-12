@@ -84,8 +84,21 @@ import { recordSeasonTrend } from '../career/trend';
 
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;
 
+/**
+ * Risco anual de morte pela idade (`FAMILY.MORTALITY`). Abaixo de `FAMILY.ADULT_AGE` é zero: menor de
+ * idade não morre no jogo (Fase 9.1), seja o personagem, seja o herdeiro que assume depois.
+ */
 export function mortalityRisk(age: number): number {
+  if (age < FAMILY.ADULT_AGE) return 0;
   return FAMILY.MORTALITY.find((band) => age <= band.upTo)?.risk ?? 0.3;
+}
+
+/**
+ * Uma lesão grave pode ser fatal aqui? Nunca no kart nem com menor de idade (Fase 9.1): nesses casos a
+ * lesão grave continua valendo (etapas fora, atributos), mas ninguém morre.
+ */
+export function fatalAccidentPossible(categoryId: CategoryId, age: number): boolean {
+  return getCategory(categoryId).vehicle !== 'kart' && age >= FAMILY.ADULT_AGE;
 }
 
 /** Patrimônio que entra na sucessão: o pessoal mais a equipe própria. */
@@ -307,11 +320,16 @@ export function checkMortality(original: CareerState): CareerState {
   return roll < mortalityRisk(player.age) ? beginSuccession(career, 'death') : career;
 }
 
-/** Uma lesão grave sofrida em corrida pode, raramente, ser fatal. */
+/**
+ * Uma lesão grave sofrida em corrida pode, raramente, ser fatal: nas fórmulas e só para quem já é
+ * adulto (`fatalAccidentPossible`). O sorteio é próprio (`fatal`) e só acontece quando a morte é
+ * possível, então pular os outros casos não mexe na sorte de nada mais.
+ */
 export function checkFatalAccident(career: CareerState, season: number, round: number, injuredInRace: boolean): CareerState {
   if (career.mode !== 'driver' || career.succession || !injuredInRace) return career;
   const player = getPlayer(career);
   if (player.injury?.severity !== 'serious') return career;
+  if (!fatalAccidentPossible(career.categoryId, player.age)) return career;
   const roll = createRng(hashSeed(career.seed, season, round, 'fatal', player.id)).next();
   return roll < FAMILY.FATAL_ACCIDENT_CHANCE ? beginSuccession(career, 'accident') : career;
 }

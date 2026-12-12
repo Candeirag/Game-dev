@@ -50,6 +50,26 @@ export function formatRating(value: number): string {
   return Math.floor(value).toString();
 }
 
+/** Os formatadores de porcentagem, um por número de casas (criar um a cada chamada custa caro no celular). */
+const percentFormats = new Map<number, Intl.NumberFormat>();
+
+/**
+ * Uma fração (0,14) em porcentagem para a tela ("14%"). Arredonda para no máximo `digits` casas
+ * (padrão: nenhuma) e não escreve zeros sobrando ("0,1%", não "0,10%"). É o único jeito de a
+ * interface escrever porcentagem a partir de uma fração: `fração * 100` solto deixa escapar o erro de
+ * ponto flutuante ("14.000000000000002%").
+ */
+export function formatPercent(fraction: number, digits = 0): string {
+  let format = percentFormats.get(digits);
+  if (!format) {
+    format = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: digits });
+    percentFormats.set(digits, format);
+  }
+  // Sem "-0%": um valor que arredonda para zero sai como zero.
+  const value = Number((fraction * 100).toFixed(digits));
+  return `${format.format(value === 0 ? 0 : value)}%`;
+}
+
 export function signed(value: number, digits = 1): string {
   const rounded = Number(value.toFixed(digits));
   if (rounded === 0) return '0';

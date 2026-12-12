@@ -10,6 +10,8 @@ import { GUARDIAN_RULES } from '@/config/store';
 import { HELMET_DESIGNS } from '@/data/cosmetics';
 import { type CelebrationShopItem, type PaintedShopItem, SHOP_COLLECTIONS, SHOP_ITEMS, shopItem } from '@/data/shop';
 import { counted } from '@/domain/text';
+import { lockSeconds } from '@/persistence/guardian';
+import { lockedText } from '@/ui/guardian/guardianText';
 import {
   Button,
   CelebrationPreview,
@@ -65,7 +67,7 @@ function PinDialog({ open, onClose, onUnlocked }: { open: boolean; onClose: () =
         label="Digite o PIN para liberar a compra"
         hint={`No catálogo, o PIN é ${DEMO_PIN}.`}
         error={wrong > 0 && left > 0 ? `PIN incorreto. ${counted(left, 'tentativa restante', 'tentativas restantes')}.` : undefined}
-        locked={left <= 0 ? `Muitas tentativas. Tente de novo em ${GUARDIAN_RULES.LOCK_SECONDS} segundos.` : undefined}
+        locked={left <= 0 ? lockedText(lockSeconds(0)) : undefined}
         onComplete={(typed) => {
           if (typed === DEMO_PIN) {
             reset();
@@ -204,7 +206,7 @@ export function PinPadDemo() {
         onChange={() => undefined}
         length={GUARDIAN_RULES.PIN_LENGTH}
         label="Digite o PIN dos responsáveis"
-        locked={`Muitas tentativas. Tente de novo em ${GUARDIAN_RULES.LOCK_SECONDS} segundos.`}
+        locked={lockedText(lockSeconds(0))}
       />
     </div>
   );

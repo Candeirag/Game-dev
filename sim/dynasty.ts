@@ -31,6 +31,7 @@ import {
   type TransitionRole,
 } from '@/domain/schemas';
 import { CATEGORIES, getCategory } from '@/data/categories';
+import { FAMILY } from '@/data/family';
 import type { KartTestVerdict } from '@/data/heritage';
 import * as engine from '@/engine';
 import { validateCareerIntegrity } from '@/persistence/integrity';
@@ -114,6 +115,8 @@ export interface GenerationSample {
   /** Temporadas completas como piloto da família, na ordem (as da 1ª geração começam pelas da amostra). */
   seasons: DynastySeason[];
   end: GenerationEnd;
+  /** Idade de quem morreu correndo (de idade ou num acidente); null nos outros fins. */
+  endAge: number | null;
 }
 
 /** O herdeiro que o robô escolheu, como a tela da sucessão o mostrava. */
@@ -336,7 +339,7 @@ export interface DynastyStart {
 export function continueDynasty(seed: number, start: CareerState, from: DynastyStart, onStep?: (career: CareerState) => void): DynastySample {
   const { firstSeasons, startAge, choices, talent } = from;
   const policy = dynastyPolicy(choices);
-  const gen1: GenerationSample = { startAge, startTier: firstSeasons[0]?.tier ?? 1, seasons: firstSeasons.map(fromSeasonSample), end: 'limit' };
+  const gen1: GenerationSample = { startAge, startTier: firstSeasons[0]?.tier ?? 1, seasons: firstSeasons.map(fromSeasonSample), end: 'limit', endAge: null };
   let gen2: GenerationSample | null = null;
   let succession: SuccessionSample | null = null;
   const afterDriving: AfterDrivingSample = {
@@ -358,7 +361,10 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
 
       if (c.succession) {
         // Quem morre correndo encerra a vida de piloto da geração ali.
-        if (c.mode === 'driver') gen.end = c.succession.cause === 'accident' ? 'accident' : 'death';
+        if (c.mode === 'driver') {
+          gen.end = c.succession.cause === 'accident' ? 'accident' : 'death';
+          gen.endAge = engine.getPlayer(c).age;
+        }
         if (gen === gen2) break; // a 2ª geração morreu: a amostra acaba aqui
         const choice = botChooseHeir(c);
         const heir = c.succession.heirs.find((h) => h.id === choice?.heirId);
@@ -367,7 +373,7 @@ export function continueDynasty(seed: number, start: CareerState, from: DynastyS
         c = heirTakesOver(c, policy, talent);
         checkCareer(c);
         succession = successionSample(before, c, heir, choice.seat);
-        gen2 = { startAge: engine.getPlayer(c).age, startTier: getCategory(c.categoryId).tier, seasons: [], end: 'limit' };
+        gen2 = { startAge: engine.getPlayer(c).age, startTier: getCategory(c.categoryId).tier, seasons: [], end: 'limit', endAge: null };
         continue;
       }
 
@@ -485,6 +491,11 @@ export interface DynastyStats {
   /** Como a 1ª geração passou a família adiante, e com que idade em média. */
   causes: Record<Succession['cause'], number>;
   averageFormerAge: number;
+  /**
+   * Vidas de piloto encerradas por morte (de idade ou num acidente) antes da maioridade, por geração
+   * (Fase 9.1: menor de idade não morre no jogo; tem de dar zero).
+   */
+  minorDeaths: { gen1: number; gen2: number };
   gen1: GenerationStats;
   gen2: GenerationStats;
   /**
@@ -598,6 +609,11 @@ export function generationStats(gens: readonly GenerationSample[]): GenerationSt
   };
 }
 
+/** Quantas destas gerações morreram correndo antes da maioridade (`FAMILY.ADULT_AGE`). */
+function minorDeaths(generations: readonly GenerationSample[]): number {
+  return generations.filter((g) => (g.end === 'death' || g.end === 'accident') && g.endAge !== null && g.endAge < FAMILY.ADULT_AGE).length;
+}
+
 export function dynastyStats(dynasties: readonly DynastySample[]): DynastyStats {
   const reached = dynasties.filter((d): d is DynastySample & { gen2: GenerationSample } => d.gen2 !== null);
   const reachedBy = (kind: HeirKind) => reached.filter((d) => d.succession?.heir.kind === kind);
@@ -619,6 +635,7 @@ export function dynastyStats(dynasties: readonly DynastySample[]): DynastyStats 
       accident: successions.filter((s) => s.cause === 'accident').length,
     },
     averageFormerAge: mean(successions.map((s) => s.formerAge)),
+    minorDeaths: { gen1: minorDeaths(dynasties.map((d) => d.gen1)), gen2: minorDeaths(reached.map((d) => d.gen2)) },
     gen1: generationStats(dynasties.map((d) => d.gen1)),
     gen2: generationStats(reached.map((d) => d.gen2)),
     gen2ByHeir: byHeir((kind) => generationStats(reachedBy(kind).map((d) => d.gen2))),

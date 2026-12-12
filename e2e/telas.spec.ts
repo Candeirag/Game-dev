@@ -4,7 +4,7 @@
  * cruza um texto, se a página passa da largura da tela e se há área de toque menor que 44 px.
  */
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import {
   ROTULOS_ANTIGOS_DO_KART,
   SAVES,
@@ -22,6 +22,9 @@ import {
   tarjaDoLance,
   vigiarErros,
 } from './apoio';
+
+/** Até esta altura os avisos passageiros fazem fila, um de cada vez (`SHORT_SCREEN_QUERY`). */
+const ALTURA_DA_FILA_DE_AVISOS = 430;
 
 for (const formato of TELAS) {
   test.describe(`telas em ${formato.width}×${formato.height}`, () => {
@@ -620,9 +623,16 @@ for (const formato of TELAS) {
       expect((await baixando).suggestedFilename()).toMatch(/^apex-primeiro-titulo-\d{4}\.png$/);
       await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
       await expect(page.getByRole('heading', { name: 'Momento marcante: Primeiro título' })).toHaveCount(0);
-      // Fechado o momento, os avisos que esperavam aparecem (saem sozinhos em alguns segundos).
+      // Fechado o momento, os avisos que esperavam aparecem (saem sozinhos em alguns segundos). Na tela
+      // baixa (o celular deitado, até 430 px de altura), um de cada vez: o da importação e, fechado ele,
+      // o das conquistas (Fase 9.1).
       await expect(page.getByText('Carreira importada com sucesso.')).toBeVisible();
-      await expect(page.getByText(/^\d+ conquistas desbloqueadas:|^Conquista desbloqueada:/)).toBeVisible();
+      const conquistas = page.getByText(/^\d+ conquistas desbloqueadas:|^Conquista desbloqueada:/);
+      if (formato.height <= ALTURA_DA_FILA_DE_AVISOS) {
+        await expect(conquistas).toHaveCount(0);
+        await page.getByRole('button', { name: 'Fechar aviso' }).click();
+      }
+      await expect(conquistas).toBeVisible();
       await conferirTela(page, 'avisos-de-conquista', formato.nome);
 
       // A cerimônia: os quatro prêmios do ano, com o do jogador marcado.
@@ -923,6 +933,58 @@ test.describe('torre da corrida em 844×390', () => {
     expect(linha).toBeGreaterThan(0);
     await page.waitForTimeout(600);
     expect(await leituras()).toEqual([linha, linha, linha, linha, linha]);
+    expect(erros).toEqual([]);
+  });
+});
+
+/**
+ * Avisos em tela baixa (Fase 9.1): num celular pequeno deitado (640×360), importar um save mostrava
+ * "Carreira importada com sucesso" e as conquistas desbloqueadas juntos, por cima do texto do evento
+ * e dos botões. Agora aparece um de cada vez, menor, no canto da barra superior: nada da tela embaixo
+ * fica coberto, nem botão, nem conteúdo.
+ */
+test.describe('avisos em tela baixa (640×360)', () => {
+  test.use({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  /**
+   * Confere que há um aviso só, dentro da barra superior (que fica no alto mesmo com a tela rolada:
+   * o conteúdo passa por baixo dela, nunca por baixo do aviso) e sem nenhum alvo de toque embaixo.
+   */
+  async function umAvisoNoCanto(page: Page, texto: RegExp | string): Promise<void> {
+    const avisos = page.locator('[data-transient]');
+    await expect(avisos).toHaveCount(1);
+    await expect(avisos).toContainText(texto);
+    // A entrada do aviso desliza alguns pixels: mede depois que ela termina.
+    await avisos.evaluate((aviso) => Promise.all(aviso.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined))));
+    const conflito = await avisos.evaluate((aviso) => {
+      const caixa = aviso.getBoundingClientRect();
+      const cruza = (r: DOMRect) => r.width > 0 && r.height > 0 && r.left < caixa.right && r.right > caixa.left && r.top < caixa.bottom && r.bottom > caixa.top;
+      const barra = document.querySelector('header')?.getBoundingClientRect();
+      const alvos = [...document.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="link"], [tabindex]')]
+        .filter((alvo) => !aviso.contains(alvo) && cruza(alvo.getBoundingClientRect()))
+        .map((alvo) => alvo.getAttribute('aria-label') ?? alvo.textContent?.trim() ?? alvo.tagName);
+      return { foraDaBarra: barra ? caixa.top < barra.top || caixa.bottom > barra.bottom : true, alvos };
+    });
+    expect(conflito).toEqual({ foraDaBarra: false, alvos: [] });
+  }
+
+  test('um aviso de cada vez, no canto da barra superior, sem cobrir o evento nem os botões', async ({ page }) => {
+    const erros = vigiarErros(page);
+    await page.goto('/');
+    await page.setInputFiles('input[type=file]', SAVES.escolhaDeTraco);
+    await page.waitForURL(/#\/dashboard/);
+    // Primeiro o resultado do que o jogador fez; as conquistas esperam na fila.
+    await umAvisoNoCanto(page, 'Carreira importada com sucesso.');
+    // No fim de semana, o texto do evento e as escolhas ficam livres.
+    await irPara(page, 'Fim de semana');
+    await page.waitForURL(/#\/weekend/);
+    await umAvisoNoCanto(page, 'Carreira importada com sucesso.');
+    // Fechado o aviso, entra o próximo da fila, sozinho; e ele sai sem ninguém tocar. (O print vem
+    // depois das conferências: o tempo de cada aviso corre desde que ele aparece.)
+    await page.getByRole('button', { name: 'Fechar aviso' }).click();
+    await umAvisoNoCanto(page, /^Conquista desbloqueada:|^\d+ conquistas desbloqueadas:/);
+    await conferirTela(page, 'avisos-tela-baixa', '640x360');
+    await expect(page.locator('[data-transient]')).toHaveCount(0, { timeout: 10_000 });
     expect(erros).toEqual([]);
   });
 });

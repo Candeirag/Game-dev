@@ -47,7 +47,7 @@ import {
   markReported,
   mergeCareerProgress,
   saveProgress,
-  unlockedIds,
+  storeEligibleIds,
 } from '@/persistence/progress';
 import type { AchievementId } from '@/data/achievements';
 import type { CosmeticId } from '@/data/cosmetics';
@@ -405,7 +405,8 @@ export const useGameStore = create<GameStore>((set, get) => {
   /** Grava o progresso e, com a flag ligada, avisa a loja das conquistas pendentes. */
   async function persistProgress(progress: DeviceProgress): Promise<void> {
     await saveProgress(get().storage, progress);
-    const reported = await reportToStore(unlockedIds(progress), progress.reported, {
+    // Conquista que só uma carreira importada cumpriu não vai para as lojas (Fase 9.1).
+    const reported = await reportToStore(storeEligibleIds(progress), progress.reported, {
       enabled: isFeatureEnabled('storeAchievements'),
       platform: storePlatform(),
       bridge: connectedGameServices(),
@@ -819,7 +820,11 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     async importJson(json) {
       // Pacote de dinheiro estornado pela loja sai também de uma cópia exportada antes do estorno (Fase 9).
-      const { career, settled } = await withStoreRefunds(importCareer(json));
+      const imported = await withStoreRefunds(importCareer(json));
+      // A carreira fica marcada como importada (Fase 9.1), com a data da primeira importação: as
+      // conquistas dela valem no jogo, mas não vão para as lojas (`storeEligibleIds`).
+      const career: CareerState = { ...imported.career, importedAt: imported.career.importedAt ?? now() };
+      const settled = imported.settled;
       set({ career, ...RACE_RESET, raceResume: pendingResume(career), lastOutcome: null, notice: 'Carreira importada com sucesso.' });
       await autosave(career);
       await markRefundsSettled(settled);

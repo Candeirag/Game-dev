@@ -33,6 +33,7 @@ tem data, duração nem número de versão: enquanto nenhuma regra do jogo mudar
 | `fase-8-talento-4.txt` | o mesmo, com `--talent 4`. Desde a Fase 8, o herdeiro recebe só a parte do potencial do bônus de talento (`heirTakesOver`): a seção 11 não se compara direto com a das fases anteriores |
 | `fase-8-talento-8.txt` | o mesmo, com `--talent 8` |
 | `fase-8-200x20.txt` | `npm run sim -- --seeds 200 --seasons 20`: o "depois" da Fase 8, na amostra de referência das metas (compare com `fase-8-antes-200x20.txt`, seção 13) |
+| `fase-9.1.txt` | `npm run sim -- --seeds 50 --seasons 15`, com as correções da Fase 9.1: menor de idade não morre e o kart não tem acidente fatal. A seção 11 ganha a linha "Mortes antes dos 18 anos" (tem de dar zero); fora ela, sai idêntico a `fase-9.txt` (nessa amostra ninguém morria antes dos 18) |
 
 ## Como usar numa fase
 

@@ -45,8 +45,11 @@ export type HallOfFameEntry = z.infer<typeof HallOfFameEntrySchema>;
 
 const ProgressSchema = z.object({
   version: z.literal(1),
-  /** Conquista → quando e em que carreira foi desbloqueada. */
-  achievements: z.record(z.string(), z.object({ at: z.string(), career: z.string() })),
+  /**
+   * Conquista → quando e em que carreira foi desbloqueada. `imported` (Fase 9.1): só uma carreira
+   * importada de arquivo a cumpriu até agora; vale no jogo, mas não vai para as lojas.
+   */
+  achievements: z.record(z.string(), z.object({ at: z.string(), career: z.string(), imported: z.literal(true).optional() })),
   /** Conquistas já avisadas às lojas (Game Center, Play Games). */
   reported: z.array(z.string()),
   helmet: z.enum(COSMETIC_IDS),
@@ -77,6 +80,15 @@ export async function saveProgress(storage: StorageAdapter, progress: DeviceProg
 /** As conquistas desbloqueadas que este build conhece. */
 export function unlockedIds(progress: DeviceProgress): AchievementId[] {
   return ACHIEVEMENT_IDS.filter((id) => id in progress.achievements);
+}
+
+/**
+ * As conquistas que podem ir para as lojas (Game Center, Play Games): as desbloqueadas, menos as que
+ * só uma carreira importada cumpriu (Fase 9.1). O checksum do save é público, então um arquivo
+ * importado pode ter sido editado; dentro do jogo a conquista vale do mesmo jeito.
+ */
+export function storeEligibleIds(progress: DeviceProgress): AchievementId[] {
+  return unlockedIds(progress).filter((id) => progress.achievements[id]?.imported !== true);
 }
 
 /** Itens de visual liberados: o padrão e os das conquistas desbloqueadas. */
@@ -111,14 +123,23 @@ export function careerLabel(career: CareerState): string {
  * Mescla o que a carreira cumpre ao progresso guardado: conquistas novas e o Hall da Fama (entradas
  * novas e números atualizados das que já estavam). Nunca tira nada: uma conquista ou uma entrada do
  * Hall da Fama ficam para sempre, mesmo que o save seja apagado.
+ *
+ * Conquista cumprida por uma carreira importada (`career.importedAt`) entra marcada como `imported`.
+ * Se depois uma carreira nascida no aparelho a cumprir, a marca sai (sem aviso novo: a conquista já
+ * estava desbloqueada) e ela passa a poder ir para as lojas.
  */
 export function mergeCareerProgress(progress: DeviceProgress, career: CareerState, now: string): ProgressUpdate {
   const label = careerLabel(career);
   const achievements = { ...progress.achievements };
   const unlocked: AchievementId[] = [];
+  const imported = career.importedAt !== null;
   for (const id of achievementsMet(career)) {
-    if (id in achievements) continue;
-    achievements[id] = { at: now, career: label };
+    const previous = achievements[id];
+    if (previous) {
+      if (previous.imported && !imported) achievements[id] = { at: previous.at, career: previous.career };
+      continue;
+    }
+    achievements[id] = imported ? { at: now, career: label, imported: true } : { at: now, career: label };
     unlocked.push(id);
   }
 

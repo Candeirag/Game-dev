@@ -17,6 +17,7 @@ import {
   createPin,
   defaultGuardian,
   isValidPin,
+  lockSeconds,
   parseGuardian,
   pinLockedUntil,
   pinReset,
@@ -60,6 +61,7 @@ describe('estado inicial e leitura', () => {
       purchases: 'ask',
       ads: 'allowed',
       failedAttempts: 0,
+      lockouts: 0,
       lockedUntil: null,
       resetRequestedAt: null,
       adConsent: 'unasked',
@@ -82,6 +84,12 @@ describe('estado inicial e leitura', () => {
     const comPin = { ...withPin(), failedAttempts: 99 };
     expect(parseGuardian(JSON.stringify(comPin)).failedAttempts).toBe(GUARDIAN_RULES.MAX_ATTEMPTS - 1);
     expect(parseGuardian(JSON.stringify({ ...comPin, failedAttempts: -3 })).failedAttempts).toBe(0);
+    // Bloqueios seguidos: anotação antiga (sem o campo) começa do zero; fora da faixa, fica no último degrau.
+    const { lockouts: _sem, ...antiga } = withPin();
+    expect(parseGuardian(JSON.stringify(antiga)).lockouts).toBe(0);
+    expect(parseGuardian(JSON.stringify({ ...comPin, lockouts: 99 })).lockouts).toBe(GUARDIAN_RULES.LOCK_STEPS_SECONDS.length - 1);
+    expect(parseGuardian(JSON.stringify({ ...comPin, lockouts: -1 })).lockouts).toBe(0);
+    expect(parseGuardian(JSON.stringify({ lockouts: 2 })).lockouts).toBe(0);
   });
 
   it('o que foi gravado volta igual', () => {
@@ -176,12 +184,12 @@ describe('PIN', () => {
 
     const lockAt = max;
     const locked = checkPin(almost, '0000', at(lockAt));
-    const until = at(lockAt + GUARDIAN_RULES.LOCK_SECONDS);
+    const until = at(lockAt + 60);
     expect(locked).toMatchObject({ outcome: 'locked', attemptsLeft: 0, lockedUntil: until });
     expect(locked.state.lockedUntil).toBe(until);
 
     // Durante o bloqueio: nem o certo nem o errado, e a conta não anda.
-    const during = at(lockAt + GUARDIAN_RULES.LOCK_SECONDS - 1);
+    const during = at(lockAt + 60 - 1);
     expect(checkPin(locked.state, PIN, during)).toEqual({ state: locked.state, outcome: 'locked', attemptsLeft: 0, lockedUntil: until });
     expect(checkPin(locked.state, '0000', during).state).toBe(locked.state);
     expect(setGuardianRules(locked.state, PIN, during, { purchases: 'allowed' })).toMatchObject({ outcome: 'locked', state: locked.state });
@@ -193,7 +201,40 @@ describe('PIN', () => {
     expect(wrongAfter).toMatchObject({ outcome: 'wrong', attemptsLeft: max - 1 });
     const okAfter = checkPin(locked.state, PIN, until);
     expect(okAfter.outcome).toBe('ok');
-    expect(okAfter.state).toMatchObject({ failedAttempts: 0, lockedUntil: null });
+    expect(okAfter.state).toMatchObject({ failedAttempts: 0, lockouts: 0, lockedUntil: null });
+  });
+
+  it('cada bloqueio seguido dura mais: 1 minuto, 5 minutos, 15 minutos e, daí em diante, 1 hora', () => {
+    expect([0, 1, 2, 3, 4, 10].map(lockSeconds)).toEqual([60, 300, 900, 3600, 3600, 3600]);
+    const max = GUARDIAN_RULES.MAX_ATTEMPTS;
+    let state = withPin();
+    let clock = 0;
+    const durations: number[] = [];
+    for (let lock = 0; lock < 6; lock++) {
+      state = failTimes(state, max - 1, clock);
+      clock += max - 1;
+      const locked = checkPin(state, '0000', at(clock));
+      expect(locked.outcome).toBe('locked');
+      durations.push((Date.parse(locked.lockedUntil ?? '') - Date.parse(at(clock))) / 1000);
+      state = locked.state;
+      // Espera o bloqueio acabar e erra de novo, sem acertar no meio.
+      clock = (Date.parse(locked.lockedUntil ?? '') - Date.parse(T0)) / 1000;
+    }
+    expect(durations).toEqual([60, 300, 900, 3600, 3600, 3600]);
+    expect(state.lockouts).toBe(GUARDIAN_RULES.LOCK_STEPS_SECONDS.length - 1);
+    expect(parseGuardian(JSON.stringify(state))).toEqual(state);
+
+    // Acertar o PIN volta ao primeiro degrau.
+    const ok = checkPin(state, PIN, at(clock));
+    expect(ok.outcome).toBe('ok');
+    expect(ok.state.lockouts).toBe(0);
+    const again = checkPin(failTimes(ok.state, max - 1, clock + 1), '0000', at(clock + max));
+    expect(Date.parse(again.lockedUntil ?? '') - Date.parse(at(clock + max))).toBe(60_000);
+
+    // Errar menos que o limite entre dois bloqueios não zera a escada: só o acerto zera.
+    const partial = checkPin(failTimes(withPin(), max), '0000', at(max + 60));
+    expect(partial.outcome).toBe('wrong');
+    expect(partial.state.lockouts).toBe(1);
   });
 
   it('com a hora ilegível, o bloqueio continua (na dúvida, protege)', () => {
@@ -271,6 +312,8 @@ describe('"Esqueci o PIN": nunca libera nada', () => {
     expect(locked.lockedUntil).not.toBeNull();
     const created = createPin(locked, '2222', at(waitSeconds + 10));
     expect(created.outcome).toBe('created');
+    // O PIN novo também recomeça a escada dos bloqueios.
+    expect(created.state).toMatchObject({ failedAttempts: 0, lockouts: 0, lockedUntil: null });
     expect(checkPin(created.state, '2222', at(waitSeconds + 11)).outcome).toBe('ok');
   });
 });
