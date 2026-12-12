@@ -51,6 +51,7 @@ chanfrado em vermelho sobre grafite. Os originais ficam em `resources/`.
 | Ícone do aplicativo        | `resources/icone-provisorio.png` (1024×1024)    | PNG 1024×1024, sem transparência e sem cantos arredondados (o sistema arredonda). Figura principal dentro dos 66% centrais, para o ícone adaptável do Android. |
 | Camada da frente (Android) | A marca sobre fundo transparente                | PNG 432×432 com transparência; fundo em cor sólida (`ic_launcher_background.xml`).                                                                             |
 | Tela de abertura           | `resources/abertura-provisoria.png` (2732×2732) | PNG 2732×2732, com a arte nos 1200×1200 centrais: o sistema corta as bordas conforme a tela. Fundo `#15181d`.                                                  |
+| Ícone da aba do navegador  | `public/favicon.svg` (desenhado à mão, vetorial) | O mesmo desenho em SVG, legível em 16×16. Declarado no `index.html` (`<link rel="icon">`); sem ele, o navegador pede `/favicon.ico` e registra um 404.      |
 
 Para trocar: substitua os dois arquivos de `resources/` pela arte final e ajuste o script para
 redimensionar a partir deles (ou use `npx @capacitor/assets generate`), depois rode

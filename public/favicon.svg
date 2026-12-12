@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A marca do jogo: o "A" em itálico sobre o quadrado vermelho chanfrado (o mesmo do menu e do ícone do aplicativo). -->
+  <polygon points="14,0 64,0 64,50 50,64 0,64 0,14" fill="#e8402f"/>
+  <path fill="#fff" fill-rule="evenodd" d="M32.5 12H42.5L47 52H38L37.2 44H24.2L20 52H11ZM27.7 37H36.7L35.4 22Z"/>
+</svg>

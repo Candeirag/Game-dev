@@ -70,12 +70,22 @@ export const NOMES_ANTIGOS = /\bF[1-4]\b|Fórmula [1-4]\b/;
  */
 export const ROTULOS_ANTIGOS_DO_KART = /Kart (?:Inter)?[Nn]acional/;
 
-/** Erros de página e de console acumulados durante um teste. */
+/**
+ * O ícone da aba: o Chrome comum (não o do Playwright) às vezes ainda pede `/favicon.ico` por conta
+ * própria e registra o 404 no console. O jogo declara o dele (`favicon.svg`, no `index.html`); esse
+ * erro, e só esse, não conta.
+ */
+const ERRO_DO_ICONE = /favicon/i;
+
+/** Erros de página e de console acumulados durante um teste (menos o do ícone da aba). */
 export function vigiarErros(page: Page): string[] {
   const erros: string[] = [];
   page.on('pageerror', (error) => erros.push(String(error)));
   page.on('console', (message) => {
-    if (message.type() === 'error') erros.push(message.text());
+    if (message.type() !== 'error') return;
+    // O texto do 404 não diz o endereço ("Failed to load resource: … 404"): quem diz é a origem da mensagem.
+    if (ERRO_DO_ICONE.test(message.location().url) || ERRO_DO_ICONE.test(message.text())) return;
+    erros.push(message.text());
   });
   return erros;
 }
