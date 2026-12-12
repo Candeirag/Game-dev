@@ -40,6 +40,7 @@ import { scrollToElement, usePresence } from '../motion';
 import { SuccessionScreen } from '../screens/SuccessionScreen';
 import { MilestoneScreen } from '../screens/MilestoneScreen';
 import { ProgressToasts } from '../components/ProgressToasts';
+import { CompactNotices, NOTICE_MS, SHORT_SCREEN_QUERY } from '../components/TransientNotices';
 import { ACTION_BAR_HEIGHT, ActionBar } from './ScreenAction';
 import { ChromeContext, WIDE_QUERY, careerBarInfo, primaryAction, useMediaQuery, type PrimaryAction } from './chrome';
 import { offersOpen } from '../modes/modeOutcome';
@@ -174,12 +175,15 @@ function CareerShell() {
   }, [offers]);
   const notice = useGameStore((s) => s.notice);
   const dismissNotice = useGameStore((s) => s.dismissNotice);
-  // O aviso passageiro sai sozinho depois de alguns segundos (ou no toque em fechar).
+  // Tela baixa (o celular deitado): os avisos passageiros fazem fila, um de cada vez (`CompactNotices`).
+  const short = useMediaQuery(SHORT_SCREEN_QUERY);
+  // O aviso passageiro sai sozinho depois de alguns segundos (ou no toque em fechar). Na fila da tela
+  // baixa, quem conta o tempo é a própria fila, a partir de quando o aviso aparece.
   useEffect(() => {
-    if (!notice || holdNotices) return;
-    const id = window.setTimeout(dismissNotice, 6000);
+    if (!notice || holdNotices || short) return;
+    const id = window.setTimeout(dismissNotice, NOTICE_MS);
     return () => window.clearTimeout(id);
-  }, [notice, holdNotices, dismissNotice]);
+  }, [notice, holdNotices, short, dismissNotice]);
   const next = getNextEvent(career);
   const current = career.weekend ? career.calendar.find((e) => e.round === career.weekend?.round) : next;
   const stage = career.succession
@@ -329,8 +333,11 @@ function CareerShell() {
   const content = (
     <>
       <StorageWarning className="mx-4 mt-4 lg:mx-6" />
+      {/* Tela baixa: um aviso de cada vez, no canto da barra superior; espera o momento marcante e a
+          corrida (que põe os botões dela nessa barra). */}
+      {short && !holdNotices && !raceBar && <CompactNotices />}
       {/* Aviso passageiro (save importado, erro ao salvar): flutua no canto, sem empurrar a tela; espera o momento marcante. */}
-      {notice && !holdNotices && (
+      {!short && notice && !holdNotices && (
         <div
           data-transient
           role="status"
@@ -355,7 +362,7 @@ function CareerShell() {
           </button>
         </div>
       )}
-      {!holdNotices && <ProgressToasts className="right-[calc(0.75rem+var(--safe-right))] top-[calc(3.75rem+var(--safe-top))]" />}
+      {!short && !holdNotices && <ProgressToasts className="right-[calc(0.75rem+var(--safe-right))] top-[calc(3.75rem+var(--safe-top))]" />}
       <main
         className={cx(
           // À direita, o recorte da câmera (com o aparelho deitado para o outro lado) soma-se à margem.

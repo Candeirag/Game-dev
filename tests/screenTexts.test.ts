@@ -1,7 +1,8 @@
 /**
  * Textos das telas corrigidos depois do teste completo (Fase 9.1): porcentagem sem o erro de ponto
  * flutuante ("14.000000000000002%"), o selo de bolsa só quando a vaga custa algo, a etapa do
- * "Continuar" contada como o jogo conta e a temperatura dizendo que é da pista.
+ * "Continuar" contada como o jogo conta, a temperatura dizendo que é da pista e a fila dos avisos
+ * passageiros na tela baixa.
  *
  * As telas são desenhadas como HTML (sem navegador); o que depende do navegador está em `e2e/`.
  */
@@ -15,6 +16,7 @@ import type { CareerState } from '@/domain/schemas';
 import { ECONOMY } from '@/engine';
 import { importCareer, summarize } from '@/persistence/saveService';
 import { useGameStore } from '@/store/gameStore';
+import { CompactNotices, SHORT_SCREEN_QUERY, compactNoticeText, noticeQueue } from '@/ui/components/TransientNotices';
 import { formatPercent } from '@/ui/format';
 import { WeatherTag } from '@/ui/kit';
 import { scholarshipBadge } from '@/ui/screens/CareerScreen';
@@ -138,5 +140,48 @@ describe('previsão do tempo', () => {
   it('a versão compacta continua só com a condição', () => {
     const text = textOf(renderToStaticMarkup(createElement(WeatherTag, { weather: { condition: 'wet', wetness: 0.8, trackTemp: 22 }, compact: true })));
     expect(text).not.toContain('°C');
+  });
+});
+
+describe('avisos passageiros na tela baixa (um de cada vez)', () => {
+  it('vale até 430 px de altura: o celular deitado, a referência 844×390 inclusive', () => {
+    expect(SHORT_SCREEN_QUERY).toBe('(max-height: 430px)');
+  });
+
+  it('a fila: primeiro o aviso da ação, depois as conquistas, por fim o Hall da Fama', () => {
+    expect(noticeQueue(null, [], [])).toEqual([]);
+    expect(noticeQueue('Carreira importada com sucesso.', ['primeira-largada', 'primeiro-podio'], ['Ana Teste']).map((n) => n.kind)).toEqual([
+      'notice',
+      'achievements',
+      'legends',
+    ]);
+    expect(noticeQueue(null, [], ['Ana Teste'])).toEqual([{ kind: 'legends', names: ['Ana Teste'] }]);
+  });
+
+  it('o texto compacto mostra um nome só e quantos mais', () => {
+    expect(compactNoticeText({ kind: 'notice', text: 'Carreira importada com sucesso.' })).toEqual({ lead: null, rest: 'Carreira importada com sucesso.' });
+    expect(compactNoticeText({ kind: 'achievements', ids: ['primeira-largada'] })).toEqual({ lead: 'Conquista desbloqueada:', rest: 'Luzes apagadas' });
+    expect(compactNoticeText({ kind: 'achievements', ids: ['primeira-largada', 'primeiro-podio', 'primeira-vitoria'] })).toEqual({
+      lead: '3 conquistas desbloqueadas:',
+      rest: 'Luzes apagadas e mais 2',
+    });
+    expect(compactNoticeText({ kind: 'legends', names: ['Ana Teste', 'Lachlan Mackay'] })).toEqual({
+      lead: 'Ana Teste e mais 1',
+      rest: 'entraram no Hall da Fama',
+    });
+  });
+
+  it('desenha só o primeiro da fila, com o botão de fechar no aviso da ação', () => {
+    useGameStore.setState({ notice: 'Carreira importada com sucesso.', achievementToasts: ['primeira-largada'], hallOfFameToasts: ['Ana Teste'] });
+    const first = renderToStaticMarkup(createElement(CompactNotices));
+    expect(textOf(first).trim()).toBe('Carreira importada com sucesso.');
+    expect(first).toContain('aria-label="Fechar aviso"');
+    expect(first.match(/data-transient/g)).toHaveLength(1);
+    useGameStore.setState({ notice: null });
+    const second = renderToStaticMarkup(createElement(CompactNotices));
+    expect(textOf(second).trim()).toBe('Conquista desbloqueada: Luzes apagadas');
+    expect(second).not.toContain('Fechar aviso');
+    useGameStore.setState({ achievementToasts: [], hallOfFameToasts: [] });
+    expect(renderToStaticMarkup(createElement(CompactNotices))).toBe('');
   });
 });

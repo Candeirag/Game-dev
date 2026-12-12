@@ -290,7 +290,9 @@ simulador, que só usam a API pública do motor).
   botão à direita, perto do polegar; `ScreenAction` e `ActionBar`, em
   `src/ui/layout/ScreenAction.tsx`). A página reserva o espaço da barra (`--action-bar-h`):
   rolando até o fim, o conteúdo termina acima dela (`e2e/telas.spec.ts` confere). Margens de
-  segurança do aparelho pelos tokens `--safe-*`.
+  segurança do aparelho pelos tokens `--safe-*`. Em tela baixa (até 430 px de altura, o celular
+  deitado), os avisos passageiros (aviso da ação, conquistas, Hall da Fama) fazem fila: um de cada
+  vez, no canto da barra superior, sem cobrir botão nem conteúdo (`src/ui/components/TransientNotices.tsx`).
 - Imagens geradas (carros por categoria, retratos): os originais vão em `assets/higgsfield/` e
   `npm run app:images` os converte para `src/assets/generated/`. Faltando imagem, a tela usa a
   reserva (o carro desenhado pelo jogo, a placa com o número). Ver `ASSETS.md`.
